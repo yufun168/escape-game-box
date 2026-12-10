@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -17,6 +18,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -34,6 +38,19 @@ public class MainActivity extends Activity {
     static final String HOST = "appassets.androidplatform.net";
     static final String MENU = "https://" + HOST + "/site/shell/index.html";
 
+    /**
+     * Games make their sound with WebAudio. A context that starts (or is left) "suspended" stays
+     * silent in a WebView, so remember every AudioContext and resume it on each tap and when the
+     * app comes back to the foreground.
+     */
+    static final String AUDIO_SHIM =
+            "(function(){var O=window.AudioContext||window.webkitAudioContext;if(!O||O.__box)return;var L=[];"
+          + "function R(){for(var i=0;i<L.length;i++){var c=L[i];if(c.state==='suspended'||c.state==='interrupted'){try{c.resume()}catch(e){}}}}"
+          + "function W(o){var c=o===undefined?new O():new O(o);L.push(c);R();return c}"
+          + "W.prototype=O.prototype;W.__box=true;window.AudioContext=W;window.webkitAudioContext=W;window.__boxResumeAudio=R;"
+          + "['pointerdown','touchstart','touchend','click','keydown'].forEach(function(t){document.addEventListener(t,R,true)});"
+          + "document.addEventListener('visibilitychange',function(){if(!document.hidden)R()});})();";
+
     private WebView web;
     private Updater updater;
     private volatile String lastState = "";
@@ -44,6 +61,7 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         resetOverlayIfAppChanged();
 
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);   // volume keys change game sound, not the ringer
         updater = new Updater(this);
         web = new WebView(this);
         web.setBackgroundColor(0xFF120F17);
@@ -82,11 +100,19 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) v.evaluateJavascript(AUDIO_SHIM, null);
+            }
+
+            @Override
             public void onPageFinished(WebView v, String url) {
                 if (url != null && url.startsWith(MENU) && !lastState.isEmpty()) pushState();
             }
         });
         web.addJavascriptInterface(new Bridge(), "Box");
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(web, AUDIO_SHIM, java.util.Collections.singleton("https://" + HOST));
+        }
 
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(MENU);
@@ -201,6 +227,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        web.evaluateJavascript("window.__boxResumeAudio&&window.__boxResumeAudio()", null);
     }
 
     @Override
