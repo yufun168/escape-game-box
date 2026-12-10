@@ -30,7 +30,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+            if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release
         }
     }
     compileOptions {
