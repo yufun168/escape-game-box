@@ -28,7 +28,7 @@ jobs:
         id: v
         run: |
           VC=$(python3 -c "import json;print(json.load(open('site/games.src.json'))['app']['versionCode'])")
-          cp android/app/build/outputs/apk/release/*.apk "密室遊戲盒-v$VC.apk"
+          cp android/app/build/outputs/apk/release/*.apk "GameBox-v$VC.apk"
           echo "vc=$VC" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: '*.apk' }
