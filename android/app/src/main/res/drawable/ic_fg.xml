@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An old key over a keyhole-shaped door, 108dp adaptive icon canvas (safe zone 18..90). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- door arch -->
+    <path android:fillColor="#2B2233" android:strokeColor="#E6C27A" android:strokeWidth="2.5"
+        android:pathData="M34,84 L34,44 A20,20 0 0 1 74,44 L74,84 Z" />
+    <!-- keyhole -->
+    <path android:fillColor="#E6C27A"
+        android:pathData="M54,46 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 M51,50 L49,66 L59,66 L57,50 Z" />
+    <!-- small glow dots -->
+    <path android:fillColor="#E6C27A" android:fillAlpha="0.5"
+        android:pathData="M28,30 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 M82,36 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
+</vector>

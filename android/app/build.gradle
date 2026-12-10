@@ -1,0 +1,52 @@
+plugins { id 'com.android.application' }
+
+// The app's version lives in site/games.src.json ("app.versionCode") so the menu can tell when a newer APK exists.
+def manifestSrc = new groovy.json.JsonSlurper().parse(file('../../site/games.src.json'))
+def vc = manifestSrc.app.versionCode as int
+
+android {
+    namespace 'tw.anita.gamebox'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'tw.anita.gamebox'
+        minSdk 26
+        targetSdk 34
+        versionCode vc
+        versionName "1." + vc
+        buildConfigField 'String', 'SITE_URL', '"https://yufun168.github.io/escape-game-box/"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASS')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'gamebox'
+                keyPassword System.getenv('KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // site/ (menu + games + games.json) is bundled so the app works offline from the first launch.
+    sourceSets { main { assets.srcDirs = ['build/siteAssets'] } }
+}
+
+tasks.register('bundleSite', Copy) {
+    from('../../site') { exclude 'games.src.json' }
+    into 'build/siteAssets/site'
+}
+preBuild.dependsOn bundleSite
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

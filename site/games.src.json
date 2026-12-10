@@ -1,0 +1,12 @@
+{
+  "app": { "versionCode": 1, "download": "https://github.com/yufun168/escape-game-box/releases/latest" },
+  "games": [
+    { "id": "hotaru", "title": "螢火谷", "subtitle": "阿嬤的手繪地圖", "genre": "地圖探索・收集", "blurb": "夏夜山村，跟著阿嬤的地圖收齊五盞螢火燈。", "saveKey": "hotaru-v1", "color": ["#1f3d2b", "#c9e86b"], "icon": "🏮", "added": "2026-12-10" },
+    { "id": "qianjixia", "title": "千機匣", "subtitle": "柏師傅的最後一課", "genre": "機關盒・動手解謎", "blurb": "鹿港老木作鋪，一層層打開師傅留下的機關匣。", "saveKey": "qianjixia-v1", "color": ["#3b2416", "#e0a96d"], "icon": "🗝️", "added": "2026-12-10" },
+    { "id": "chunguang", "title": "春光寫真館", "subtitle": "元宵的最後一張", "genre": "走進相片・改寫過去", "blurb": "拆除前夜，走進 1968 年的相片裡。", "saveKey": "chunguang-v1", "color": ["#4a2c2a", "#f2c48d"], "icon": "📷", "added": "2026-12-09" },
+    { "id": "frostloop", "title": "霜嶺驛", "subtitle": "23:47", "genre": "時間迴圈", "blurb": "冬至夜的山中車站，同一夜不斷重來。", "saveKey": "frostloop-v1", "color": ["#14253d", "#a9d4f5"], "icon": "🚉", "added": "2026-12-09" },
+    { "id": "tsukikakure", "title": "月隱之藏", "subtitle": "白萩屋的尋寶解碼", "genre": "尋寶・解碼", "blurb": "中秋夜的老町家，解開祖母留下的暗號。", "saveKey": "tsukikakure-v1", "color": ["#1d1b3a", "#f3e3a2"], "icon": "🌕", "added": "2026-12-08" },
+    { "id": "tidelamp", "title": "汐燈", "subtitle": "鷺嶼燈塔", "genre": "分支結局", "blurb": "颱風夜，燈塔熄了，你的選擇決定結局。", "saveKey": "tidelamp-v1", "color": ["#0f2e3a", "#ffd36b"], "icon": "🌊", "added": "2026-12-08" },
+    { "id": "fogbell", "title": "霧鐘館", "subtitle": "第十三聲", "genre": "推理・三章", "blurb": "霧中的洋館，鐘敲了第十三聲。", "saveKey": "fogbell-save-v1", "color": ["#2a2233", "#c9b6e4"], "icon": "🔔", "added": "2026-12-07" }
+  ]
+}

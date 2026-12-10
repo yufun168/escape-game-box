@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>霜嶺驛：23:47</title>
+<meta name="claude:search" content="時間迴圈密室逃脫網頁遊戲。1983 年冬至夜，山上的霜嶺驛，同樣的十二分鐘一再重來。玩家帶著上一輪的記憶，解開門鎖、等候 23:50 的電話、搶在 23:55 落石前修好號誌拉線、照連鎖表扳動號誌桿，攔下 23:59 的末班車。七個場景、四種結局、五張可收集的舊車票與分層提示，支援手機直向畫面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a hushed snowy night that keeps rewinding; tense near the end of each loop, warm at dawn
+   IDEA a railway station clock and an old cardboard ticket: time printed, punched and kept
+   PICTURE each place drawn as a layered SVG scene with falling snow and lamp light
+   COLOUR night navy #0f1522 ground, snow #e8eef5 ink, lamp amber #f2b14c, signal red #e2493b, signal green #4fc28a
+   TYPE Noto Serif TC display + Noto Sans TC text
+   LAYOUT phone: top bar, clock + place chips, square scene, fixed story strip, inventory; wide: scene left, text and inventory right */
+:root{color-scheme:dark;--bg:#0f1522;--deep:#090d17;--ink:#e8eef5;--dim:#a3adc0;--gold:#f2b14c;--red:#e2493b;--grn:#4fc28a;--line:#26314a;--panel:#151d2e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#app{height:100%;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"top" "nav" "stage" "msg" "inv";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--deep)}
+#top h1{font:900 18px/1.1 "Noto Serif TC",serif;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tks{display:flex;gap:3px}
+.tk{width:22px;height:28px;border-radius:3px;border:1px dashed #3a4766;display:grid;place-items:center;font:700 13px "Noto Serif TC",serif;color:#3b2a12}
+.tk.on{border:0;background:linear-gradient(170deg,#efe2c0,#d9c08a)}
+.tb{min-width:44px;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px}
+.tb:active{transform:translateY(1px)}
+#nav{grid-area:nav;display:flex;gap:8px;align-items:center;padding:6px 12px;background:var(--deep)}
+#clk{flex:none;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--gold);background:#1d1a12;color:var(--gold);font:700 17px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+#clk.late{border-color:var(--red);color:#ff8a7a;background:#2a1410;animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 3px #e2493b44}}
+#rooms{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#rooms button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--dim)}
+#rooms button.cur{background:var(--ink);color:#111a2a;border-color:var(--ink);font-weight:700}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#000}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden}
+.h{fill:#fff;fill-opacity:0;cursor:pointer}
+.h:hover{fill-opacity:.07}
+#msg{grid-area:msg;height:98px;position:relative;z-index:25;border-top:1px solid var(--line);background:var(--deep)}
+#mbox{position:absolute;left:0;right:0;bottom:0;height:100%;overflow:hidden;padding:9px 14px 8px;background:var(--deep);font-size:15.5px;line-height:1.65;cursor:pointer}
+#msg.open #mbox{height:auto;max-height:60dvh;overflow-y:auto;border-top:1px solid var(--gold);box-shadow:0 -12px 30px #000a;overscroll-behavior:contain}
+#more{position:absolute;right:8px;bottom:6px;display:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--gold);background:var(--deep);color:var(--gold);font-size:13px;font-weight:700}
+#msg.over #more{display:block}
+#msg.over:not(.open) #mbox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,var(--deep))}
+#mbox.flash{animation:fl .7s}
+@keyframes fl{from{background:#2c2618}}
+#app.cuon #msg{display:none}
+#msg b{color:var(--gold);font-weight:700}
+#goal{color:var(--dim);font-size:13px;margin-top:4px}
+#inv{grid-area:inv;height:76px;flex-wrap:nowrap;display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#070a12;border-top:1px solid var(--line);min-height:76px;position:relative;z-index:30}
+#inv .empty{color:var(--dim);font-size:13px;align-self:center;padding-left:4px}
+.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-x;flex:none;width:64px;height:60px;border-radius:10px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;line-height:1.2;padding:2px;white-space:nowrap}
+.it svg{width:30px;height:30px}
+.it.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;background:#2c2618}
+#cu{position:absolute;inset:0;background:rgba(5,8,15,.93);display:none;overflow-y:auto;padding:10px;z-index:20;overscroll-behavior:contain}
+#cu.on{display:block}
+.pn{max-width:560px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px}
+.pn h2{font:700 20px/1.2 "Noto Serif TC",serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pn p{margin:6px 0}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:18px;flex:none}
+.paper{background:#eee6d2;color:#24201a;border-radius:6px;padding:12px 14px;font-family:"Noto Serif TC",serif;line-height:1.8}
+.paper b{color:#a3311d}
+.paper table{border-collapse:collapse;width:100%}
+.paper td{border-bottom:1px solid #c9bd9f;padding:3px 6px}
+.say{border-left:3px solid var(--gold);padding:4px 0 4px 10px;margin:8px 0}
+.say i{font-style:normal;color:var(--dim);font-size:14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.col{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:700}
+.btn.pri{background:var(--gold);color:#1d1606}
+.btn.dng{border-color:var(--red);color:#ff8a7a}
+.btn.sm{min-height:40px;padding:6px 10px;font-size:14px}
+.col .btn{text-align:left}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:56px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--deep)}
+.dial .v{width:56px;height:60px;border-radius:8px;background:#eee6d2;color:#1d1810;display:grid;place-items:center;font:900 28px/1 "Noto Serif TC",serif;text-align:center}
+.dsep{align-self:center;font:900 28px "Noto Serif TC",serif;color:var(--dim)}
+.levers{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px auto;max-width:400px}
+.lev{height:150px;border-radius:10px;border:1px solid var(--line);background:#1b2234;position:relative;padding:0;overflow:hidden}
+.lev .n{position:absolute;left:0;right:0;bottom:6px;font:900 20px "Noto Serif TC",serif}
+.lev .st{position:absolute;left:0;right:0;top:4px;font-size:12px;color:var(--dim)}
+.lev .rod{position:absolute;left:50%;width:12px;margin-left:-6px;border-radius:6px;transition:top .2s,height .2s}
+.lev .knob{position:absolute;left:50%;width:30px;height:16px;margin-left:-15px;border-radius:8px;background:#c9ced8;transition:top .2s}
+.lev.dn{background:#262a1c}
+.ind{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:700;margin:8px 0}
+.lamp{width:22px;height:22px;border-radius:50%;box-shadow:0 0 12px currentColor}
+.tl{list-style:none;padding:0;margin:8px 0}
+.tl li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.tl li b{font-family:ui-monospace,Menlo,monospace;color:var(--gold);flex:none}
+.tl li.now b{color:#fff;background:var(--red);border-radius:4px;padding:0 4px}
+.tl li.unk{color:var(--dim)}
+.note{font-size:13px;color:var(--dim)}
+#ov{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#22304f,#090d17 70%);display:none;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 18px 28px}
+#ov.on{display:block}
+.ovb{max-width:620px;margin:0 auto}
+.ovb h1{font:900 clamp(34px,9vw,52px)/1.05 "Noto Serif TC",serif;margin:18px 0 4px;letter-spacing:-.01em}
+.ovb h2{font:700 22px/1.2 "Noto Serif TC",serif;margin:16px 0 8px;color:var(--gold)}
+.ovb p{font-size:16.5px;line-height:1.85;margin:10px 0}
+.ovb .sub{color:var(--dim)}
+.ovb ul{padding-left:20px;margin:6px 0}.ovb li{margin:4px 0;line-height:1.7}
+.ends{display:grid;gap:8px;margin:12px 0}
+.end{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#121a2b;text-align:left;width:100%;color:inherit;font:inherit}
+.end b{font-family:"Noto Serif TC",serif;font-size:17px}
+.end.got b{color:var(--gold)}
+.end span{display:block;font-size:13.5px;color:var(--dim)}
+.art{display:block;width:100%;max-height:34vh;margin:8px 0}
+#fx{position:fixed;inset:0;z-index:60;background:#fff;opacity:0;pointer-events:none}
+#fx.go{animation:wh 1.6s ease-out}
+@keyframes wh{0%{opacity:0}12%{opacity:1}45%{opacity:1}100%{opacity:0}}
+.shake{animation:sk .3s}
+@keyframes sk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.sf{animation:snowf 16s linear infinite}
+@keyframes snowf{from{transform:translateY(0)}to{transform:translateY(1000px)}}
+.pend{animation:pd 2s ease-in-out infinite alternate;transform-origin:500px 560px}
+@keyframes pd{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.flick{animation:fk 3s ease-in-out infinite alternate}
+@keyframes fk{to{opacity:.75}}
+@media (prefers-reduced-motion:reduce){.sf,.pend,.flick,#clk.late{animation:none}}
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+#app{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "nav nav" "stage msg" "stage inv"}
+#msg{height:auto;border-left:1px solid var(--line);border-top:0}#mbox{position:static;height:auto;overflow:visible;font-size:16px;cursor:default}#more{display:none!important}#msg.over:not(.open) #mbox::after{display:none}#app.cuon #msg{display:block}
+#inv{height:auto;flex-wrap:wrap;align-content:flex-start;border-left:1px solid var(--line);max-height:40vh;overflow-y:auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>霜嶺驛</h1>
+    <div id="tks" title="舊車票"></div>
+    <button class="tb" id="bNote">筆記</button>
+    <button class="tb" id="bHint">提示</button>
+    <button class="tb" id="bMenu" aria-label="選單">☰</button>
+  </header>
+  <nav id="nav"><button id="clk" aria-label="時鐘">23:47</button><div id="rooms"></div></nav>
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="cu"></div>
+  </main>
+  <section id="msg"><div id="mbox"><div id="mt"></div><div id="goal"></div></div><button id="more">展開 ▲</button></section>
+  <section id="inv"></section>
+</div>
+<div id="ov"></div>
+<div id="fx"></div>
+<script>
+{
+const CK='frostloop-cp',KEY='frostloop-v1',EK='frostloop-endings',SK='frostloop-snd';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const $=s=>document.querySelector(s);
+const ROOMS={wait:'候車室',plat:'月台',office:'站長室',dorm:'宿舍',sig:'號誌房',tun:'隧道口',tower:'鐘樓'};
+const ROOMBG={wait:'#3a2c1e',plat:'#0d1424',office:'#2e2418',dorm:'#241c16',sig:'#141a26',tun:'#0a0f18',tower:'#1c1610'};
+const TK=['時','間','會','等','你'];
+const TKWHERE=['候車室的失物招領架（那把舊傘）','月台的雪地（23:52 貨車經過之後）','鐘樓的鐘面（把指針撥到 12:00）','小雪（第二輪以後，搶先說出她要說的話）','隧道口的號誌維修箱（用扳手，23:55 以前）'];
+const tm=T=>'23:'+String(47+T);
+const ITEMS={
+ sigkey:['號誌房鑰匙','掛著紅色木牌的鑰匙，木牌上寫「號誌」。'],
+ towerkey:['鐘樓鑰匙','又細又長的黃銅鑰匙，開候車室天花板那道小門。'],
+ flash:['手電筒','鐵殼手電筒，光很亮。'],
+ wrench:['扳手','又大又重的活動扳手，周站長的。']};
+const ICON={
+ sigkey:'<circle cx="12" cy="20" r="7" fill="none" stroke="#c9a46a" stroke-width="3.5"/><path d="M19 20h16M30 20v6M35 20v5" stroke="#c9a46a" stroke-width="3.5"/><rect x="2" y="27" width="12" height="10" fill="#e2493b"/>',
+ towerkey:'<circle cx="9" cy="20" r="6" fill="none" stroke="#e0bf5a" stroke-width="3"/><path d="M15 20h22M33 20v7M29 20v5" stroke="#e0bf5a" stroke-width="3"/>',
+ flash:'<rect x="6" y="15" width="22" height="11" rx="2" fill="#7c8796"/><path d="M28 13 l8 -4 v22 l-8 -4z" fill="#a9b3c0"/><path d="M36 12 l4 -2 M36 20h4 M36 28 l4 2" stroke="#ffe7a1" stroke-width="2"/><rect x="12" y="13" width="6" height="3" fill="#e2493b"/>',
+ wrench:'<path d="M10 32 L26 16" stroke="#8f9aa3" stroke-width="6" stroke-linecap="round"/><path d="M24 8 a8 8 0 1 0 8 8 l-5 1 -4 -4z" fill="#8f9aa3"/>'};
+const CLUES={
+ rule:['這一夜的規則','・時間只會從 <b>23:47</b> 走到 <b>23:59</b>，一共 12 分鐘。<br>・每<b>換一個地方</b>，就過 1 分鐘。在同一個地方調查、解謎，不花時間。<br>・點左上角的時鐘，可以原地<b>等一分鐘</b>，也可以閉上眼睛，提早回到 23:47。<br>・回到 23:47 時，門會重新鎖上、物品會不見；但<b>你記得的事（筆記）</b>和<b>舊車票</b>會留下來。<br>例：23:47 從候車室走到月台，到了就是 23:48。'],
+ table:['候車室的時刻表','<table><tr><td>車次</td><td>車名</td><td>到站</td></tr><tr><td>1031</td><td>晨星號</td><td>06:12</td></tr><tr><td>2046</td><td>午鈴號</td><td>12:40</td></tr><tr><td>3108</td><td>夕楓號</td><td>17:25</td></tr><tr><td>7215</td><td>南下貨物列車</td><td>23:52 通過，不停車</td></tr><tr><td>4127</td><td>霜嶺號</td><td>23:59</td></tr></table><small>北上列車自雲杉驛開出，經霜嶺隧道進站。</small>'],
+ doornote:['站長室門上的紙條','門鎖密碼＝<b>今天最後一班載客列車</b>的車次。<br>（新來的記得，下班前把門關好。 ——周）'],
+ cal:['候車室的日曆','1983 年 12 月 22 日　星期四　<b>冬至</b><br>（小字：節氣「小雪」在 11 月 22 日，「大雪」在 12 月 7 日。）'],
+ xue:['小雪說的話','「我叫小雪。媽媽坐霜嶺號回來，她說<b>會帶湯圓回來</b>，今天冬至嘛。」'],
+ call:['23:50 站長室的電話','雲杉驛的阿美：「霜嶺號 23:51 從我們這裡開，23:59 到你們那。<br>周站長說鑰匙箱的密碼換了，換成<b>小雪的生日</b>。那孩子他當親孫女疼。」'],
+ call2:['阿美說的話（後山落石）','「落石？沒有站長的命令，我不能扣車。<br>要攔下霜嶺號，只能把隧道那頭的<b>遠方號誌</b>拉成『停止』。」'],
+ bday:['小雪的生日','「大家都以為我是『小雪』那天生的，才叫小雪。才不是！我是<b>冬至</b>生的，就是今天！」'],
+ log:['站務日誌','12/20　南下貨車準點。<br>12/21　遠方號誌的拉線，在<b>隧道口的滑輪</b>又凍住了。拿扳手敲開冰才拉得動。冬天每晚都要看。<br>12/22　發燒。號誌房的拉桿照牆上的連鎖表扳。 ——周'],
+ photo:['宿舍的老照片','一張泛黃的照片：霜嶺驛的月台，候車室屋頂上那座鐘，和一個穿著制服的年輕人。<br>背面寫著：「1953 年冬至　見習生　周」'],
+ rules:['號誌房的連鎖表','拉桿有兩個位置：<b>上</b>（平常）和<b>下</b>（拉下）。<br>一根拉桿要「扳動」（上→下，或下→上），必須先符合它的條件；不符合就卡住不動。<table><tr><td>1 號 轉轍器（往貨物線）</td><td>5 號在上</td></tr><tr><td>2 號 轉轍器鎖</td><td>1 號在上</td></tr><tr><td>3 號 進站號誌</td><td>1 號在上，且 4 號在下</td></tr><tr><td>4 號 路線鎖</td><td>2 號在下</td></tr><tr><td>5 號 貨物線號誌</td><td>2 號在上</td></tr><tr><td>6 號 遠方號誌</td><td>3 號在下</td></tr></table>例：4 號的條件是「2 號在下」，所以要先把 2 號拉下，4 號才扳得動。<br>今晚起始位置：1 號、5 號在下，其他在上。<b>把 6 號拉下＝遠方號誌變成「停止」。</b>'],
+ zhou:['周站長在月台說的話','「落石？！遠方號誌——去號誌房把 <b>6 號</b>拉下來！拉線的<b>滑輪</b>在隧道口，冬天老是凍住，我宿舍牆上有<b>扳手</b>……」<br>他盯著你看了很久：「……你，不是第一次過這一夜了吧？」'],
+ face:['鐘面背後的刻字','「給下一個困在這一夜的人：<br>把指針撥到<b>這一夜永遠走不到的那一刻</b>。」'],
+ zhounote:['鐘裡的紙條（1953）','我也是。1953 年冬至，我在這十二分鐘裡繞了四十幾次。<br>後來我把車票一張一張藏起來，每張背面寫一個字，給下一個人。<br>別怕。時間會等你。 ——周']};
+const ENDS={
+ E1:['時間會等你','真結局','攔下霜嶺號，並找齊五張舊車票。'],
+ E2:['冬至的早晨','好結局','攔下了霜嶺號，可是口袋裡的車票還不齊。'],
+ E3:['南下的貨車','壞結局','有人選擇離開這一夜。'],
+ E4:['停住的鐘','怪結局','如果時間不再往前走……']};
+const ORDER=['E1','E2','E3','E4'];
+const LV0=[1,0,0,0,1,0];
+function fresh(){return{room:'wait',T:0,f:{},inv:[],sel:null,clues:[],tk:[],mem:{loops:0,seen:{}},hints:0,hk:'',ht:0,lv:LV0.slice(),dd:[0,0,0,0],cd:[0,0,0,0],ck:[11,9],msg:''}}
+let S=fresh();
+const has=i=>S.inv.includes(i);
+const give=i=>{if(!has(i))S.inv.push(i)};
+const take=i=>{S.inv=S.inv.filter(x=>x!==i);if(S.sel===i)S.sel=null};
+const clue=c=>{if(!S.clues.includes(c))S.clues.push(c)};
+const ticket=n=>{if(!S.tk.includes(n)){S.tk.push(n);beep('tk');return true}return false};
+const sigOK=()=>S.lv[5]===1&&!!S.f.wire;
+function save(){ls.set(KEY,JSON.stringify(S))}
+function endsGot(){try{return JSON.parse(ls.get(EK)||'[]')}catch(e){return[]}}
+function say(t){S.msg=t}
+function add(t){S.msg=(S.msg?S.msg+'<br>':'')+t}
+function tkMsg(n,where){return `${where}一張<b>舊車票</b>：「霜嶺→雲杉　1953.12.22」。翻到背面，有人用鋼筆寫了一個字：<b>「${TK[n]}」</b>。（車票 ${S.tk.length}/5）`}
+function cps(){try{return JSON.parse(ls.get(CK)||'{}')||{}}catch(e){return{}}}
+function cpSave(k){const c=cps();const x=JSON.parse(JSON.stringify(S));delete x.f.ended;x.sel=null;c[k]=x;ls.set(CK,JSON.stringify(c))}
+const CPN={freight:['南下貨車','23:52，月台。貨車慢慢開過眼前。'],clock:['鐘樓的擺錘','鐘樓裡，擺錘在你手邊來回晃。']};
+function cpList(){const c=cps();const ks=Object.keys(CPN).filter(k=>c[k]);if(!ks.length)return'';return`<h2>從抉擇點開始</h2><p class="sub" style="margin-top:0">直接回到做選擇的那一刻，記憶和車票都會保留。</p><div class="ends">${ks.map(k=>`<button class="end" data-cp="${k}"><b style="color:var(--gold)">${CPN[k][0]}</b><span>${CPN[k][1]}</span><span>車票 ${c[k].tk.length}/5</span></button>`).join('')}</div>`}
+function bindCp(el){el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>loadCp(b.dataset.cp))}
+function loadCp(k){const c=cps()[k];if(!c)return;ac();const keepTk=S.tk.slice(),keepCl=S.clues.slice();S=Object.assign(fresh(),JSON.parse(JSON.stringify(c)));keepTk.forEach(n=>{if(!S.tk.includes(n))S.tk.push(n)});keepCl.forEach(clue);hideOv();save();render();if(k==='freight')openFreight();else openPend()}
+
+/* ---------- audio ---------- */
+let AC=null,snd=ls.get(SK)!=='0';
+function ac(){if(!snd)return null;try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+function tone(fr,dur,type,vol,delay){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(delay||0);o.type=type||'sine';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.15,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function beep(k){if(k==='ok'){tone(587,.3,'triangle');tone(880,.45,'triangle',.12,.12)}else if(k==='no'){tone(160,.2,'square',.06)}else if(k==='tk'){[784,988,1175].forEach((f,i)=>tone(f,.6,'sine',.1,i*.1))}else if(k==='tap'){tone(420,.06,'triangle',.05)}else if(k==='tick'){tone(1500,.04,'square',.04);tone(1100,.04,'square',.03,.5)}else if(k==='big'){[440,523,659,880].forEach((f,i)=>tone(f,1.4,'triangle',.1,i*.18))}else if(k==='ring'){for(let i=0;i<6;i++)tone(i%2?1200:1000,.12,'square',.04,i*.13)}else if(k==='rumble'){for(let i=0;i<10;i++)tone(45+Math.random()*30,.5,'sawtooth',.12,i*.12)}else if(k==='horn'){tone(196,1.2,'sawtooth',.06);tone(247,1.2,'sawtooth',.05)}else if(k==='lever'){tone(220,.08,'square',.08);tone(110,.15,'triangle',.1,.06)}}
+function setSnd(v){snd=v;ls.set(SK,v?'1':'0');if(v)ac()}
+
+/* ---------- scenes ---------- */
+const H=(id,x,y,w,h,r)=>`<rect class="h" data-h="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||8}"/>`;
+const GRAD=`<defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070b16"/><stop offset="1" stop-color="#1c2a48"/></linearGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#ffd38a" stop-opacity=".9"/><stop offset="1" stop-color="#ffc060" stop-opacity="0"/></radialGradient>
+<radialGradient id="gRed"><stop offset="0" stop-color="#ff6a55"/><stop offset="1" stop-color="#ff6a55" stop-opacity="0"/></radialGradient>
+<radialGradient id="gGrn"><stop offset="0" stop-color="#6cf0a8"/><stop offset="1" stop-color="#6cf0a8" stop-opacity="0"/></radialGradient>
+<pattern id="pWood" width="80" height="200" patternUnits="userSpaceOnUse"><rect width="80" height="200" fill="#5a4230"/><path d="M0 0v200" stroke="#3e2c1e" stroke-width="5"/></pattern>
+<pattern id="pTile" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="#6f6658"/><rect width="50" height="50" fill="#5d5548"/><rect x="50" y="50" width="50" height="50" fill="#5d5548"/></pattern>
+<pattern id="pBoard" width="120" height="60" patternUnits="userSpaceOnUse"><rect width="120" height="60" fill="#4a3826"/><path d="M0 60h120M60 0v60" stroke="#33261a" stroke-width="3"/></pattern>
+<pattern id="pRock" width="160" height="120" patternUnits="userSpaceOnUse"><rect width="160" height="120" fill="#2b2f36"/><path d="M0 60 L40 40 L90 70 L160 50M30 120 L60 90 L120 110" stroke="#1b1e24" stroke-width="5" fill="none"/></pattern>
+</defs>`;
+function snow(n,seed){let s='';for(let i=0;i<(n||46);i++){const x=((i*137+(seed||0)*53)%1500)-250,y=(i*271)%1000,r=2+(i%3)*1.6;s+=`<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y-1000}" r="${r}"/>`}return`<g class="sf" fill="#fff" opacity=".75">${s}</g>`}
+function clockFace(cx,cy,r,T){const mi=47+T,ma=mi*6,ha=(11+mi/60)*30;let t='';for(let i=0;i<12;i++){const a=i*30*Math.PI/180;t+=`<path d="M${cx+Math.sin(a)*r*.8} ${cy-Math.cos(a)*r*.8} L${cx+Math.sin(a)*r*.92} ${cy-Math.cos(a)*r*.92}" stroke="#2a2118" stroke-width="${i%3?3:6}"/>`}
+ return`<circle cx="${cx}" cy="${cy}" r="${r+10}" fill="#3e2c1e"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#f4eedf"/>${t}<path d="M${cx} ${cy} L${cx+Math.sin(ha*Math.PI/180)*r*.5} ${cy-Math.cos(ha*Math.PI/180)*r*.5}" stroke="#2a2118" stroke-width="7" stroke-linecap="round"/><path d="M${cx} ${cy} L${cx+Math.sin(ma*Math.PI/180)*r*.78} ${cy-Math.cos(ma*Math.PI/180)*r*.78}" stroke="${T>=9?'#c8371e':'#2a2118'}" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#2a2118"/>`}
+function sema(x,y,s,stop){return`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="0" width="12" height="320" fill="#3b4252"/><path d="M-30 320h60" stroke="#3b4252" stroke-width="10"/><g transform="rotate(${stop?0:-45} 0 30)"><rect x="0" y="18" width="120" height="24" fill="#e8eef5"/><rect x="88" y="18" width="12" height="24" fill="#c8371e"/></g><circle cx="-2" cy="70" r="40" fill="url(#${stop?'gRed':'gGrn'})" opacity=".9"/><circle cx="-2" cy="70" r="12" fill="${stop?'#ff6a55':'#6cf0a8'}"/></g>`}
+function person(x,y,s,coat,hat){return`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-40 160 Q-46 40 0 30 Q46 40 40 160Z" fill="${coat}"/><circle cx="0" cy="0" r="30" fill="#e9c9a8"/>${hat||''}</g>`}
+const XUE=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 130 Q-40 30 0 22 Q40 30 34 130Z" fill="#c8371e"/><path d="M-30 40 Q0 58 30 40 L30 56 Q0 74 -30 56Z" fill="#f2efe6"/><circle cx="0" cy="0" r="27" fill="#f0d2b4"/><path d="M-28 -4 Q-30 -34 0 -34 Q30 -34 28 -4 Q20 -22 0 -20 Q-20 -22 -28 -4Z" fill="#2a1c14"/><circle cx="-26" cy="8" r="9" fill="#2a1c14"/><circle cx="26" cy="8" r="9" fill="#2a1c14"/><circle cx="-9" cy="2" r="3" fill="#2a1c14"/><circle cx="9" cy="2" r="3" fill="#2a1c14"/><rect x="18" y="66" width="22" height="46" rx="6" fill="#4a7a9a"/><rect x="18" y="62" width="22" height="8" rx="3" fill="#c9ced8"/></g>`;
+
+function sWait(){const f=S.f,T=S.T;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1200" fill="#d8c9a8"/><rect x="-600" y="-600" width="2200" height="640" fill="#c8b48e"/>
+<rect x="-600" y="520" width="2200" height="200" fill="url(#pWood)"/><rect x="-600" y="512" width="2200" height="14" fill="#3e2c1e"/>
+<rect x="-600" y="720" width="2200" height="900" fill="url(#pTile)"/><rect x="-600" y="712" width="2200" height="12" fill="#3e2c1e"/>
+<rect x="-600" y="-600" width="2200" height="620" fill="#3e2c1e"/><rect x="-600" y="10" width="2200" height="16" fill="#2a1d12"/>
+${f.tower?'<rect x="770" y="20" width="110" height="70" fill="#0b0805"/>':'<rect x="770" y="20" width="110" height="70" fill="#4e3a28" stroke="#2a1d12" stroke-width="4"/><circle cx="825" cy="56" r="7" fill="#c9a46a"/>'}
+<g>${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<path d="M790 ${100+i*42} h70" stroke="#5a4230" stroke-width="7"/>`).join('')}<rect x="782" y="90" width="9" height="440" fill="#5a4230"/><rect x="858" y="90" width="9" height="440" fill="#5a4230"/></g>
+${clockFace(500,150,82,T)}
+<rect x="40" y="200" width="280" height="290" fill="#1f3a2e" stroke="#3e2c1e" stroke-width="10"/><text x="180" y="240" font-size="24" text-anchor="middle" fill="#e8eef5" font-family="Noto Serif TC" font-weight="700">列車時刻表</text>${[0,1,2,3,4].map(i=>`<path d="M64 ${278+i*44}h70M160 ${278+i*44}h70M250 ${278+i*44}h46" stroke="#cfe0d6" stroke-width="5" opacity=".8"/>`).join('')}<path d="M64 454h70M160 454h70M250 454h46" stroke="#f2b14c" stroke-width="6"/>
+<rect x="340" y="260" width="80" height="110" fill="#f4eedf" stroke="#8a7658" stroke-width="3"/><rect x="340" y="260" width="80" height="26" fill="#c8371e"/><text x="380" y="342" font-size="40" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">22</text>
+<rect x="440" y="300" width="160" height="200" fill="#3e2c1e"/><rect x="455" y="320" width="130" height="110" fill="#6b5a44"/>${[0,1,2,3,4,5].map(i=>`<path d="M455 ${326+i*18}h130" stroke="#4a3a28" stroke-width="7"/>`).join('')}<rect x="440" y="430" width="160" height="22" fill="#5a4230"/><text x="520" y="482" font-size="20" text-anchor="middle" fill="#e8d8b4" font-family="Noto Serif TC">售票</text>
+<rect x="620" y="290" width="140" height="430" fill="${f.office?'#140d08':'#6b4a30'}" stroke="#3e2c1e" stroke-width="8"/>${f.office?'<path d="M620 290 l40 20 v430 l-40 -20z" fill="#7a5638"/>':'<rect x="640" y="320" width="100" height="40" fill="#f4eedf"/><path d="M652 332h76M652 346h56" stroke="#8a7658" stroke-width="3"/><rect x="722" y="470" width="26" height="44" rx="4" fill="#2a2a30"/><circle cx="735" cy="500" r="5" fill="#c9a46a"/>'}<text x="690" y="420" font-size="22" text-anchor="middle" fill="${f.office?'#5a4230':'#f2e6c8'}" font-family="Noto Serif TC">站長室</text>
+<rect x="880" y="280" width="140" height="440" fill="#2a3a5a" stroke="#3e2c1e" stroke-width="10"/><rect x="896" y="300" width="108" height="250" fill="#1c2a48"/><g clip-path="url(#cpd)">${snow(10,3)}</g><clipPath id="cpd"><rect x="896" y="300" width="108" height="250"/></clipPath><text x="950" y="610" font-size="20" text-anchor="middle" fill="#e8eef5" font-family="Noto Sans TC">月台 →</text>
+<g><rect x="40" y="560" width="200" height="150" fill="#4e3a28" stroke="#2a1d12" stroke-width="5"/><path d="M40 630h200" stroke="#2a1d12" stroke-width="5"/><text x="140" y="590" font-size="17" text-anchor="middle" fill="#e8d8b4" font-family="Noto Serif TC">失物招領</text><path d="M80 700 L90 600 Q100 594 110 600" stroke="#2f4a66" stroke-width="12" fill="none"/><path d="M60 620 Q90 580 120 620Z" fill="#2f4a66"/>${!S.tk.includes(0)?'<rect x="94" y="636" width="22" height="30" fill="#e6d4a8" transform="rotate(10 105 650)"/>':''}<rect x="150" y="660" width="70" height="44" rx="6" fill="#8a6a48"/></g>
+<g><rect x="440" y="560" width="120" height="180" rx="14" fill="#2a2a30"/><rect x="460" y="620" width="80" height="60" rx="6" fill="#ff8a3a" class="flick"/><rect x="490" y="440" width="22" height="120" fill="#2a2a30"/><circle cx="500" cy="650" r="130" fill="url(#gGlow)" opacity=".35"/></g>
+<g><rect x="50" y="790" width="360" height="30" rx="6" fill="#7a5638"/><rect x="50" y="740" width="360" height="22" rx="6" fill="#7a5638"/><rect x="70" y="820" width="16" height="70" fill="#4e3a28"/><rect x="374" y="820" width="16" height="70" fill="#4e3a28"/></g>
+<g><rect x="600" y="800" width="360" height="30" rx="6" fill="#7a5638"/><rect x="600" y="750" width="360" height="22" rx="6" fill="#7a5638"/><rect x="620" y="830" width="16" height="70" fill="#4e3a28"/><rect x="924" y="830" width="16" height="70" fill="#4e3a28"/>${XUE(760,680,1)}</g>
+`+H('clock',400,50,200,200,100)+H('table',30,190,300,310)+H('cal',330,250,100,130)+H('window',430,290,180,200)+H('odoor',612,282,156,446)+H('hatch',760,10,130,520)+H('pdoor',870,270,160,460)+H('lost',30,550,220,170)+H('stove',430,540,140,210)+H('bench',40,730,380,170)+H('xue',690,630,150,200)}
+
+function sOffice(){const f=S.f,T=S.T;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1300" fill="#bfae8c"/><rect x="-600" y="-600" width="2200" height="620" fill="#3e2c1e"/><rect x="-600" y="560" width="2200" height="160" fill="url(#pWood)"/>
+<rect x="-600" y="700" width="2200" height="900" fill="url(#pBoard)"/>
+<rect x="50" y="110" width="260" height="320" fill="#1c2a48" stroke="#5a4230" stroke-width="12"/><path d="M180 110v320M50 270h260" stroke="#5a4230" stroke-width="8"/><g clip-path="url(#cpo)">${snow(12,7)}</g><clipPath id="cpo"><rect x="50" y="110" width="260" height="320"/></clipPath>
+${clockFace(500,140,60,T)}
+<rect x="720" y="120" width="230" height="360" fill="#4e3a28" stroke="#2a1d12" stroke-width="8"/>${f.cab?`<rect x="734" y="134" width="202" height="332" fill="#1a120c"/>${[0,1,2,3].map(i=>`<circle cx="${770+i*45}" cy="170" r="6" fill="#c9a46a"/>`).join('')}${!has('sigkey')?'<path d="M770 176v40" stroke="#c9a46a" stroke-width="4"/><rect x="760" y="214" width="20" height="26" fill="#e2493b"/>':''}${!has('towerkey')?'<path d="M815 176v50" stroke="#e0bf5a" stroke-width="4"/>':''}`:`<text x="835" y="200" font-size="26" text-anchor="middle" fill="#e8d8b4" font-family="Noto Serif TC" font-weight="700">鑰匙箱</text>${[0,1,2,3].map(i=>`<rect x="${752+i*44}" y="300" width="36" height="50" rx="4" fill="#eee6d2"/>`).join('')}`}
+<rect x="150" y="620" width="700" height="40" fill="#6b4a30"/><rect x="170" y="660" width="660" height="200" fill="#5a3d27" stroke="#2a1d12" stroke-width="5"/><rect x="300" y="690" width="160" height="50" fill="#6b4a30" stroke="#2a1d12" stroke-width="3"/><circle cx="380" cy="715" r="6" fill="#c9a46a"/>
+<g><rect x="230" y="560" width="140" height="64" rx="6" fill="#3b3f46"/><rect x="250" y="540" width="60" height="22" rx="4" fill="#8f9aa3"/><circle cx="335" cy="590" r="14" fill="#c9a46a"/><path d="M250 600h60" stroke="#c9a46a" stroke-width="3"/></g>
+<g><rect x="430" y="590" width="140" height="34" fill="#1f3a2e"/><rect x="436" y="584" width="128" height="10" fill="#eee6d2"/></g>
+<g><rect x="610" y="566" width="130" height="58" rx="10" fill="#1d1d22"/><path d="M620 566 Q675 520 730 566" stroke="#1d1d22" stroke-width="18" fill="none"/><circle cx="675" cy="596" r="18" fill="#eee6d2"/><circle cx="675" cy="596" r="6" fill="#1d1d22"/>${T===3?'<path d="M600 540 l-20 -20 M750 540 l20 -20 M675 500 v-24" stroke="#f2b14c" stroke-width="6"/>':''}</g>
+<rect x="420" y="880" width="160" height="120" fill="#1a120c"/><text x="500" y="955" font-size="22" text-anchor="middle" fill="#e8d8b4" font-family="Noto Sans TC">↓ 候車室</text>
+`+H('win',40,100,280,340)+H('clock',430,70,140,140,70)+H('cab',710,110,250,380)+H('desk',170,660,660,200)+H('tele',220,530,160,100)+H('log',420,570,160,60)+H('phone',600,500,150,130)+H('out',410,870,180,130)}
+
+function sDorm(){const f=S.f,T=S.T,away=T>=10;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1300" fill="#a89878"/><rect x="-600" y="-600" width="2200" height="640" fill="#2e2418"/>
+<rect x="-600" y="700" width="2200" height="900" fill="#4a3826"/>
+<rect x="60" y="120" width="220" height="260" fill="#1c2a48" stroke="#4e3a28" stroke-width="12"/><g clip-path="url(#cpw)">${snow(8,11)}</g><clipPath id="cpw"><rect x="60" y="120" width="220" height="260"/></clipPath>
+<rect x="390" y="150" width="170" height="130" fill="#d8c8a0" stroke="#3e2c1e" stroke-width="8"/><rect x="406" y="166" width="138" height="98" fill="#8a7a5a"/><circle cx="440" cy="196" r="16" fill="#5a4a34"/><rect x="460" y="180" width="70" height="60" fill="#6a5a40"/><circle cx="508" cy="190" r="10" fill="#d8c8a0"/>
+<rect x="680" y="160" width="240" height="270" fill="#6b5a44" stroke="#3e2c1e" stroke-width="6"/>${[0,1,2].map(i=>`<circle cx="${720+i*80}" cy="190" r="6" fill="#2a1d12"/>`).join('')}${!has('wrench')?'<g transform="translate(780 330) rotate(-60)"><path d="M-80 0 L60 0" stroke="#8f9aa3" stroke-width="20" stroke-linecap="round"/><path d="M60 -26 a28 28 0 1 1 0 52 l0 -16 l14 -10 l-14 -10z" fill="#8f9aa3"/></g>':''}<path d="M860 220 l20 140" stroke="#c8371e" stroke-width="8"/><rect x="845" y="350" width="40" height="40" fill="#c8371e"/>
+<g><rect x="60" y="600" width="560" height="180" fill="#6b4a30" stroke="#2a1d12" stroke-width="6"/><rect x="60" y="540" width="70" height="240" fill="#5a3d27"/><rect x="80" y="560" width="120" height="60" rx="20" fill="#eee6d2"/>${away?'<path d="M200 600 Q400 640 600 600 V650 H200Z" fill="#7a8aa8"/>':`<path d="M200 590 Q400 540 610 590 V650 H200Z" fill="#7a8aa8"/>${person(170,560,.7,'#7a8aa8')}<text x="250" y="520" font-size="30" fill="#e8eef5" font-family="Noto Serif TC" opacity=".8">z z</text>`}</g>
+<rect x="680" y="620" width="160" height="110" fill="#5a3d27"/><rect x="710" y="590" width="40" height="34" rx="6" fill="#eee6d2"/><rect x="770" y="596" width="40" height="28" fill="#c8a060"/>
+<rect x="860" y="880" width="140" height="120" fill="#0d1424"/><text x="930" y="950" font-size="20" text-anchor="middle" fill="#e8eef5" font-family="Noto Sans TC">↘ 月台</text>
+`+H('win',50,110,240,280)+H('photo',380,140,190,150)+H('wrench',670,150,260,290)+H('zhou',60,520,560,270)+H('table',670,580,180,160)+H('out',850,870,150,130)}
+
+function sPlat(){const f=S.f,T=S.T,ok=sigOK();return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1300" fill="url(#gSky)"/>
+<path d="M-600 420 L-100 200 L200 330 L500 150 L760 300 L1000 180 L1600 380 V600 H-600Z" fill="#1a2336"/><path d="M380 230 L500 150 L620 230 L560 220 L500 180 L440 220Z" fill="#e8eef5" opacity=".7"/>
+<path d="M440 470 Q500 380 560 470Z" fill="#05070c"/>${sema(600,300,.5,ok)}
+<path d="M-600 470 H1600 V600 H-600Z" fill="#c9d3e0"/>
+<path d="M460 470 L120 1000 M540 470 L880 1000" stroke="#566070" stroke-width="10"/>${[0,1,2,3,4,5,6,7].map(i=>{const y=480+i*i*9+i*10;const w=80+i*i*9;return`<path d="M${500-w/2} ${y}h${w}" stroke="#4a3a2a" stroke-width="${4+i*2}"/>`}).join('')}
+${T===5?`<g><rect x="250" y="520" width="500" height="250" fill="#3a2a22"/><rect x="260" y="540" width="480" height="40" fill="#5a3a2a"/><text x="500" y="680" font-size="56" text-anchor="middle" fill="#c9b28c" font-family="Noto Serif TC" font-weight="900">貨 7215</text><circle cx="320" cy="790" r="30" fill="#1d1d22"/><circle cx="680" cy="790" r="30" fill="#1d1d22"/></g>`:''}
+<path d="M-600 760 L120 600 L120 1600 H-600Z" fill="#8a94a6"/><path d="M880 600 L1600 760 V1600 H880Z" fill="#8a94a6"/>
+<path d="M-600 760 L120 600" stroke="#f2b14c" stroke-width="8" stroke-dasharray="20 16"/>
+<rect x="-600" y="860" width="2200" height="800" fill="#dfe6ef"/><path d="M-600 860 H1600" stroke="#f2b14c" stroke-width="10" stroke-dasharray="30 20"/>
+<g><rect x="790" y="300" width="190" height="200" fill="#5a3d27" stroke="#2a1d12" stroke-width="6"/><path d="M770 310 L885 240 L1000 310Z" fill="#2a2a30"/><rect x="805" y="320" width="160" height="80" fill="${ok?'#ffcf7a':'#ffe7a1'}" opacity=".85"/><rect x="790" y="500" width="190" height="16" fill="#2a1d12"/><rect x="820" y="500" width="14" height="160" fill="#3e2c1e"/><rect x="936" y="500" width="14" height="160" fill="#3e2c1e"/>${[0,1,2,3,4].map(i=>`<path d="M${800+i*6} ${660-i*32}h${150}" stroke="#3e2c1e" stroke-width="6"/>`).join('')}<text x="885" y="465" font-size="22" text-anchor="middle" fill="${f.sigdoor?'#f2b14c':'#e8d8b4'}" font-family="Noto Serif TC" font-weight="700">號誌房</text></g>
+<g><rect x="-60" y="420" width="190" height="280" fill="#4e3a28"/><path d="M-80 430 L35 360 L150 430Z" fill="#2a2a30"/><rect x="0" y="560" width="60" height="140" fill="#2a1d12"/><rect x="70" y="500" width="40" height="40" fill="#ffe7a1" opacity=".7"/><text x="40" y="760" font-size="20" text-anchor="middle" fill="#2a3a5a" font-family="Noto Sans TC">← 宿舍</text></g>
+<g><rect x="380" y="560" width="10" height="200" fill="#2a2a30"/><rect x="330" y="560" width="110" height="46" fill="#e8eef5" stroke="#2a2a30" stroke-width="4"/><text x="385" y="594" font-size="28" text-anchor="middle" fill="#2a2a30" font-family="Noto Serif TC" font-weight="900">霜嶺</text></g>
+<g><rect x="640" y="900" width="240" height="20" rx="4" fill="#5a3d27"/><rect x="640" y="870" width="240" height="14" rx="4" fill="#5a3d27"/><rect x="656" y="920" width="12" height="40" fill="#3e2c1e"/><rect x="852" y="920" width="12" height="40" fill="#3e2c1e"/></g>
+${T>=5&&!S.tk.includes(1)?'<rect x="250" y="920" width="44" height="58" fill="#e6d4a8" stroke="#8a7658" stroke-width="2" transform="rotate(-18 272 949)"/>':''}
+${T>=10?person(560,780,.9,'#7a8aa8','<rect x="-30" y="-34" width="60" height="16" fill="#1d2a48"/><rect x="-22" y="-52" width="44" height="22" fill="#1d2a48"/>'):''}
+<rect x="380" y="960" width="240" height="40" fill="#3e2c1e"/><text x="500" y="988" font-size="20" text-anchor="middle" fill="#e8d8b4" font-family="Noto Sans TC">↓ 候車室</text>
+${snow(50,1)}
+`+H('track',400,380,200,200)+H('sdoor',770,230,230,440)+H('dorm',-60,360,200,420)+H('sign',320,550,130,70)+H('pbench',630,860,260,110)+(T>=5&&!S.tk.includes(1)?H('tk1',220,890,110,100):'')+(T>=10?H('zhou',500,740,130,240):'')+(T===5?H('freight',250,520,500,300):'')+H('wdoor',370,950,260,50)}
+
+function sSig(){const f=S.f,ok=sigOK();return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1300" fill="#3a4152"/><rect x="-600" y="560" width="2200" height="1100" fill="url(#pBoard)"/>
+<rect x="280" y="90" width="440" height="360" fill="url(#gSky)" stroke="#5a3d27" stroke-width="14"/><path d="M500 90v360" stroke="#5a3d27" stroke-width="8"/>
+<path d="M290 300 L380 230 L460 280 L560 200 L710 290 V440 H290Z" fill="#1a2336"/><path d="M590 440 Q630 360 670 440Z" fill="#05070c"/>${sema(560,250,.5,ok)}<path d="M290 440 L700 440" stroke="#c9d3e0" stroke-width="10"/>
+<g clip-path="url(#cps)">${snow(14,5)}</g><clipPath id="cps"><rect x="280" y="90" width="440" height="360"/></clipPath>
+<rect x="40" y="140" width="210" height="300" fill="#eee6d2" stroke="#2a1d12" stroke-width="6"/><text x="145" y="180" font-size="22" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">連鎖表</text>${[0,1,2,3,4,5].map(i=>`<path d="M60 ${210+i*36}h30M104 ${210+i*36}h120" stroke="#6b5a40" stroke-width="5"/>`).join('')}
+<rect x="760" y="150" width="200" height="250" rx="10" fill="#1d1d22" stroke="#8a7658" stroke-width="4"/><text x="860" y="190" font-size="18" text-anchor="middle" fill="#c9ced8" font-family="Noto Sans TC">遠方號誌</text><circle cx="860" cy="260" r="34" fill="${ok?'#3a1410':'#123a24'}"/><circle cx="860" cy="260" r="22" fill="${ok?'#ff6a55':'#6cf0a8'}"/><text x="860" y="350" font-size="22" text-anchor="middle" fill="${ok?'#ff8a7a':'#6cf0a8'}" font-family="Noto Sans TC" font-weight="700">${ok?'停止':'進行'}</text>
+<rect x="100" y="760" width="800" height="70" fill="#2a2a30"/>${S.lv.map((v,i)=>{const x=170+i*130,c=['#1d1d22','#2f5d8a','#c8371e','#2f5d8a','#c8371e','#e0bf5a'][i];return`<rect x="${x-8}" y="${v?720:560}" width="16" height="${v?60:220}" fill="${c}" transform="rotate(${v?0:-8} ${x} 780)"/><rect x="${x-20}" y="${v?706:548}" width="40" height="22" rx="8" fill="#c9ced8" transform="rotate(${v?0:-8} ${x} 780)"/><text x="${x}" y="815" font-size="26" text-anchor="middle" fill="#e8eef5" font-family="Noto Serif TC" font-weight="900">${i+1}</text>`}).join('')}
+<rect x="860" y="880" width="140" height="120" fill="#0d1424"/><text x="930" y="950" font-size="20" text-anchor="middle" fill="#e8eef5" font-family="Noto Sans TC">↘ 月台</text>
+`+H('rules',30,130,230,320)+H('win',280,90,440,360)+H('ind',750,140,220,270)+H('levers',90,520,820,330)+H('out',850,870,150,130)}
+
+function sTun(){const f=S.f,T=S.T,ok=sigOK(),slid=T>=8,lit=f.tunLit;let o=GRAD+`
+<rect x="-600" y="-600" width="2200" height="1300" fill="url(#gSky)"/>
+<rect x="-600" y="80" width="2200" height="760" fill="url(#pRock)"/>
+<path d="M300 700 L300 380 Q500 160 700 380 L700 700Z" fill="#05070c" stroke="#4b4f58" stroke-width="30"/>
+<path d="M-600 700 H1600 V1600 H-600Z" fill="#c9d3e0"/>
+<path d="M420 700 L260 1000 M580 700 L740 1000" stroke="#566070" stroke-width="12"/>${[0,1,2,3,4].map(i=>`<path d="M${400-i*30} ${720+i*60}h${200+i*60}" stroke="#4a3a2a" stroke-width="${8+i*2}"/>`).join('')}
+${sema(860,300,.75,ok)}
+<path d="M860 560 L860 700 L250 760" stroke="#9aa3b0" stroke-width="4" fill="none"/>
+<g><rect x="150" y="700" width="200" height="120" rx="10" fill="#4b4f58"/><circle cx="250" cy="760" r="44" fill="#6b7280" stroke="#2a2d33" stroke-width="6"/><circle cx="250" cy="760" r="10" fill="#2a2d33"/>${f.wire?'':'<path d="M206 742 Q250 700 294 742 Q300 790 250 806 Q200 790 206 742Z" fill="#cfe8ff" opacity=".85"/>'}</g>
+<g><rect x="660" y="660" width="170" height="140" fill="#2f5d8a" stroke="#1a2a40" stroke-width="6"/><text x="745" y="740" font-size="22" text-anchor="middle" fill="#e8eef5" font-family="Noto Sans TC">號誌維修箱</text>${f.box?'<rect x="670" y="670" width="150" height="40" fill="#0b1424"/>':''}</g>
+<rect x="380" y="930" width="240" height="70" fill="#3e2c1e"/><text x="500" y="975" font-size="20" text-anchor="middle" fill="#e8d8b4" font-family="Noto Sans TC">↓ 回月台</text>
+${snow(40,9)}`;
+if(slid)o+=`<path d="M60 900 L120 640 L260 560 L420 600 L560 520 L760 600 L900 560 L960 900Z" fill="#3b3f46"/><path d="M200 700 L330 620 M460 640 L620 590 M700 700 L860 640" stroke="#22252b" stroke-width="10"/><text x="500" y="460" font-size="26" text-anchor="middle" fill="#e8eef5" font-family="Noto Sans TC">落石堵住了隧道口</text>`+H('rocks',60,500,900,400)+H('out',370,920,260,80);
+else if(!lit)o+=`<rect x="-600" y="-600" width="2200" height="2200" fill="#020307" opacity=".93"/><text x="500" y="520" fill="#7a86a8" font-size="28" text-anchor="middle" font-family="Noto Sans TC">隧道口一片漆黑，只聽得到風聲。</text><path d="M380 930h240v70H380z" fill="#4a5a80" opacity=".4"/>`+H('dark',0,0,1000,900)+H('out',370,920,260,80);
+else o+=`<circle cx="400" cy="760" r="420" fill="url(#gGlow)" opacity=".18"/>`+H('mouth',300,240,400,440)+H('pulley',140,690,220,140)+H('box',650,650,190,160)+H('sema',800,280,140,480)+H('out',370,920,260,80);
+return o}
+
+function sTower(){const f=S.f,T=S.T;let num='';for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;num+=`<text x="${500-Math.sin(a)*230}" y="${320-Math.cos(a)*230+14}" font-size="40" text-anchor="middle" fill="#3e2c1e" font-family="Noto Serif TC" font-weight="900" opacity=".55">${['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][i-1]}</text>`}
+return GRAD+`<rect x="-600" y="-600" width="2200" height="2200" fill="#2a2018"/><rect x="-600" y="800" width="2200" height="800" fill="url(#pBoard)"/>
+<circle cx="500" cy="320" r="290" fill="#f2e6c4" opacity=".92"/><circle cx="500" cy="320" r="290" fill="url(#gGlow)" opacity=".35"/>${num}
+<path d="M500 320 L${500+Math.sin(-(11+(47+T)/60)*30*Math.PI/180)*150} ${320-Math.cos((11+(47+T)/60)*30*Math.PI/180)*150}" stroke="#2a1d12" stroke-width="14" stroke-linecap="round"/><path d="M500 320 L${500+Math.sin(-(47+T)*6*Math.PI/180)*230} ${320-Math.cos((47+T)*6*Math.PI/180)*230}" stroke="#2a1d12" stroke-width="9" stroke-linecap="round"/>
+<rect x="420" y="440" width="160" height="70" rx="6" fill="#6b4a30" stroke="#2a1d12" stroke-width="4"/>${f.drawer?'<rect x="432" y="452" width="136" height="46" fill="#120c07"/>':'<circle cx="500" cy="475" r="7" fill="#c9a46a"/>'}
+<g>${[[200,600,70],[320,700,50],[760,640,80],[660,760,44]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#a88a4a" stroke-width="14" stroke-dasharray="10 8"/><circle cx="${x}" cy="${y}" r="${r*.3}" fill="#a88a4a"/>`).join('')}</g>
+<g class="pend"><path d="M500 560 V880" stroke="#c9a46a" stroke-width="8"/><circle cx="500" cy="900" r="46" fill="#d9b04a" stroke="#8a6a28" stroke-width="6"/></g>
+<rect x="40" y="840" width="30" height="160" fill="#5a4230"/><rect x="130" y="840" width="30" height="160" fill="#5a4230"/>${[0,1,2].map(i=>`<path d="M40 ${870+i*44}h120" stroke="#5a4230" stroke-width="10"/>`).join('')}<text x="100" y="830" font-size="20" text-anchor="middle" fill="#e8d8b4" font-family="Noto Sans TC">↓ 候車室</text>
+`+H('face',210,30,580,400,200)+H('drawer',410,430,180,90)+H('pend',420,560,160,400)+H('gears',120,520,260,260)+H('out',20,800,170,200)}
+
+const SCN={wait:sWait,plat:sPlat,office:sOffice,dorm:sDorm,sig:sSig,tun:sTun,tower:sTower};
+
+/* ---------- time ---------- */
+let PEND=null;
+function unlocked(r){const f=S.f,m=S.mem;return r==='wait'||r==='plat'||(r==='office'&&f.office)||(r==='dorm'&&m.seen.dorm)||(r==='tun'&&m.seen.tun)||(r==='sig'&&f.sigdoor)||(r==='tower'&&f.tower)}
+function arrive(r){const T=S.T;const t={wait:'候車室的火爐燒得正旺。',plat:'月台上的雪下得很密，鐵軌往前一路通進山裡的隧道。',office:'站長室裡有一股煤油和舊紙的味道。',dorm:'宿舍很小，暖爐快熄了。',sig:'號誌房高高架在月台盡頭，窗外看得到隧道。',tun:'沿著鐵軌走到隧道口。風從山洞裡灌出來。',tower:'你爬上鐘樓。巨大的鐘面背對著你，齒輪喀、喀地轉。'};
+ if(r==='tun'&&T>=8)return'隧道口被落石堵得死死的。';if(r==='dorm'&&T>=10)return'宿舍的門開著，周站長的床是空的。';return t[r]}
+function go(r){if(r===S.room)return;S.room=r;S.sel=null;S.mem.seen[r]=1;closeCU();say(arrive(r));beep('tap');advance(1)}
+function advance(n){for(let i=0;i<n;i++){if(S.f.ended||S.f.resetting)return;S.T++;const t=S.T,r=S.room,m=S.mem;beep('tick');
+ if(t===3){if(r==='office'){m.call=1;clue('call');PEND=openPhone;beep('ring')}else{m.ring=1;add('<b>23:50</b>　遠遠地，站長室的電話響了好幾聲，又停了。')}}
+ if(t===5){m.freightHeard=1;if(r==='plat'){m.freight=1;PEND=openFreight}else add('<b>23:52</b>　月台那邊，貨車轟隆隆地開了過去。')}
+ if(t===8){m.slide=1;beep('rumble');if(r==='tun'){death();return}add('<b>23:55</b>　轟——！遠處的山壁崩落，整座車站都在晃。聲音是從<b>隧道口</b>那邊傳來的。')}
+ if(t===10&&r==='plat'){m.zhou=1;add('<b>23:57</b>　周站長裹著毯子，跌跌撞撞地走上月台。')}
+ if(t>=12){train();return}}}
+function after(){save();render();const p=PEND;PEND=null;if(p)setTimeout(p,60)}
+function flash(){const x=$('#fx');x.classList.remove('go');void x.offsetWidth;x.classList.add('go')}
+function loopReset(kind){PEND=null;const m=S.mem;m.loops++;S.T=0;S.room='wait';S.f={};S.inv=[];S.sel=null;S.lv=LV0.slice();S.dd=[0,0,0,0];S.cd=[0,0,0,0];S.ck=[11,9];closeCU();flash();
+ const head={crash:'<b>23:59</b>　霜嶺號的汽笛從隧道裡傳出來——然後是一聲巨響。一切都變成白色。',death:'<b>23:55</b>　頭頂的山壁轟然崩落。一切都變成白色。',eyes:'你閉上眼睛，數到十。',end:'你閉上眼睛。'}[kind];
+ say(`${head}<br>……你坐在候車室的長椅上。牆上的鐘：<b>23:47</b>。${m.loops===1?'<br>物品都不見了，門也重新鎖上了。可是你<b>記得</b>剛剛發生的每一件事（筆記還在），口袋裡的舊車票也還在。':''}<br>小雪抬起頭：「……現在幾點了？」`);
+ if(kind==='death')m.died=1;}
+function death(){S.f.resetting=1;beep('rumble');loopReset('death')}
+function train(){if(sigOK()){S.f.ended='pending';beep('horn');setTimeout(success,200);return}beep('horn');setTimeout(()=>beep('rumble'),600);loopReset('crash')}
+
+/* ---------- rules ---------- */
+function TAP(id){const f=S.f,r=S.room,m=S.mem,T=S.T;
+ switch(r+':'+id){
+ case'wait:clock':openClock();return;
+ case'wait:table':clue('table');openClue('table');break;
+ case'wait:cal':clue('cal');openClue('cal');break;
+ case'wait:window':say('售票口的鐵捲窗拉下來了。後面就是站長室。');break;
+ case'wait:odoor':if(f.office){go('office');return}clue('doornote');openDoor();return;
+ case'wait:hatch':if(f.tower){go('tower');return}say('梯子通到天花板的一道小門，上面是鐘樓。小門上了鎖，鎖孔細細長長的。');break;
+ case'wait:pdoor':go('plat');return;
+ case'wait:lost':if(!S.tk.includes(0)){ticket(0);say(tkMsg(0,'失物招領架上那把舊傘的傘骨裡，夾著'))}else say('一把很舊的黑傘，一頂毛線帽。都沒人來領。');break;
+ case'wait:stove':say('火爐燒得很旺。爐子上的水壺噗噗冒著氣。');break;
+ case'wait:bench':say(m.loops?'你每次醒來都坐在這張長椅上。':'你剛剛就是在這張長椅上打盹的。');break;
+ case'wait:xue':openXue();return;
+ case'office:out':go('wait');return;
+ case'office:clock':openClock();return;
+ case'office:win':say('窗外的雪越下越大。遠處的山黑黑的。');break;
+ case'office:cab':if(f.cab){if(!has('sigkey')&&!f.gotSig){f.gotSig=1;give('sigkey')}if(!has('towerkey')&&!f.gotTower){f.gotTower=1;give('towerkey')}say(f.keysMsg?'鑰匙箱裡剩下的是一些不相干的鑰匙。':'鑰匙箱裡掛著一排鑰匙。你拿了<b>號誌房鑰匙</b>和<b>鐘樓鑰匙</b>。');f.keysMsg=1}else openCab();return;
+ case'office:desk':if(!f.flash){f.flash=1;give('flash');say('書桌抽屜裡有一支<b>手電筒</b>，還有幾顆備用電池。')}else say('抽屜裡只剩電池。');break;
+ case'office:tele':say('電報機安安靜靜的。旁邊貼著一張電碼表，你還背不太起來。');break;
+ case'office:log':clue('log');openClue('log');break;
+ case'office:phone':if(T===3&&!f.phoned){openPhone();return}say('話筒裡只有嘟——的聲音。這支電話只能等別的站打進來。');break;
+ case'dorm:out':go('plat');return;
+ case'dorm:win':say('窗外是月台和號誌房，雪落個不停。');break;
+ case'dorm:photo':clue('photo');openClue('photo');break;
+ case'dorm:wrench':if(!f.wrench){f.wrench=1;give('wrench');say('你從牆上取下一把沉甸甸的<b>扳手</b>。')}else say('牆上只剩掛扳手的釘子。');break;
+ case'dorm:zhou':if(T>=10)say('床是空的，毯子也不見了。');else{m.wireKnown=1;say('周站長燒得滿臉通紅，睡得很沉。他在說夢話：「……滑輪……又凍住了……拿扳手……」')}break;
+ case'dorm:table':say('桌上有一杯冷掉的薑茶和一包退燒藥。');break;
+ case'plat:wdoor':go('wait');return;
+ case'plat:track':go('tun');return;
+ case'plat:dorm':go('dorm');return;
+ case'plat:sdoor':if(f.sigdoor){go('sig');return}say('號誌房在月台盡頭，要爬一段鐵梯。門鎖著。');break;
+ case'plat:sign':say('站牌：「霜嶺」。往北是雲杉，往南是山下的城。');break;
+ case'plat:pbench':say('長椅上積了一層雪。');break;
+ case'plat:tk1':if(ticket(1))say(tkMsg(1,'貨車開過時捲起的風，把它吹到了月台上——是'));break;
+ case'plat:freight':openFreight();return;
+ case'plat:zhou':openZhou();return;
+ case'sig:out':go('plat');return;
+ case'sig:rules':clue('rules');openClue('rules');break;
+ case'sig:win':say(sigOK()?'窗外，隧道口的遠方號誌亮著紅燈。':'窗外，隧道口的遠方號誌亮著綠燈——「進行」。');break;
+ case'sig:ind':say(sigOK()?'遠方號誌：<b>停止</b>（紅）。':S.lv[5]?'6 號拉桿已經拉下來了，可是指示燈還是綠的。拉線好像在半路卡住了。':'遠方號誌：<b>進行</b>（綠）。');if(S.lv[5]&&!f.wire)m.wireKnown=1;break;
+ case'sig:levers':clue('rules');openLevers();return;
+ case'tun:out':go('plat');return;
+ case'tun:dark':say('伸手不見五指。需要光。');break;
+ case'tun:rocks':say('大大小小的石頭把隧道口和鐵軌都埋住了。滑輪和維修箱都在石頭底下。');break;
+ case'tun:mouth':say('隧道黑得像一張嘴。霜嶺號會從這裡開出來。頭頂的山壁上，碎石一直往下掉。');break;
+ case'tun:pulley':m.wireKnown=1;say(f.wire?'滑輪轉得很順，拉線繃得緊緊的。':'號誌拉線經過的滑輪，結了一層厚厚的冰，卡得死死的。得用硬的東西把冰敲掉。');break;
+ case'tun:box':say(f.box?'維修箱裡只剩幾顆燈泡。':'藍色的號誌維修箱。箱扣鏽住了，用手扳不開。');break;
+ case'tun:sema':say(sigOK()?'遠方號誌的臂板放平了，亮著紅燈：<b>停止</b>。':'遠方號誌的臂板斜斜朝上，亮著綠燈：進行。');break;
+ case'tower:out':go('wait');return;
+ case'tower:face':clue('face');openFace();return;
+ case'tower:drawer':if(f.drawer)say('小抽屜已經空了。');else{clue('face');openFace();return}break;
+ case'tower:gears':say('齒輪一格一格地咬著轉。喀、喀、喀。');break;
+ case'tower:pend':openPend();return;
+ }
+ save();render(true)}
+function USE(id,it){const f=S.f,r=S.room;
+ switch(r+':'+id+':'+it){
+ case'wait:hatch:towerkey':if(f.tower)return false;f.tower=1;take('towerkey');beep('ok');say('細長的鑰匙轉了半圈，天花板的小門「喀」地彈開。上面就是<b>鐘樓</b>。');return;
+ case'plat:sdoor:sigkey':if(f.sigdoor)return false;f.sigdoor=1;take('sigkey');beep('ok');say('你爬上鐵梯，打開<b>號誌房</b>的門。');return;
+ case'tun:dark:flash':f.tunLit=1;beep('ok');say('手電筒照出隧道口：一座號誌、一個藍色的維修箱，還有拉線經過的<b>滑輪</b>。');return;
+ case'tun:pulley:wrench':if(f.wire)return false;f.wire=1;S.mem.wireKnown=1;beep('ok');say(`你用扳手把滑輪上的冰一塊塊敲掉。滑輪「嘎」地鬆開了。${S.lv[5]?'拉線一繃——遠方號誌的臂板放平，亮起了<b>紅燈</b>！':'現在號誌房的拉桿應該拉得動號誌了。'}<br><span class="note">快離開這裡：23:55 會落石。</span>`);return;
+ case'tun:box:wrench':if(f.box)return false;f.box=1;beep('ok');if(ticket(4))say(tkMsg(4,'你用扳手撬開箱扣。工具和燈泡底下，壓著'));else say('箱子裡只有燈泡。');return;
+ }
+ if(r==='tun'&&id==='dark'&&it!=='flash'){say('看不見東西，用不上。');return}
+ return false}
+function act(id){if(S.sel){const it=S.sel;S.sel=null;const r=USE(id,it);if(r===false){say(`${ITEMS[it][0]}在這裡用不上。`);beep('no')}save();render(true);return}const before=S.T;TAP(id);if(S.T!==before||PEND)after()}
+
+/* ---------- closeups ---------- */
+const cu=$('#cu');
+function openCU(title,html,mount){cu.innerHTML=`<div class="pn"><h2><span>${title}</span><button class="x" data-x aria-label="關閉">✕</button></h2>${html}</div>`;cu.classList.add('on');$('#app').classList.add('cuon');$('#msg').classList.remove('open');cu.scrollTop=0;cu.querySelector('[data-x]').onclick=()=>{closeCU();render()};if(mount)mount(cu)}
+function closeCU(){cu.classList.remove('on');cu.innerHTML='';$('#app').classList.remove('cuon')}
+function openClue(c){openCU(CLUES[c][0],`<div class="paper">${CLUES[c][1]}</div>`)}
+function shakeEl(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');beep('no')}
+function done(msg,fn){beep('ok');setTimeout(()=>{closeCU();fn&&fn();say(msg);save();render()},450)}
+function dials(arr,lab,n){return(el)=>{const w=el.querySelector('.dials');n=n||10;const draw=()=>{w.innerHTML=arr.map((v,i)=>`${lab&&i===1?'<div class="dsep">:</div>':''}<div class="dial"><button data-d="${i}" data-s="1" aria-label="上一個">▲</button><div class="v">${lab?lab(i,v):v}</div><button data-d="${i}" data-s="-1" aria-label="下一個">▼</button></div>`).join('')};draw();w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.d;arr[i]=(arr[i]+ +b.dataset.s+n)%n;beep('tap');draw()}}}
+function codePanel(title,intro,arr,ans,remembered,ok,bad){openCU(title,`${intro}<div class="row dials"></div><div class="row"><button class="btn pri" id="go">試試看</button>${remembered?`<button class="btn" id="rm">用記得的密碼（${ans}）</button>`:''}</div>`,el=>{dials(arr)(el);const tryIt=()=>{if(arr.join('')===ans)ok();else{shakeEl(el.querySelector('.dials'));bad(arr.join(''));render(true)}};el.querySelector('#go').onclick=tryIt;const rm=el.querySelector('#rm');if(rm)rm.onclick=()=>{ans.split('').forEach((d,i)=>arr[i]=+d);tryIt()}})}
+function openDoor(){codePanel('站長室的門鎖',`<div class="paper">${CLUES.doornote[1]}</div><p class="note">四位數密碼鎖。候車室左邊牆上有時刻表。</p>`,S.dd,'4127',S.mem.doorCode,()=>{S.f.office=1;S.mem.doorCode=1;done('門鎖「喀」地開了。<b>站長室</b>的門打開了。')},v=>say(v==='7215'?'貨物列車不載客喔。':'門鎖紋風不動。'))}
+function openCab(){codePanel('鑰匙箱',`<p>鑰匙箱上的四位數密碼鎖。周站長的字：「<b>月月日日</b>」。</p><p class="note">例：3 月 5 日 → 0305。</p>${S.mem.call?'<div class="paper">23:50 的電話：鑰匙箱的密碼換成了<b>小雪的生日</b>。</div>':''}`,S.cd,'1222',S.mem.cabCode,()=>{S.f.cab=1;S.mem.cabCode=1;S.f.gotSig=1;S.f.gotTower=1;S.f.keysMsg=1;give('sigkey');give('towerkey');done('鑰匙箱打開了！你拿了<b>號誌房鑰匙</b>和<b>鐘樓鑰匙</b>。')},v=>say(v==='1122'?'鎖紋風不動。……節氣「小雪」是 11 月 22 日。可是小雪說，她不是那天生的。':'鎖紋風不動。'))}
+function openPhone(){S.f.phoned=1;const m=S.mem;clue('call');save();const extra=m.slide?`<button class="btn dng" id="warn">「後山會落石！叫霜嶺號不要開！」</button>`:'';
+ openCU('23:50　電話響了',`<p>你接起電話。</p><div class="say">「喂？霜嶺驛嗎？我雲杉驛的阿美。周站長呢？……發燒在宿舍睡？你是新來的見習生吧。」</div><div class="say">「聽好喔，霜嶺號 <b>23:51</b> 從我們這裡開，<b>23:59</b> 到你們那。」</div><div class="say">「對了，站長交代：鑰匙箱的密碼換了，換成<b>小雪的生日</b>。那孩子他當親孫女疼。」</div><div class="col">${extra}<button class="btn" id="bye">「知道了，謝謝。」</button></div>`,el=>{el.querySelector('#bye').onclick=()=>{closeCU();say('電話掛斷了。鑰匙箱的密碼，是<b>小雪的生日</b>。');save();render()};const w=el.querySelector('#warn');if(w)w.onclick=()=>{clue('call2');m.call2=1;save();openCU('23:50　電話',`<div class="say">「落石？你怎麼知道？……現在還沒落啊。」</div><div class="say">「沒有站長的命令，我不能扣車。要攔下霜嶺號，只能把隧道那頭的<b>遠方號誌</b>拉成『停止』。號誌房的拉桿，照牆上的連鎖表扳就對了。」</div><div class="row"><button class="btn pri" id="bye">「好，我去。」</button></div>`,e2=>{e2.querySelector('#bye').onclick=()=>{closeCU();say('阿美掛了電話。要攔下霜嶺號，只能靠<b>遠方號誌</b>。');save();render()}})}})}
+function openXue(){const m=S.mem,first=!m.xue1;if(first){m.xue1=1;m.xueLoop=m.loops;clue('xue')}
+ const opts=[];if(m.call&&!m.bday)opts.push(['bd','「小雪，妳的生日是哪一天？」']);if(m.call&&m.bday)opts.push(['bd','「再說一次妳的生日？」']);
+ if(m.loops>m.xueLoop&&!S.tk.includes(3))opts.push(['tk','「妳接下來要說：『媽媽會帶湯圓回來』，對吧？」']);
+ opts.push(['bye','「再等一下喔。」']);
+ const lines=first?`<div class="say">「……現在幾點了？」</div><div class="say">小雪抱著一個藍色的保溫瓶。「我叫小雪。媽媽坐<b>霜嶺號</b>回來，她說<b>會帶湯圓回來</b>，今天冬至嘛。」</div><div class="say">「周爺爺說我可以在這裡等。周爺爺是站長，他對我最好了。」</div>`:`<div class="say">${m.loops>m.xueLoop?'小雪眨眨眼睛：「……現在幾點了？媽媽坐霜嶺號回來喔。」':'「霜嶺號怎麼還不來？」小雪晃著腳。'}</div>`;
+ openCU('小雪',`${lines}<div class="col">${opts.map(o=>`<button class="btn" data-o="${o[0]}">${o[1]}</button>`).join('')}</div>`,el=>{el.querySelector('.col').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;const o=b.dataset.o;
+  if(o==='bye'){closeCU();say('小雪點點頭，又看向月台的門。');save();render();return}
+  if(o==='bd'){m.bday=1;clue('bday');save();openCU('小雪',`<div class="say">「大家都以為我是『小雪』那天生的，才叫小雪。<b>才不是！</b>」</div><div class="say">「我是<b>冬至</b>生的！就是今天！媽媽說要帶湯圓回來幫我過生日。」</div><div class="row"><button class="btn pri" id="ok">「生日快樂。」</button></div>`,e2=>{e2.querySelector('#ok').onclick=()=>{closeCU();say('小雪是<b>冬至</b>生的。候車室的日曆上寫著今天的日期。');save();render()}});return}
+  if(o==='tk'){ticket(3);save();openCU('小雪',`<div class="say">小雪張大了嘴。「你……你怎麼知道？」</div><div class="say">她壓低聲音：「你是不是跟周爺爺一樣，會『<b>再來一次</b>』？周爺爺說，他年輕的時候也有過。他說如果遇到這種人，就把這個給他。」</div><p>她從口袋拿出一張<b>舊車票</b>：「霜嶺→雲杉　1953.12.22」。背面寫著：<b>「等」</b>。（車票 ${S.tk.length}/5）</p><div class="row"><button class="btn pri" id="ok">收好車票</button></div>`,e2=>{e2.querySelector('#ok').onclick=()=>{closeCU();say(`小雪給了你一張舊車票，背面寫著<b>「等」</b>。（車票 ${S.tk.length}/5）`);save();render()}})}}});if(first)save()}
+function openZhou(){const m=S.mem;m.zhou=1;clue('zhou');save();const ok=sigOK();openCU('周站長',ok?`<div class="say">周站長喘著氣，抬頭看見隧道那邊的紅燈。「遠方號誌……是你拉的？」</div><div class="say">他看了你很久，慢慢笑了。「……好孩子。」</div>`:`<div class="say">「落石？！遠方號誌——快去號誌房把 <b>6 號</b>拉下來！拉線的<b>滑輪</b>在隧道口，冬天老是凍住，我宿舍牆上有<b>扳手</b>……」</div><div class="say">他咳得彎下腰，又盯著你看了很久：「……你，不是第一次過這一夜了吧？」</div>`,null)}
+function openFreight(){cpSave('freight');const m=S.mem;openCU('23:52　南下貨車',`<p>一列南下的貨車，慢慢地開過月台。車廂的門半開著，裡面堆著稻草，離你只有一步。</p><p>一陣風捲過，有張紙片從車廂裡飄出來，落在月台的雪地上。</p>${m.loops>=1?'<p>你已經知道 23:59 會發生什麼事。只要跳上去，就能離開霜嶺驛。</p>':''}<div class="col">${m.loops>=1?'<button class="btn dng" id="jump">跳上貨車，離開這裡</button>':''}<button class="btn pri" id="stay">看著它開走</button></div>${m.loops>=1?'<p class="note">這個決定會影響結局。</p>':''}`,el=>{el.querySelector('#stay').onclick=()=>{closeCU();say('貨車的尾燈消失在南邊的山路裡。月台的雪地上，有一張小小的紙片。');save();render()};const j=el.querySelector('#jump');if(j)j.onclick=()=>{closeCU();ending('E3')}})}
+function openPend(){cpSave('clock');openCU('鐘樓的擺錘',`<p>巨大的擺錘在你面前左右晃動，每晃一下，樓下的鐘就走一格。</p><p>你忽然想到：如果<b>讓它停下來</b>，時間會不會就停在這一刻？霜嶺號永遠不會到站，也就永遠不會出事。</p><div class="col"><button class="btn dng" id="stop">抓住擺錘，讓時間停下</button><button class="btn pri" id="let">放手，讓時間繼續走</button></div><p class="note">這個決定會影響結局。</p>`,el=>{el.querySelector('#let').onclick=()=>{closeCU();say('你把手收回來。擺錘繼續晃，喀、喀、喀。');save();render()};el.querySelector('#stop').onclick=()=>{closeCU();ending('E4')}})}
+const LV=[s=>s[4]===0,s=>s[0]===0,s=>s[0]===0&&s[3]===1,s=>s[1]===1,s=>s[1]===0,s=>s[2]===1];
+const LVC=['#1d1d22','#2f5d8a','#c8371e','#2f5d8a','#c8371e','#e0bf5a'];
+const LVN=['轉轍器','轉轍器鎖','進站號誌','路線鎖','貨物線號誌','遠方號誌'];
+function openLevers(){const draw=el=>{el.querySelector('.levers').innerHTML=S.lv.map((v,i)=>`<button class="lev${v?' dn':''}" data-i="${i}" aria-label="${i+1} 號 ${v?'下':'上'}"><span class="st">${v?'下':'上'}</span><span class="rod" style="background:${LVC[i]};top:${v?78:24}px;height:${v?40:94}px"></span><span class="knob" style="top:${v?72:18}px"></span><span class="n">${i+1}</span></button>`).join('');const ok=sigOK();el.querySelector('.ind').innerHTML=`<span class="lamp" style="color:${ok?'#ff6a55':'#6cf0a8'};background:${ok?'#ff6a55':'#6cf0a8'}"></span>遠方號誌：${ok?'停止':'進行'}${S.lv[5]&&!S.f.wire?'<span class="note">（6 號拉下了，號誌卻沒動）</span>':''}`};
+ openCU('號誌拉桿',`<p>點一根拉桿就扳動它（上→下，或下→上）。條件不符合就會卡住。目標：<b>把 6 號拉下</b>。</p><div class="levers"></div><div class="ind"></div><details><summary style="cursor:pointer;min-height:36px;padding:6px 0;font-weight:700;color:var(--gold)">連鎖表（點開）</summary><div class="paper">${CLUES.rules[1]}</div></details><div class="row"><button class="btn sm" id="rs">全部扳回起始位置</button></div>`,el=>{draw(el);el.querySelector('.levers').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(!LV[i](S.lv)){shakeEl(b);say(`${i+1} 號（${LVN[i]}）卡住了，扳不動。看看連鎖表上它的條件。`);render(true);return}S.lv[i]^=1;beep('lever');draw(el);save();
+  if(i===5&&S.lv[5]){if(S.f.wire){beep('ok');say('6 號拉下！遠處傳來「喀啷」一聲，遠方號誌的臂板放平，亮起<b>紅燈</b>：停止。')}else{S.mem.wireKnown=1;say('6 號拉下了……可是拉桿鬆鬆的，指示燈還是<b>綠的</b>。拉線好像在半路卡住了。')}}else say(`${i+1} 號扳到${S.lv[i]?'下':'上'}。`);render(true)};el.querySelector('#rs').onclick=()=>{S.lv=LV0.slice();beep('lever');draw(el);save();say('拉桿都扳回起始位置了。');render(true)}})}
+const HL=(i,v)=>i===0?(v===0?'12':String(v)):String(v*5).padStart(2,'0');
+function openFace(){if(S.f.drawer){openClue('face');return}openCU('鐘面背後',`<div class="paper">${CLUES.face[1]}</div><p>鐘面下方有個小抽屜，旁邊是兩個調指針的旋鈕：左邊撥<b>時針</b>，右邊撥<b>分針</b>（一格五分鐘）。現在指著 11:45 左右。</p><p class="note">這一夜，鐘從 23:47 走到 23:59，然後就……</p><div class="row dials"></div><div class="row"><button class="btn pri" id="go">撥好了</button></div>`,el=>{dials(S.ck,HL,12)(el);el.querySelector('#go').onclick=()=>{if(S.ck[0]===0&&S.ck[1]===0){S.f.drawer=1;clue('zhounote');const got=ticket(2);save();openCU('鐘裡的小抽屜',`<p>指針疊在 <b>12</b> 上的瞬間，小抽屜「叮」地彈開。</p><div class="paper">${CLUES.zhounote[1]}</div>${got?`<p>紙條底下夾著一張<b>舊車票</b>，背面寫著<b>「會」</b>。（車票 ${S.tk.length}/5）</p>`:''}<div class="row"><button class="btn pri" id="ok">收好</button></div>`,e2=>{e2.querySelector('#ok').onclick=()=>{closeCU();say('周站長 1953 年也困在這一夜裡過。'+(got?`你得到一張背面寫著<b>「會」</b>的舊車票。`:''));save();render()}})}else{shakeEl(el.querySelector('.dials'));say(`指針停在 ${HL(0,S.ck[0])}:${HL(1,S.ck[1])}。抽屜沒有動靜。哪一刻是這一夜永遠走不到的？`);render(true)}}})}
+function openClock(){const m=S.mem,T=S.T;const ev=[[0,'在候車室的長椅上醒來',true],[3,'站長室的電話響了',m.call||m.ring],[5,'南下貨車經過月台',m.freight||m.freightHeard],[8,'隧道口落石',m.slide],[10,'周站長走上月台',m.zhou],[12,'霜嶺號進站',m.loops>0]];
+ openCU(`現在 ${tm(T)}`,`<p>這一夜還剩 <b>${12-T} 分鐘</b>。${m.loops?`（這是第 ${m.loops+1} 輪）`:''}</p><ul class="tl">${ev.map(([t,txt,k])=>`<li class="${k?'':'unk'}${t===T?' now':''}"><b>${tm(t)}</b><span>${k?txt:'？？？'}</span></li>`).join('')}</ul><div class="col"><button class="btn pri" id="w1">原地等一分鐘</button><button class="btn" id="wall">一直等到 23:59</button><button class="btn dng" id="eyes">閉上眼睛，回到 23:47</button></div><p class="note">換地方也會過一分鐘。回到 23:47 時，記憶（筆記）和舊車票會留下來。</p>`,el=>{el.querySelector('#w1').onclick=()=>{closeCU();say('你靜靜地等了一分鐘。');advance(1);after()};el.querySelector('#wall').onclick=()=>{closeCU();say('你坐下來，聽著鐘一格一格地走。');advance(12-S.T);after()};el.querySelector('#eyes').onclick=()=>{loopReset('eyes');after()}})}
+
+/* ---------- endings ---------- */
+function success(){S.f.ended=null;ending(S.tk.length===5?'E1':'E2')}
+function endText(e){const T={
+ E1:['<b>23:59</b>。隧道深處傳來長長的煞車聲，然後是一片安靜。','霜嶺號停在遠方號誌的紅燈前，離落石還有一整條隧道遠。','天亮後，工班清開了落石。早上六點二十分，霜嶺號慢慢開進月台。小雪撲進媽媽懷裡，保溫瓶裡的湯圓還是熱的。','周站長看見你口袋裡露出來的五張舊車票，愣了一下，然後笑了。「時、間、會、等、你。……那是我 1953 年寫的。」','「那一年我在這一夜繞了四十幾次。後來才懂：時間會等你，可是人不會。所以要把握。」','他把一只舊懷錶放到你手裡。錶面上，指針輕輕走過了 <b>00:00</b>。'],
+ E2:['<b>23:59</b>。隧道深處傳來長長的煞車聲，然後是一片安靜。','霜嶺號停在遠方號誌的紅燈前。天亮後，工班清開了落石，小雪在月台上等到了媽媽，和一保溫瓶的湯圓。','周站長拍拍你的肩膀，好像想問你什麼，最後只說了一句：「辛苦了。」','你摸摸口袋裡的舊車票。背面那幾個字，還湊不成一句話。','也許，這一夜還有沒找到的東西。'],
+ E3:['你抓住車廂的門把，翻身跳進稻草堆裡。霜嶺驛的燈火越來越遠。','<b>23:59</b>，北邊的山裡亮起一道白光。貨車沒有停。','第二天，你在山下的城裡看到報紙：「霜嶺隧道落石　末班車出軌」。','迴圈結束了，你再也沒有回到那個 23:47。可是往後每一年的冬至，你都會在半夜 23:47 突然醒來，好像有人還在月台上，等你回去。'],
+ E4:['你抓住擺錘。它很重，晃了兩下，停了。','樓下的鐘停在那一分鐘。窗外的雪花停在半空中，一片一片，像撒在黑布上的鹽。','你走下鐘樓。小雪坐在長椅上，眼睛半閉著，嘴角還帶著笑。','霜嶺號永遠不會出事了。它也永遠不會到站。','你在小雪旁邊坐下，和她一起，等一班不會來的車。']};return T[e]}
+function ending(e){const got=endsGot();if(!got.includes(e)){got.push(e);ls.set(EK,JSON.stringify(got))}S.f.ended=e;save();beep(e==='E3'||e==='E4'?'no':'big');
+ const[n,kind]=ENDS[e];const cp=e==='E3'?'freight':e==='E4'?'clock':null;
+ showOv(`<div class="ovb">${art(e==='E1'||e==='E2',e==='E4')}<p class="sub">${kind}</p><h1>${n}</h1>${endText(e).map(t=>`<p>${t}</p>`).join('')}<p class="sub">已收集結局 ${got.length} / 4　・　車票 ${S.tk.length} / 5（${[0,1,2,3,4].map(i=>S.tk.includes(i)?TK[i]:'□').join('')}）　・　迴圈 ${S.mem.loops+1} 輪　・　提示 ${S.hints} 次</p>${cp?`<button class="btn pri" id="cpb" style="width:100%;min-height:56px;font-size:18px;margin:14px 0 4px">↩ 回到抉擇前重新選擇</button>`:''}<button class="btn${cp?'':' pri'}" id="lp" style="width:100%;min-height:52px;font-size:17px;margin:8px 0 4px">⟲ 回到 23:47（保留記憶與車票）</button><div class="row" style="justify-content:flex-start"><button class="btn" id="eg">結局收藏</button><button class="btn" id="nw">從頭開始</button></div>${e==='E2'?`<p class="note">還沒找到的車票：${[0,1,2,3,4].filter(i=>!S.tk.includes(i)).map(i=>TKWHERE[i]).join('；')}</p>`:''}</div>`,el=>{const c=el.querySelector('#cpb');if(c)c.onclick=()=>loadCp(cp);el.querySelector('#lp').onclick=()=>{hideOv();S.f.ended=null;loopReset('end');after()};el.querySelector('#eg').onclick=gallery;el.querySelector('#nw').onclick=newGame})}
+function art(dawn,frozen){return`<svg class="art" viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dawn?'#2a3a66':'#070b16'}"/><stop offset="1" stop-color="${dawn?'#f2b07a':'#1c2a48'}"/></linearGradient></defs><rect width="600" height="300" fill="url(#ag)"/><path d="M0 200 L120 110 L220 170 L330 90 L460 160 L600 120 V300 H0Z" fill="#1a2336"/><path d="M300 110 L330 90 L360 110Z" fill="#e8eef5"/><rect x="60" y="170" width="220" height="100" fill="#4e3a28"/><path d="M40 176 L170 120 L300 176Z" fill="#2a2a30"/><rect x="150" y="96" width="40" height="40" fill="#4e3a28"/><circle cx="170" cy="116" r="13" fill="#f4eedf"/><path d="M170 116 V106 M170 116 L177 120" stroke="#2a2118" stroke-width="2"/>${[0,1,2].map(i=>`<rect x="${85+i*62}" y="196" width="40" height="44" fill="#ffd38a" opacity=".85"/>`).join('')}<rect x="0" y="268" width="600" height="32" fill="#dfe6ef"/><path d="M0 284 H600" stroke="#566070" stroke-width="4"/>${dawn?'<rect x="360" y="236" width="200" height="34" rx="6" fill="#2f5d8a"/><rect x="372" y="244" width="30" height="14" fill="#ffd38a"/><rect x="412" y="244" width="30" height="14" fill="#ffd38a"/><rect x="452" y="244" width="30" height="14" fill="#ffd38a"/><rect x="492" y="244" width="30" height="14" fill="#ffd38a"/>':''}<g fill="#fff" opacity="${frozen?.95:.6}">${[...Array(36)].map((_,i)=>`<circle cx="${(i*97)%600}" cy="${(i*53)%260}" r="${1.5+(i%3)}"/>`).join('')}</g></svg>`}
+const ov=$('#ov');
+function showOv(h,m){ov.innerHTML=h;ov.classList.add('on');ov.scrollTop=0;m&&m(ov)}
+function hideOv(){ov.classList.remove('on')}
+function gallery(){const got=endsGot();showOv(`<div class="ovb"><h1>結局收藏</h1><p class="sub">已收集 ${got.length} / 4</p><div class="ends">${ORDER.map(e=>{const g=got.includes(e);return`<div class="end${g?' got':''}"><b>${g?ENDS[e][0]:'？？？'}</b>　<small>${ENDS[e][1]}</small><span>${ENDS[e][2]}</span></div>`}).join('')}</div><div class="row" style="justify-content:flex-start"><button class="btn pri" id="bk">返回</button></div></div>`,el=>{el.querySelector('#bk').onclick=()=>{S.f.ended&&S.f.ended!=='pending'?ending(S.f.ended):title()}})}
+function title(){const hasSave=!!ls.get(KEY)&&!S.f.ended&&(S.mem.xue1||S.mem.loops||S.T||S.inv.length);showOv(`<div class="ovb">${art(false)}<h1>霜嶺驛</h1><p class="sub">23:47 的時間迴圈　・　冬至夜的密室逃脫</p><p>山上的小車站，同樣的十二分鐘一再重來。帶著上一輪的記憶，攔下 23:59 的末班車。七個場景、四種結局、五張藏起來的舊車票。</p><div class="row" style="justify-content:flex-start">${hasSave?'<button class="btn pri" id="ct">繼續遊戲</button>':''}<button class="btn${hasSave?'':' pri'}" id="nw">新遊戲</button><button class="btn" id="eg">結局收藏 ${endsGot().length}/4</button><button class="btn" id="sd">音效：${snd?'開':'關'}</button></div>${cpList()}<p class="note">操作：點場景裡的東西來調查。點下方物品欄選取物品，再點場景，就能使用；長按物品可以檢視。左上角的時鐘可以等待或重來這一輪。卡關時按「提示」，每按一次給更多一點。進度會自動存檔。</p></div>`,el=>{bindCp(el);const c=el.querySelector('#ct');if(c)c.onclick=()=>{ac();hideOv();render()};el.querySelector('#nw').onclick=()=>{ac();newGame()};el.querySelector('#eg').onclick=gallery;el.querySelector('#sd').onclick=()=>{setSnd(!snd);title()}})}
+function newGame(){S=fresh();clue('rule');save();showOv(`<div class="ovb"><h2>1983 年，冬至，夜</h2><p>你是鐵路局新來的見習站務員，今晚第一次在山上的<b>霜嶺驛</b>值夜班。</p><p>周站長發高燒，回宿舍躺著了。候車室裡只剩一個抱著保溫瓶的小女孩，在等最後一班車——<b>23:59</b> 進站的<b>霜嶺號</b>。</p><p>火爐很暖。你在長椅上打了個盹。</p><h2>這一夜的規則</h2><div class="paper">${CLUES.rule[1]}</div><div class="row" style="justify-content:flex-start"><button class="btn pri" id="go">睜開眼睛</button></div></div>`,el=>{el.querySelector('#go').onclick=()=>{hideOv();say('你醒過來。牆上的鐘：<b>23:47</b>。長椅另一頭的小女孩看著你。');save();render()}})}
+
+/* ---------- hints ---------- */
+function goal(){const f=S.f,m=S.mem,T=S.T;
+ if(!m.xue1)return['跟候車室的小女孩說說話。',['候車室右邊的長椅上，有個抱著保溫瓶的小女孩。','點她。','點右邊長椅上穿紅衣服的小女孩。']];
+ if(!f.office)return[m.doorCode?'再打開一次站長室的門（密碼你記得）。':'打開站長室的門。',['門上的紙條說：密碼是「今天最後一班載客列車」的車次。','候車室左牆的時刻表。南下貨物列車不載客；最後一班載客的是 23:59 的霜嶺號。','點站長室的門，輸入 4127。']];
+ if(!m.call)return['接到站長室在 23:50 響起的電話。',[m.ring?'你聽過站長室的電話在 23:50 響。人要在站長室裡才接得到。':'站長室有一支電話，只能等別的站打進來。這一夜的某個時刻，它會響。','電話在 23:50 響。人待在站長室，點左上角的時鐘「原地等一分鐘」，等到 23:50。',T>3?'這一輪已經過了 23:50。點左上角時鐘 →「閉上眼睛，回到 23:47」，然後一開門就進站長室等。':'待在站長室，點左上角時鐘 →「原地等一分鐘」，直到 23:50。']];
+ if(!m.bday)return['問出小雪的生日。',['電話說，鑰匙箱的密碼換成了小雪的生日。','回候車室問小雪。','點小雪 →「妳的生日是哪一天？」']];
+ if(!f.cab)return['打開站長室的鑰匙箱。',['密碼是小雪的生日，四位數：月月日日。','小雪說她不是「小雪」節氣那天生的，是冬至生的，就是今天。候車室的日曆寫著今天的日期。','冬至是 12 月 22 日 → 1222。']];
+ if(!f.wire&&T>=8)return['這一輪來不及修拉線了。',['23:55 的落石已經把隧道口堵住，拉線修不了了。你還是可以先去號誌房練習扳拉桿、找車票。','準備好了就點左上角的時鐘 →「閉上眼睛，回到 23:47」。','下一輪的路線：站長室（開門、鑰匙箱、書桌拿手電筒）→ 宿舍拿扳手 → 隧道口（手電筒照亮、扳手敲滑輪）→ 號誌房扳拉桿。隧道口一定要在 23:55 以前離開。']];
+ if(!S.lv[5]&&!f.sigdoor)return['打開號誌房。',['阿美和周站長都提過：要攔車，得靠號誌房的拉桿。','號誌房在月台右邊盡頭。鑰匙箱裡有號誌房鑰匙。','選取「號誌房鑰匙」→ 點月台右邊的號誌房。']];
+ if(!S.lv[5])return['在號誌房把 6 號拉桿（遠方號誌）拉下。',['照牆上的連鎖表扳，條件不符就扳不動。從 6 號往回推。','6 號要 3 號在下；3 號要 1 號在上、4 號在下；4 號要 2 號在下；2 號要 1 號在上；1 號要 5 號在上；5 號要 2 號在上。','順序：5 號推上 → 1 號推上 → 2 號拉下 → 4 號拉下 → 3 號拉下 → 6 號拉下。']];
+ if(!f.wire){if(T>=8)return['這一輪來不及了。',['落石已經把隧道口堵住，拉線修不了了。','點左上角的時鐘 →「閉上眼睛，回到 23:47」。','下一輪的路線：站長室（開門、鑰匙箱、書桌拿手電筒）→ 宿舍拿扳手 → 隧道口（手電筒照亮、扳手敲滑輪）→ 號誌房扳拉桿。隧道口一定要在 23:55 以前離開。']];
+  return['修好遠方號誌的拉線（23:55 以前）。',['6 號拉下了，號誌卻沒動。拉線一路通到隧道口，站務日誌也寫了滑輪常凍住。','隧道口很暗，要手電筒（站長室書桌）；滑輪的冰要用扳手敲（宿舍牆上）。23:55 會落石，人不能待在那裡。','到隧道口：選取手電筒 → 點黑暗處；再選取扳手 → 點滑輪。修好就馬上離開。']]}
+ return['等到 23:59。',['遠方號誌已經是「停止」了。','還有時間的話，可以四處找舊車票。','點左上角的時鐘 →「一直等到 23:59」。']]}
+function tkHint(){const m=[0,1,2,3,4].filter(i=>!S.tk.includes(i));if(!m.length)return'';return`<br><span class="note">車票還差：${m.map(i=>TKWHERE[i]).join('、')}</span>`}
+function hint(){const[g,h]=goal();if(S.hk!==g){S.hk=g;S.ht=0}const n=Math.min(S.ht,2);S.ht=n+1;S.hints++;say(`<b>提示 ${n+1}/3：</b>${h[n]}${n===2&&sigOK()?tkHint():''}`);save();render(true)}
+
+/* ---------- notes ---------- */
+function notes(){openCU('筆記（記憶）',`${S.clues.map(c=>`<details style="margin:6px 0"><summary style="cursor:pointer;min-height:36px;padding:6px 0;font-weight:700">${CLUES[c][0]}</summary><div class="paper">${CLUES[c][1]}</div></details>`).join('')}<p class="note" style="margin-top:12px">舊車票 ${S.tk.length}/5：${[0,1,2,3,4].map(i=>S.tk.includes(i)?TK[i]:'□').join(' ')}　・　這是第 ${S.mem.loops+1} 輪</p>`)}
+
+/* ---------- render ---------- */
+function render(keepCU){const r=S.room;$('#scene').innerHTML=SCN[r]();$('#stage').style.background=ROOMBG[r];
+ const c=$('#clk');c.textContent=tm(S.T);c.classList.toggle('late',S.T>=9);
+ $('#rooms').innerHTML=Object.keys(ROOMS).filter(unlocked).map(k=>`<button data-r="${k}" class="${k===r?'cur':''}">${ROOMS[k]}</button>`).join('');
+ $('#tks').innerHTML=[0,1,2,3,4].map(i=>`<div class="tk${S.tk.includes(i)?' on':''}">${S.tk.includes(i)?TK[i]:''}</div>`).join('');
+ {const mt=$('#mt'),nm=S.msg||'';if(mt.innerHTML!==nm&&window.__lastMsg!==nm){window.__lastMsg=nm;const mb=$('#mbox');mb.classList.remove('flash');void mb.offsetWidth;mb.classList.add('flash');$('#msg').classList.remove('open')}mt.innerHTML=nm}$('#goal').textContent='目標：'+goal()[0];
+ $('#inv').innerHTML=S.inv.length?S.inv.map(i=>`<button class="it${S.sel===i?' sel':''}" data-i="${i}" aria-label="${ITEMS[i][0]}"><svg viewBox="0 0 40 40">${ICON[i]}</svg>${ITEMS[i][0].length>4?ITEMS[i][0].slice(0,3):ITEMS[i][0]}</button>`).join(''):'<span class="empty">物品欄是空的（回到 23:47 時，物品會消失）</span>';
+ {const mb=$('#mbox');mb.scrollTop=0;$('#msg').classList.toggle('over',mb.scrollHeight>mb.clientHeight+2||$('#msg').classList.contains('open'));$('#more').textContent=$('#msg').classList.contains('open')?'收起 ▼':'展開 ▲'}const nv=$('#rooms'),cc=nv.querySelector('.cur');if(cc)nv.scrollLeft=cc.offsetLeft-nv.clientWidth/2+cc.offsetWidth/2}
+$('#scene').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(!h){if(S.sel){S.sel=null;render()}return}ac();act(h.dataset.h)});
+$('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||b.dataset.r===S.room)return;ac();go(b.dataset.r);after()});
+$('#clk').onclick=()=>{ac();openClock()};
+let lpT=null,lpDone=false,lpXY=null;
+function inspect(i){S.sel=null;render(true);openCU('檢視物品',`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px"><svg viewBox="0 0 40 40" style="width:132px;height:132px;background:var(--deep);border-radius:18px;border:1px solid var(--line);padding:14px">${ICON[i]}</svg><b style="font:700 22px 'Noto Serif TC',serif;color:var(--gold)">${ITEMS[i][0]}</b><p style="text-align:center;margin:0">${ITEMS[i][1]}</p></div><div class="row"><button class="btn pri" id="pick">選取這個物品</button><button class="btn" id="cl">關閉</button></div>`,el=>{el.querySelector('#pick').onclick=()=>{closeCU();S.sel=i;say(`<b>${ITEMS[i][0]}</b> 已選取，點場景裡的東西來使用。`);render(true)};el.querySelector('#cl').onclick=()=>{closeCU();render(true)}});beep('tap')}
+function inspectTk(){openCU('舊車票',`<p>硬紙板做的舊車票，日期都是「1953.12.22」，霜嶺→雲杉。回到 23:47 的時候，只有它們還留在你口袋裡。</p><div class="row">${[0,1,2,3,4].map(i=>`<div style="width:54px;height:76px;border-radius:4px;display:grid;place-items:center;font:900 28px 'Noto Serif TC',serif;${S.tk.includes(i)?'background:linear-gradient(170deg,#efe2c0,#d9c08a);color:#3b2a12':'border:1px dashed #3a4766;color:#3a4766'}">${S.tk.includes(i)?TK[i]:'？'}</div>`).join('')}</div><p class="note">找到 ${S.tk.length} / 5 張。背面的字連起來是一句話。</p>`)}
+$('#tks').onclick=()=>inspectTk();
+const inv=$('#inv');
+inv.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b)return;lpDone=false;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}inspect(b.dataset.i)},450)});
+inv.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)clearTimeout(lpT)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>inv.addEventListener(t,()=>clearTimeout(lpT)));
+inv.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-i]');if(!b)return;e.preventDefault();if(!lpDone){clearTimeout(lpT);lpDone=true;inspect(b.dataset.i)}});
+inv.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;if(lpDone){lpDone=false;return}const i=b.dataset.i;if(S.sel===i){S.sel=null;say('取消選取。')}else{S.sel=i;say(`<b>${ITEMS[i][0]}</b>：${ITEMS[i][1]}<br><span class="note">已選取，點場景裡的東西來使用。長按物品可以放大檢視。</span>`)}beep('tap');render(true)});
+$('#msg').addEventListener('click',e=>{const m=$('#msg');if(!m.classList.contains('over')&&!m.classList.contains('open'))return;m.classList.toggle('open');$('#more').textContent=m.classList.contains('open')?'收起 ▼':'展開 ▲'});
+$('#stage').addEventListener('pointerdown',()=>{const m=$('#msg');if(m.classList.contains('open')){m.classList.remove('open');$('#more').textContent='展開 ▲'}},true);
+$('#bHint').onclick=()=>{ac();hint()};
+$('#bNote').onclick=()=>notes();
+$('#bMenu').onclick=()=>title();
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+window.__G={get S(){return S},act,TAP,USE,go,advance,after,render,ending,newGame,closeCU,goal,sigOK,loopReset,set:s=>{S=s;render()}};
+function start(d){if(d&&d.room)S=d;else{try{const s=JSON.parse(ls.get(KEY)||'null');if(s&&s.room&&s.mem)S=Object.assign(fresh(),s)}catch(e){}}
+ if(S.f.ended==='pending'){S.f.ended=null}
+ window.claude?.hot?.snapshot?.(()=>S);render();if(S.f.ended)ending(S.f.ended);else title()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

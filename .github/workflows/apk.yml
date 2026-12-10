@@ -1,0 +1,43 @@
+name: 打包 APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'site/shell/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: python3 tools/build_manifest.py site
+      - name: Signing key
+        env: { KEYSTORE_B64: '${{ secrets.KEYSTORE_B64 }}' }
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/box.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/box.jks" >> "$GITHUB_ENV"; else echo "::warning::No KEYSTORE_B64 secret, using debug signing"; fi
+      - name: Build
+        working-directory: android
+        env: { KEYSTORE_PASS: '${{ secrets.KEYSTORE_PASS }}' }
+        run: gradle --no-daemon assembleRelease
+      - name: Name the APK
+        id: v
+        run: |
+          VC=$(python3 -c "import json;print(json.load(open('site/games.src.json'))['app']['versionCode'])")
+          cp android/app/build/outputs/apk/release/app-release.apk "密室遊戲盒-v$VC.apk"
+          echo "vc=$VC" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: '*.apk' }
+      - name: Publish release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          T="v${{ steps.v.outputs.vc }}"
+          if gh release view "$T" >/dev/null 2>&1; then
+            gh release upload "$T" *.apk --clobber
+          else
+            gh release create "$T" *.apk --title "密室遊戲盒 $T" --notes "下載下面的 .apk 檔，在手機上點開安裝。新遊戲會自動出現在 App 裡，不用重裝。"
+          fi

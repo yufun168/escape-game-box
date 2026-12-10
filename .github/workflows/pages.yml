@@ -1,0 +1,25 @@
+name: 發布遊戲網站
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'tools/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_manifest.py site
+      - name: Redirect site root to the menu
+        run: printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=shell/index.html"><a href="shell/index.html">密室遊戲盒</a>' > site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: d
+        uses: actions/deploy-pages@v4

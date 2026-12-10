@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>螢火谷：阿嬤的手繪地圖</title>
+<meta name="claude:search" content="一款俯視角的地圖探索解謎遊戲：在夏夜的山谷村莊裡走動、和村民說話、收集道具打開新路，最後收齊五盞螢火燈走到山頂。畫面是手繪風格的小格子地圖，有稻田、竹林迷宮、山洞推石頭、吊橋與茶園。類似經典的俯視角冒險與道具收集遊戲。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫柔、懷舊的夏夜童年，像阿嬤用蠟筆畫的地圖
+   IDEA: 一張會走動的手繪地圖，夜色裡只有螢火和燈籠在發光
+   PICTURE: 俯視角山谷，深藍綠夜色＋暖黃燈光
+   COLOUR and TYPE: 夜藍綠 #16261f、燈籠暖橘 #f2a65a、螢火黃綠 #e8f59a；Noto Serif TC 標題、Noto Sans TC 內文
+   LAYOUT: 頂列 44px、地圖區撐滿、故事條固定 98px、物品欄固定 70px，畫面不縮放 */
+:root{color-scheme:dark;--bg:#0f1a16;--ink:#efe8d6;--dim:#a9b3a2;--lamp:#f2a65a;--fly:#e8f59a;--panel:#1c2a23;--line:#3a4c40}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0a120f;color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:relative;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#top{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#132119;border-bottom:1px solid var(--line)}
+#top h1{font:700 17px/1 "Noto Serif TC",serif;margin:0;flex:1;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top h1 small{font:500 12px "Noto Sans TC";color:var(--dim);margin-left:6px;letter-spacing:0}
+.tb{height:34px;min-width:44px;padding:0 10px;border-radius:17px;border:1px solid var(--line);background:#1d2e25;font-size:14px}
+.tb:focus-visible,.pb:focus-visible,.it:focus-visible{outline:2px solid var(--fly);outline-offset:2px}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#08100c;overflow:hidden;touch-action:none}
+#scr{display:block;width:100%;height:100%}
+#world,#me{transition:transform .11s linear}
+#app.fast #world,#app.fast #me{transition:none}
+.notr #world,.notr #me,.notr #holeG{transition:none!important}
+#holeG{transition:transform .11s linear}
+.bob{animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-2px)}}
+.wheel{transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ff{animation:ff 5s ease-in-out infinite}
+@keyframes ff{0%,100%{opacity:.1;transform:translate(0,0)}40%{opacity:.95}50%{transform:translate(9px,-12px)}80%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.ff,.bob,.wheel{animation:none}#world,#me,#holeG{transition:none}}
+#pad{position:absolute;right:8px;bottom:8px;width:132px;height:132px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);opacity:.62}
+#pad.off{display:none}
+#pad button{border:1px solid #ffffff33;background:#0b1510cc;border-radius:10px;font-size:16px}
+#pad .c{border-radius:50%;font-size:12px}
+#reset{position:absolute;left:8px;top:8px;height:36px;padding:0 12px;border-radius:18px;border:1px solid #f2a65a88;background:#1d1410dd;display:none;font-size:14px}
+#msg{position:relative;height:98px;flex:none;padding:9px 12px 8px;background:#14201a;border-top:1px solid var(--line);font-size:15px;line-height:1.6;overflow:hidden}
+#msg.open{position:absolute;left:0;right:0;bottom:70px;height:auto;max-height:70%;overflow:auto;z-index:20;box-shadow:0 -10px 30px #000a}
+#msgT{margin:0;padding-right:4px}
+#more{position:absolute;right:6px;bottom:4px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:#22342a;font-size:13px;display:none}
+#msg.open #more{position:sticky;float:right;bottom:0}
+#inv{height:70px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#101b15;border-top:1px solid var(--line)}
+#lan{display:flex;gap:3px;flex:none;padding-right:6px;border-right:1px solid var(--line)}
+.ln{width:22px;height:40px;border-radius:9px 9px 6px 6px;border:1px dashed #ffffff30;display:flex;align-items:center;justify-content:center;font:700 13px "Noto Serif TC";color:#5b4a3a}
+.ln.on{border:0;background:radial-gradient(circle at 50% 45%,#ffd58f,#e0722f 70%);color:#5a1d05;box-shadow:0 0 12px #f2a65a99}
+#items{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;align-items:center;height:100%}
+#items::-webkit-scrollbar{display:none}
+.it{flex:none;width:50px;height:50px;border-radius:10px;border:1px solid var(--line);background:#1a2a21;padding:4px;display:flex;align-items:center;justify-content:center}
+.it svg{width:38px;height:38px}
+#ov{position:absolute;inset:44px 0 0 0;z-index:30;background:#070d0ae6;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:14px 12px}
+#ov.on{display:flex}
+.pn{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 16px}
+.pn h2{font:700 19px/1.3 "Noto Serif TC",serif;margin:0 0 8px}
+.pn p{margin:6px 0}
+.pb{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#25392e;font-size:15px}
+.pb.pri{background:var(--lamp);color:#2a1406;border-color:var(--lamp);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dial{display:flex;justify-content:center;gap:14px;margin:12px 0}
+.dg{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dg b{width:56px;height:60px;display:flex;align-items:center;justify-content:center;font:700 34px "Noto Serif TC";background:#0d1511;border:1px solid #6b5a3e;border-radius:8px;color:#f6deb0}
+.dg button{width:56px;height:40px;border-radius:8px;border:1px solid var(--line);background:#25392e}
+.st{list-style:none;padding:0;margin:8px 0 0;columns:2;column-gap:12px;font-size:13px}
+.st li{break-inside:avoid;padding:2px 0;color:var(--dim)}
+.st li.ok{color:var(--fly)}
+.st li.ok::before{content:"✓ "}.st li:not(.ok)::before{content:"○ "}
+#mm{width:100%;height:auto;display:block;border-radius:8px;background:#0b130f;image-rendering:pixelated}
+.hint{background:#0f1813;border-left:3px solid var(--lamp);padding:8px 10px;margin:8px 0;border-radius:4px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--dim);margin-top:6px}
+#cover{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;padding:24px 18px;background:radial-gradient(ellipse at 50% 110%,#3c2a12 0%,#0f1a16 55%,#070c0a 100%)}
+#cover.on{display:flex}
+#cover h1{font:700 clamp(30px,9vw,40px)/1.1 "Noto Serif TC",serif;margin:18px 0 4px;letter-spacing:.08em;text-align:center}
+#cover .sub{color:var(--lamp);margin:0 0 14px;letter-spacing:.1em}
+#cover .txt{max-width:400px;font-size:15.5px;line-height:1.85;white-space:pre-line}
+#cover .row{justify-content:center}
+.big{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.big span{width:54px;height:76px;border-radius:22px 22px 12px 12px;display:flex;align-items:center;justify-content:center;font:700 30px "Noto Serif TC";color:#5a1d05;background:radial-gradient(circle at 50% 42%,#ffe2a8,#e0722f 72%);box-shadow:0 0 22px #f2a65aaa;animation:glow 2.4s ease-in-out infinite}
+.big span:nth-child(2){animation-delay:.3s}.big span:nth-child(3){animation-delay:.6s}.big span:nth-child(4){animation-delay:.9s}.big span:nth-child(5){animation-delay:1.2s}
+@keyframes glow{50%{box-shadow:0 0 34px #ffd58f}}
+@media (min-width:600px){#app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><h1>螢火谷<small id="where">村口</small></h1>
+    <button class="tb" id="bMap" aria-label="地圖">地圖</button>
+    <button class="tb" id="bHint" aria-label="提示">提示</button>
+    <button class="tb" id="bMenu" aria-label="選單">☰</button></div>
+  <div id="stage">
+    <svg id="scr" viewBox="0 0 352 416" preserveAspectRatio="xMidYMid meet" aria-label="遊戲地圖">
+      <defs id="defs"></defs>
+      <g id="world"><g id="tiles"></g><g id="objs"></g>
+        <g id="me"></g><g id="over"></g></g>
+      <g id="dark" style="display:none"><mask id="hole"><rect x="-50" y="-50" width="460" height="520" fill="#fff"/><g id="holeG"><circle r="112" fill="url(#hg)"/></g></mask>
+        <rect x="-50" y="-50" width="460" height="520" fill="#020403" opacity=".9" mask="url(#hole)"/></g>
+      <g id="flies"></g>
+    </svg>
+    <button id="reset">石頭歸位</button>
+    <div id="pad"><span></span><button data-d="u" aria-label="上">▲</button><span></span>
+      <button data-d="l" aria-label="左">◀</button><button class="c" data-d="x" aria-label="調查">調查</button><button data-d="r" aria-label="右">▶</button>
+      <span></span><button data-d="d" aria-label="下">▼</button><span></span></div>
+  </div>
+  <div id="msg"><p id="msgT"></p><button id="more">展開</button></div>
+  <div id="inv"><div id="lan"></div><div id="items"></div></div>
+  <div id="ov"></div>
+  <div id="cover"></div>
+</div>
+<script>
+{
+const MAPS={"valley":["########################","#TTT..T...KK...T...TTTT#","#T..f.....KK.....f...TT#","#TT....,,,,,,,,......TT#","#TTTTTTTTTT#G#TTTTTTTTT#","#HHHH..XXX..,..XXX....T#","#HDHH..XXX..,..XXX.....#","#.,,,,,,,,,,,,,,,,,,,,.#","#..XXX.XXX..,..XXX.XX..#","#..XXX.XXX..,..XXX.XX..#","#.,,,,,,,,,,,,,,,,,,,,.#","#T..XX..XX.....XX..,..T#","vvvvvvvvvvvvvvvvvvvBvvvv","vvvvvvvvvvvvvvvvvvv=vvvv","#bbbbbbbbb.HHH~....,...#","#b...b...b.HDH~...,,...#","#b.b.b.b.b....W..,..####","#b.b...b.b..,.~..,..E###","#b.bbbbb.b.,,.~.,,....##","#b...b...b.,..~,,.....T#","#bbb.b.bbb.,..g,..TT...#","#b...b...b.,..~..T..T..#","#b.bbbbbbb.,..~.....T..#","#b........,,..~..TT....#","#bbbbbbbbb,...~........#","#TTTTTTTTTmmTTTTTTTTTTT#","#..HHHHH..,,...........#","#..HHDHH..,...rrrr.rrrr#","#.........,...rrrr.rrrr#","#.,,,,,,,,,,,,,,,,,,,,,#","#.f.......,...rrrr.rrrr#","#..T......,...rrrr.rr..#","#TT..f....,...rrrr.rrHH#","#T.......,,,..........D#","#TTTTTTTT#,,#TTTTTTTTTT#","########################"],"cave":["############","#R.P...#####","####...#####","##.......###","##.##..#.###","##L.P.....##","######.#####","######e#####","############"]};
+const TS=32,VW=11,VH=13,SAVE='hotaru-v1';
+const $=s=>document.querySelector(s);
+const app=$('#app');
+/* ---------- tile art ---------- */
+const R=(x,y,w,h,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
+const grass=(v)=>R(0,0,32,32,['#21372a','#233a2c','#1f3528'][v])+[[5,9],[20,6],[13,22],[26,25],[8,27]].filter((p,i)=>(i+v)%2==0||i==2).map(([x,y])=>`<path d="M${x} ${y}l1.5 -4M${x+3} ${y}l-.5 -3.5" stroke="#2f4d39" stroke-width="1.2" stroke-linecap="round"/>`).join('');
+const T={
+ g0:grass(0),g1:grass(1),g2:grass(2),
+ pa:R(0,0,32,32,'#5f5039')+'<circle cx="7" cy="9" r="1.4" fill="#4e422f"/><circle cx="22" cy="20" r="1.8" fill="#4e422f"/><circle cx="15" cy="28" r="1.1" fill="#706048"/><circle cx="26" cy="6" r="1" fill="#706048"/>',
+ fl:grass(1)+'<circle cx="8" cy="10" r="2" fill="#e6b9cf"/><circle cx="21" cy="17" r="2" fill="#f1e39a"/><circle cx="12" cy="24" r="1.8" fill="#c9d8f0"/><circle cx="26" cy="27" r="1.6" fill="#e6b9cf"/>',
+ tr:grass(2)+'<ellipse cx="17" cy="27" rx="12" ry="4" fill="#0f1c14"/><rect x="14" y="18" width="4" height="9" fill="#4a3424"/><circle cx="16" cy="13" r="11" fill="#173323"/><circle cx="11" cy="11" r="7" fill="#1e4029"/><circle cx="20" cy="9" r="6" fill="#24492f"/><circle cx="18" cy="7" r="2.5" fill="#2f5a3a"/>',
+ te:R(0,0,32,32,'#1d3226')+'<rect x="2" y="6" width="28" height="21" rx="10" fill="#244a2e"/><path d="M6 12q10-5 20 0M6 19q10-5 20 0" stroke="#33643c" stroke-width="2" fill="none"/><circle cx="10" cy="10" r="1.3" fill="#4f8a4c"/><circle cx="22" cy="17" r="1.3" fill="#4f8a4c"/>',
+ pd:R(0,0,32,32,'#1f3c3c')+'<path d="M3 4v6M9 4v6M15 4v6M21 4v6M27 4v6M6 14v6M12 14v6M18 14v6M24 14v6M3 24v6M9 24v6M15 24v6M21 24v6M27 24v6" stroke="#5a8a3f" stroke-width="2" stroke-linecap="round"/><path d="M0 31h32" stroke="#2c5150"/>',
+ rv:R(0,0,32,32,'#090d12')+'<path d="M0 3h32M4 16h9M20 22h10" stroke="#121a23" stroke-width="2"/>',
+ wa:R(0,0,32,32,'#1c3e55')+'<path d="M6 6q3 3 0 6M18 14q3 3 0 6M10 22q3 3 0 6M24 2q3 3 0 6" stroke="#2f6584" stroke-width="1.6" fill="none"/>',
+ wg:R(0,0,32,32,'#1c3e55')+'<path d="M12 4q4 4 0 8M16 18q4 4 0 8" stroke="#3a7aa0" stroke-width="2" fill="none"/><ellipse cx="3" cy="17" rx="4" ry="6" fill="#55595c"/><ellipse cx="29" cy="15" rx="4" ry="6" fill="#55595c"/>',
+ pl:R(0,0,32,32,'#1c3e55')+'<path d="M8 3q3 3 0 6M22 24q3 3 0 6" stroke="#2f6584" stroke-width="1.6" fill="none"/><rect x="-1" y="10" width="34" height="12" rx="2" fill="#8a6a45"/><path d="M0 14h32M0 18h32" stroke="#6d5236"/>',
+ br:R(0,0,32,32,'#090d12')+'<path d="M5 0v32M27 0v32" stroke="#a88a5b" stroke-width="1.5"/>'+[2,10,18,26].map(y=>R(5,y,22,5,'#7c5f3e','rx="1"')).join(''),
+ bb:R(0,0,32,32,'#090d12')+'<path d="M5 0v32M27 0v12" stroke="#a88a5b" stroke-width="1.5"/><path d="M27 12q-4 10 -2 20" stroke="#a88a5b" stroke-width="1.5" fill="none"/>'+R(5,26,22,5,'#7c5f3e')+'<rect x="7" y="6" width="5" height="16" fill="#7c5f3e" transform="rotate(-18 9 14)"/>',
+ ba:R(0,0,32,32,'#162a1d')+[[4,'#3f6e33'],[11,'#4d7f3b'],[18,'#3b6630'],[25,'#4a7a38']].map(([x,c],i)=>`<rect x="${x}" y="0" width="4.5" height="32" fill="${c}"/><path d="M${x} ${6+i*7%20}h4.5" stroke="#2a4a22"/>`).join('')+'<path d="M9 8l5-4M22 20l6-3" stroke="#5f9548" stroke-width="2" stroke-linecap="round"/>',
+ mg:grass(0)+Array.from({length:9},(_,i)=>`<path d="M${3+i*3.3} 32q${(i%3-1)*3} -16 ${(i%2?4:-3)} -${26+(i%3)*2}" stroke="${i%2?'#cbc6a2':'#a9a583'}" stroke-width="1.8" fill="none"/>`).join('')+'<path d="M8 6q3 -3 6 0M20 4q3 -3 6 0" stroke="#e5e0c0" stroke-width="2" fill="none"/>',
+ rk:R(0,0,32,32,'#2d3236')+'<path d="M0 10l9 -3l8 5l15 -4M0 24l12 -2l7 4l13 -3" stroke="#3b4247" stroke-width="2" fill="none"/>',
+ cm:R(0,0,32,32,'#2d3236')+'<path d="M3 32v-14q13 -18 26 0v14z" fill="#050606"/><path d="M3 18q13 -18 26 0" stroke="#4b5156" stroke-width="2" fill="none"/>',
+ gt:R(0,0,32,32,'#5f5039')+'<rect x="1" y="2" width="30" height="28" fill="none" stroke="#4b5257" stroke-width="2"/>'+[5,11,17,23].map(x=>`<path d="M${x+2} 2v28" stroke="#6b757b" stroke-width="2.5"/>`).join('')+'<rect x="12" y="13" width="8" height="8" rx="1.5" fill="#a07a2a"/>',
+ og:R(0,0,32,32,'#5f5039')+'<path d="M2 2v28M30 2v28" stroke="#4b5257" stroke-width="3"/><path d="M2 3l-2 10M30 3l2 10" stroke="#6b757b" stroke-width="2"/>',
+ dr:R(0,0,32,32,'#a8916c')+'<path d="M0 0h32" stroke="#6b5338" stroke-width="3"/><rect x="9" y="8" width="14" height="24" rx="2" fill="#4b301c"/><rect x="11" y="10" width="10" height="9" fill="#f2a65a" opacity=".85"/>',
+ cf:R(0,0,32,32,'#352c24')+'<circle cx="8" cy="9" r="1.5" fill="#2a221c"/><circle cx="23" cy="21" r="2" fill="#2a221c"/><circle cx="17" cy="5" r="1" fill="#45392e"/>',
+ cw:R(0,0,32,32,'#16120f')+'<path d="M0 12l10 -4l9 6l13 -5M0 26l14 -3l18 4" stroke="#241d18" stroke-width="2" fill="none"/>',
+ pt:R(0,0,32,32,'#352c24')+'<ellipse cx="16" cy="17" rx="13" ry="11" fill="#030202"/><path d="M4 13q12 -8 24 0" stroke="#4a3d31" stroke-width="2" fill="none"/>',
+ fp:R(0,0,32,32,'#352c24')+'<ellipse cx="16" cy="17" rx="12" ry="10" fill="#5b5a58"/><path d="M8 15q8 -5 16 0" stroke="#7a7a76" stroke-width="2" fill="none"/>',
+ ex:R(0,0,32,32,'#352c24')+'<rect x="4" y="0" width="24" height="32" fill="#6f8b77" opacity=".35"/><path d="M16 6l-5 6h10z" fill="#e8f59a" opacity=".7"/>',
+ ww:R(0,0,32,32,'#1c3e55')+'<g class="wheel"><circle cx="16" cy="16" r="14" fill="none" stroke="#7b5a3a" stroke-width="3"/>'+[0,45,90,135].map(a=>`<path d="M16 2v28" stroke="#6d4f33" stroke-width="2.5" transform="rotate(${a} 16 16)"/>`).join('')+'<circle cx="16" cy="16" r="3" fill="#4a3424"/></g>'
+};
+const ROOF={shop:'#4f5f73',ahsim:'#7a4b2e',temple:'#9c2f24',shed:'#9a8350'};
+for(const k in ROOF){T['h_'+k]=R(0,0,32,32,ROOF[k])+'<path d="M0 8h32M0 16h32M0 24h32" stroke="#00000040" stroke-width="2"/><path d="M0 1h32" stroke="#ffffff30" stroke-width="2"/>'}
+$('#defs').innerHTML='<radialGradient id="hg"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffd58f" stop-opacity=".8"/><stop offset="1" stop-color="#ffd58f" stop-opacity="0"/></radialGradient>'+Object.entries(T).map(([k,v])=>`<symbol id="t-${k}" viewBox="0 0 32 32">${v}</symbol>`).join('');
+
+/* ---------- state ---------- */
+const LAN={L1:'歡',L2:'迎',L3:'回',L4:'家',L5:'啦'};
+const LANWHERE={L1:'村口：柑仔店左下方的草地角落',L2:'竹林迷宮最深處',L3:'水車人家阿嬸的謝禮',L4:'山洞左下角',L5:'茶園東半邊的茶樹之間'};
+const LANPOS={L1:[1,31],L2:[8,21],L3:[12,15],L4:[20,17],L5:[18,9]};
+const BOULDERS=[[5,2],[7,5]];
+function fresh(){return{v:1,started:0,map:'valley',x:10,y:33,face:'u',inv:['map'],f:{},lan:[],mods:{},bo:BOULDERS.map(b=>b.slice()),chick:[],order:[],seen:'',steps:0,hints:0,tries:0,t:0,met:{},msg:'',done:0}}
+let S=fresh();
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&j.v===1){S=Object.assign(fresh(),j);return true}}catch(e){}return false}
+const has=i=>S.inv.includes(i);
+const give=i=>{if(!has(i))S.inv.push(i)};
+const take=i=>{S.inv=S.inv.filter(x=>x!==i)};
+
+/* ---------- map helpers ---------- */
+const M=()=>MAPS[S.map];
+const W=()=>M()[0].length,H=()=>M().length;
+function tile(x,y,m=S.map){const k=m+':'+x+','+y;if(S.mods[k])return S.mods[k];const r=MAPS[m][y];return r?r[x]||'#':'#'}
+const WALK='.,f=pceoRLKF';
+function region(x,y){if(S.map==='cave')return'山洞';if(y<=3)return'山頂';if(y<=11)return x<=5&&y<=7?'土地公廟':'茶園';if(y<=13)return'吊橋';if(y<=24){if(x<=9)return'竹林';if(x<=14)return'水車人家';return'溪東岸'}if(x>=13)return'稻田';return'村口'}
+/* ---------- objects ---------- */
+function objs(){const m=S.map,o=[];
+ if(m==='valley'){
+  o.push({id:'sign',x:12,y:33,s:1});
+  if(!S.lan.includes('L1'))o.push({id:'L1',x:1,y:31});
+  o.push({id:'scW',x:15,y:28,s:1},{id:'scM',x:18,y:27,s:1},{id:'scE',x:21,y:28,s:1});
+  [['c1',2,17],['c2',13,22],['c3',10,14]].forEach(([id,x,y])=>{if(!S.chick.includes(id))o.push({id,x,y,s:1,ch:1})});
+  o.push({id:'coop',x:13,y:16,s:1});
+  if(!S.f.plank)o.push({id:'plank',x:6,y:17});
+  if(!S.lan.includes('L2'))o.push({id:'L2',x:8,y:21});
+  o.push(S.f.cat?{id:'cat',x:1,y:8,s:1}:{id:'cat',x:2,y:7,s:1});
+  o.push({id:'sl_sun',x:22,y:8,s:1},{id:'sl_water',x:11,y:11,s:1},{id:'sl_bamboo',x:1,y:9,s:1},{id:'sl_tree',x:18,y:5,s:1});
+  if(!S.lan.includes('L5'))o.push({id:'L5',x:18,y:9});
+ }else{
+  S.bo.forEach((b,i)=>o.push({id:'bo'+i,x:b[0],y:b[1],s:1,bo:i}));
+  if(!S.f.rope)o.push({id:'rope',x:1,y:1});
+  if(!S.lan.includes('L4'))o.push({id:'L4',x:2,y:5});
+ }
+ return o}
+const objAt=(x,y)=>objs().find(o=>o.x===x&&o.y===y);
+function free(x,y){const c=tile(x,y);if(!WALK.includes(c)||c==='K')return false;const o=objAt(x,y);return!(o&&o.s)}
+
+/* ---------- drawing ---------- */
+function symFor(c,x,y){const m=S.map;
+ if(m==='cave'){return{'#':'cw','P':'pt','e':'ex','F':'fp'}[c]||'cf'}
+ switch(c){case'.':case'K':case'R':case'L':return'g'+((x*7+y*13)%3);case',':return'pa';case'f':return'fl';case'T':return'tr';case'X':return'te';case'r':return'pd';case'v':return'rv';case'~':return'wa';case'g':return'wg';case'p':return'pl';case'=':return'br';case'B':return'bb';case'b':return'ba';case'm':return'mg';case'#':return'rk';case'E':return'cm';case'W':return'ww';case'G':return'gt';case'o':return'og';case'D':return'dr';
+  case'H':return'h_'+(y<=6?'temple':y<=15?'ahsim':x>=20?'shed':'shop');}
+ return'g0'}
+function drawTiles(){let s='';const w=W(),h=H();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)s+=`<use href="#t-${symFor(tile(x,y),x,y)}" x="${x*TS}" y="${y*TS}" width="32" height="32"/>`;
+ if(S.map==='valley'){
+  s+=lbl(5*TS+16,26*TS+20,'柑仔店')+lbl(2.5*TS,5*TS+20,'土地公')+lbl(12*TS+16,14*TS+20,'阿嬸家')+lbl(21.5*TS+16,32*TS+20,'工寮',1);
+ }
+ $('#tiles').innerHTML=s}
+function lbl(x,y,t,sm){return`<g><rect x="${x-t.length*(sm?5:6)-4}" y="${y-11}" width="${t.length*(sm?10:12)+8}" height="15" rx="3" fill="#1a120c" opacity=".78"/><text x="${x}" y="${y}" text-anchor="middle" font-size="${sm?10:12}" font-family="Noto Serif TC,serif" fill="#f3e2bf">${t}</text></g>`}
+function person(x,y,body,hair,extra=''){return`<g transform="translate(${x},${y})"><ellipse cx="16" cy="29" rx="8" ry="2.5" fill="#00000066"/><path d="M9 28q0 -12 7 -12q7 0 7 12z" fill="${body}"/><circle cx="16" cy="11" r="6.5" fill="#e9c39d"/><path d="M9.5 10q1 -8 6.5 -7.5q6 -.5 6.5 7.5q-3 -4 -6.5 -4q-3.5 0 -6.5 4z" fill="${hair}"/>${extra}</g>`}
+function lantern(x,y,ch){return`<g transform="translate(${x},${y})"><circle cx="16" cy="15" r="15" fill="url(#glow)"/><g class="bob"><path d="M16 3v4" stroke="#3a2a1a" stroke-width="1.5"/><rect x="10" y="7" width="12" height="15" rx="6" fill="#e5782f"/><rect x="11.5" y="8.5" width="9" height="12" rx="4.5" fill="#ffc27a"/><text x="16" y="18.5" text-anchor="middle" font-size="8" font-weight="700" fill="#7a2a08" font-family="Noto Serif TC,serif">${ch}</text><path d="M12 22h8M12 7h8" stroke="#5a2a10" stroke-width="1.5"/></g></g>`}
+function drawObj(o){const X=o.x*TS,Y=o.y*TS;switch(o.id){
+ case'sign':return`<g transform="translate(${X},${Y})"><rect x="14.5" y="8" width="3" height="22" fill="#9aa3a8"/><rect x="5" y="2" width="22" height="12" rx="2" fill="#2f6aa0" stroke="#d8e4ee"/><text x="16" y="11" text-anchor="middle" font-size="7" fill="#fff">螢火谷</text></g>`;
+ case'L1':case'L2':case'L5':case'L4':return lantern(X,Y,'');
+ case'scW':case'scM':case'scE':{const n={scW:[5,3],scM:[1,0],scE:[0,4]}[o.id];return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="30" rx="7" ry="2" fill="#00000055"/><path d="M16 12v18M5 15h22" stroke="#6b4c2c" stroke-width="2.5"/><path d="M10 15q6 12 12 0z" fill="#8c6a3e"/><circle cx="16" cy="10" r="5.5" fill="#d9c28a"/><path d="M8 7h16l-4 -5h-8z" fill="#c9a24a"/>${o.id==='scM'&&!S.f.glasses?'<path d="M12 10h3M17 10h3M15 10h2" stroke="#222" stroke-width="1.4"/><circle cx="13.5" cy="10" r="1.8" fill="none" stroke="#222"/><circle cx="18.5" cy="10" r="1.8" fill="none" stroke="#222"/>':''}<text x="4" y="13" font-size="7" fill="#f3e2bf">${n[0]||''}</text><text x="25" y="13" font-size="7" fill="#f3e2bf">${n[1]||''}</text></g>`}
+ case'c1':case'c2':case'c3':return`<g transform="translate(${X},${Y})" class="bob"><ellipse cx="16" cy="28" rx="7" ry="2" fill="#00000055"/><ellipse cx="15" cy="20" rx="8" ry="6.5" fill="#f1ede2"/><circle cx="21" cy="13" r="4" fill="#f1ede2"/><path d="M20 9l1.5 -3l1.5 3" fill="#d6402f"/><path d="M25 13l3 1l-3 1z" fill="#e8a13a"/><circle cx="22" cy="12.5" r=".9" fill="#222"/><path d="M13 26v3M17 26v3" stroke="#e8a13a" stroke-width="1.5"/></g>`;
+ case'coop':return`<g transform="translate(${X},${Y})"><rect x="4" y="12" width="24" height="17" fill="#8c6a45"/><path d="M1 13l15 -11l15 11z" fill="#7a4b2e"/><rect x="12" y="19" width="8" height="10" fill="#2a1a10"/><text x="16" y="11" text-anchor="middle" font-size="7" fill="#f3e2bf">${S.chick.length}/3</text></g>`;
+ case'plank':return`<g transform="translate(${X},${Y}) rotate(-12 16 16)"><rect x="3" y="11" width="26" height="10" rx="1.5" fill="#9a7650"/><path d="M5 15h22" stroke="#6d5236"/></g>`;
+ case'cat':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="28" rx="9" ry="2.5" fill="#00000055"/><ellipse cx="16" cy="22" rx="9" ry="7" fill="#e08a3a"/><circle cx="16" cy="13" r="6.5" fill="#e08a3a"/><path d="M10.5 9l1 -6l4 4zM21.5 9l-1 -6l-4 4z" fill="#e08a3a"/><path d="M13 13h2M17 13h2" stroke="#2a1a10" stroke-width="1.3"/><path d="M24 26q6 -2 4 -8" stroke="#e08a3a" stroke-width="3" fill="none"/>${S.f.cat?'<ellipse cx="7" cy="27" rx="4" ry="1.5" fill="#cfd6da"/>':''}</g>`;
+ case'sl_sun':case'sl_water':case'sl_bamboo':case'sl_tree':{const ch={sl_sun:'日',sl_water:'水',sl_bamboo:'竹',sl_tree:'樹'}[o.id];const lit=S.order.includes(o.id)||S.f.stones;return`<g transform="translate(${X},${Y})">${lit?'<circle cx="16" cy="12" r="16" fill="url(#glow)"/>':''}<ellipse cx="16" cy="30" rx="8" ry="2" fill="#00000066"/><rect x="11" y="20" width="10" height="10" fill="#7d8186"/><path d="M5 9h22l-4 -6h-14z" fill="#8f9399"/><rect x="9" y="9" width="14" height="11" fill="#6b6f74"/><rect x="12.5" y="11" width="7" height="7" fill="${lit?'#ffc95c':'#1d1f22'}"/><text x="16" y="28.5" text-anchor="middle" font-size="8" font-weight="700" fill="#e9e3d0" font-family="Noto Serif TC,serif">${ch}</text></g>`}
+ case'rope':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="20" rx="10" ry="7" fill="none" stroke="#c7a46a" stroke-width="3"/><ellipse cx="16" cy="19" rx="6" ry="4" fill="none" stroke="#b08d55" stroke-width="3"/></g>`;
+ }
+ if(o.bo!==undefined)return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="28" rx="12" ry="3" fill="#00000077"/><path d="M4 24q-2 -14 10 -19q12 -3 15 9q3 11 -6 14q-12 3 -19 -4z" fill="#77736d"/><path d="M9 11q5 -4 11 -3" stroke="#9c978f" stroke-width="2" fill="none"/></g>`;
+ return''}
+function drawObjs(){let s=objs().map(drawObj).join('');
+ if(S.map==='valley'){const X=10*TS,Y=1*TS;s+=`<g transform="translate(${X},${Y})"><ellipse cx="32" cy="60" rx="30" ry="6" fill="#00000077"/><rect x="27" y="34" width="10" height="26" fill="#4a3424"/><circle cx="32" cy="24" r="30" fill="#163222"/><circle cx="18" cy="22" r="17" fill="#1c3f29"/><circle cx="44" cy="18" r="16" fill="#204630"/><circle cx="34" cy="10" r="10" fill="#2a573a"/>${[[10,28],[22,40],[36,34],[50,26],[28,16]].map(([a,b],i)=>`<path d="M${a} ${b}v4" stroke="#6b4c2c"/><circle cx="${a}" cy="${b+6}" r="3" fill="${S.done?'#ffb45c':'#3a2a1a'}" opacity="${S.done?1:.5}"/>`).join('')}</g>`;
+  // NPC at doors
+  s+=person(5*TS,27*TS-4,'#5b6b7a','#c9c9c9','<path d="M11 11h4M17 11h4" stroke="#333" stroke-width="1"/>');
+  s+=person(12*TS,15*TS-4,'#8a4f6a','#2a2a2a');
+ }
+ $('#objs').innerHTML=s}
+function drawMe(){const lit=S.lan.length;const f=S.face;const eye=f==='u'?'':f==='l'?'<circle cx="13" cy="12" r="1" fill="#222"/>':f==='r'?'<circle cx="19" cy="12" r="1" fill="#222"/>':'<circle cx="13.5" cy="12" r="1" fill="#222"/><circle cx="18.5" cy="12" r="1" fill="#222"/>';
+ const lx=f==='l'?3:25;
+ $('#me').innerHTML=(lit?`<circle cx="${lx}" cy="20" r="${12+lit*3}" fill="url(#glow)"/>`:'')+person(0,0,'#5d8fb5','#2b1d14',eye+(f==='u'?'<path d="M9.5 10q6.5 -5 13 0v3h-13z" fill="#2b1d14"/>':''))+(lit?`<rect x="${lx-3}" y="17" width="6" height="8" rx="3" fill="#ffb45c"/>`:'');
+ $('#me').style.transform=`translate(${S.x*TS}px,${S.y*TS}px)`}
+let cam=[0,0],padAlways=false;
+function camera(){const w=W()*TS,h=H()*TS,vw=VW*TS,vh=VH*TS;
+ let cx=S.x*TS+16-vw/2,cy=S.y*TS+16-vh/2;
+ cx=w<=vw?(w-vw)/2:Math.max(0,Math.min(w-vw,cx));cy=h<=vh?(S.map==='cave'?-20:(h-vh)/2):Math.max(0,Math.min(h-vh,cy));
+ cam=[cx,cy];$('#world').style.transform=`translate(${-cx}px,${-cy}px)`;
+ $('#holeG').style.transform=`translate(${S.x*TS+16-cx}px,${S.y*TS+16-cy}px)`;}
+function render(full){if(full){app.classList.add('notr');drawTiles()}drawObjs();drawMe();camera();
+ $('#dark').style.display=S.map==='cave'?'':'none';
+ $('#reset').style.display=S.map==='cave'&&!(S.f.pit0&&S.f.pit1)?'block':'none';
+ $('#where').textContent=region(S.x,S.y);drawInv();$('#pad').classList.toggle('off',!(S.map==='cave'||padAlways));
+ if(full){void app.offsetWidth;requestAnimationFrame(()=>app.classList.remove('notr'))}}
+/* fireflies */
+$('#flies').innerHTML=Array.from({length:14},(_,i)=>`<circle class="ff" cx="${(i*67)%340+6}" cy="${(i*113)%400+8}" r="${1.4+i%3*.5}" fill="#e8f59a" style="animation-delay:${(i*0.37)%5}s;animation-duration:${4+i%4}s"/>`).join('');
+
+/* ---------- messages ---------- */
+function say(t){S.msg=t;$('#msgT').textContent=t;$('#msg').classList.remove('open');requestAnimationFrame(fitMsg)}
+function fitMsg(){const m=$('#msg'),t=$('#msgT');const over=t.scrollHeight>m.clientHeight-14;$('#more').style.display=over||m.classList.contains('open')?'block':'none';$('#more').textContent=m.classList.contains('open')?'收起':'展開'}
+$('#more').onclick=()=>{$('#msg').classList.toggle('open');fitMsg()};
+
+/* ---------- inventory ---------- */
+const ITEM={
+ map:['阿嬤的手繪地圖','七歲那年阿嬤用蠟筆畫的地圖。五個紅圈標著螢火燈的位置，最上面畫了一棵大樹，寫著「阿嬤在這裡」。點上方「地圖」也能打開。','<rect x="4" y="7" width="32" height="26" rx="2" fill="#e8dcb8"/><path d="M8 28q8 -14 14 -6t10 -12" stroke="#c0392b" stroke-width="2" fill="none" stroke-dasharray="3 2"/><circle cx="30" cy="11" r="3" fill="#2f6b3a"/>'],
+ glasses:['老花眼鏡','黑框老花眼鏡，鏡腳用膠布纏過。阿伯的吧？','<circle cx="12" cy="21" r="7" fill="none" stroke="#ddd" stroke-width="2.5"/><circle cx="28" cy="21" r="7" fill="none" stroke="#ddd" stroke-width="2.5"/><path d="M19 20h2" stroke="#ddd" stroke-width="2.5"/>'],
+ flash:['手電筒','阿伯給的舊手電筒，光很黃，但夠亮。可以進山洞了。','<rect x="6" y="16" width="20" height="9" rx="2" fill="#c43c2c"/><path d="M26 14l7 -3v18l-7 -3z" fill="#ccc"/><path d="M34 14l4 -2M34 26l4 2M35 20h4" stroke="#ffe27a" stroke-width="2"/>'],
+ sickle:['鐮刀','工寮裡借來的鐮刀，刀口還很利。可以割開芒草。','<path d="M10 34l8 -12" stroke="#8a6a45" stroke-width="4" stroke-linecap="round"/><path d="M18 22q-6 -16 12 -16q-10 4 -8 16z" fill="#c9ced2"/>'],
+ plank:['舊木板','竹林裡撿到的木板，長度剛好能搭在溪裡缺掉的踏石之間。','<rect x="4" y="15" width="32" height="10" rx="1.5" fill="#9a7650" transform="rotate(-10 20 20)"/>'],
+ fish:['小魚乾','阿嬸給的一包小魚乾，香得要命。','<path d="M6 20q10 -9 22 0q-12 9 -22 0zM28 20l7 -6v12z" fill="#c9b58a"/><circle cx="12" cy="19" r="1.5" fill="#333"/>'],
+ rope:['麻繩','山洞裡找到的一捆麻繩，很結實。','<ellipse cx="20" cy="22" rx="13" ry="9" fill="none" stroke="#c7a46a" stroke-width="4"/><ellipse cx="20" cy="21" rx="7" ry="4.5" fill="none" stroke="#b08d55" stroke-width="3"/>'],
+ poem:['籤詩','土地公廟搖出的籤：「日出先點燈，溪聲第二程，竹影排第三，古樹待終成。」','<rect x="12" y="3" width="16" height="34" rx="1.5" fill="#f1d9a0"/><path d="M16 9v22M20 9v22M24 9v22" stroke="#b5562e" stroke-width="1.5" stroke-dasharray="2 2"/>'],
+ match:['火柴','籤筒旁的一盒火柴，盒上貼著阿嬤的紙條：「點燈用」。','<rect x="7" y="13" width="26" height="15" rx="2" fill="#c43c2c"/><rect x="7" y="13" width="26" height="5" fill="#f1d9a0"/><path d="M20 12v-8" stroke="#e9d4a8" stroke-width="2"/><circle cx="20" cy="4" r="2.2" fill="#a52a1a"/>'],
+ key:['鐵門鑰匙','土地公手裡拿到的舊鐵鑰匙，能開山頂的鐵門。','<circle cx="11" cy="20" r="7" fill="none" stroke="#c9a24a" stroke-width="3.5"/><path d="M18 20h17M30 20v6M34 20v5" stroke="#c9a24a" stroke-width="3.5"/>']
+};
+function drawInv(){$('#lan').innerHTML=['L1','L2','L3','L4','L5'].map(k=>`<div class="ln ${S.lan.includes(k)?'on':''}" title="螢火燈">${S.lan.includes(k)?LAN[k]:''}</div>`).join('');
+ $('#items').innerHTML=S.inv.map(i=>`<button class="it" data-i="${i}" aria-label="${ITEM[i][0]}"><svg viewBox="0 0 40 40">${ITEM[i][2]}</svg></button>`).join('')}
+$('#items').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;if(i==='map')return openMap();say(`【${ITEM[i][0]}】${ITEM[i][1]}`)};
+$('#lan').onclick=()=>say(`螢火燈 ${S.lan.length}/5：`+(S.lan.length?S.lan.map(k=>LAN[k]).join('、'):'還沒有')+'。收齊五盞，帶到山頂的老樟樹。');
+
+/* ---------- movement ---------- */
+const DIR={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+let queue=[],timer=null,fast=false;
+function stopWalk(){queue=[];clearTimeout(timer);timer=null}
+function reveal(){if(S.map!=='valley')return;const w=W(),h=H();if(S.seen.length!==w*h)S.seen='0'.repeat(w*h);const a=S.seen.split('');for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){if(dx*dx+dy*dy>18)continue;const x=S.x+dx,y=S.y+dy;if(x>=0&&y>=0&&x<w&&y<h)a[y*w+x]='1'}S.seen=a.join('')}
+function faceTo(dx,dy){S.face=dx>0?'r':dx<0?'l':dy>0?'d':'u'}
+function tryStep(dx,dy,user){faceTo(dx,dy);const nx=S.x+dx,ny=S.y+dy;const o=objAt(nx,ny);
+ if(o&&o.bo!==undefined){push(o,dx,dy);return false}
+ if(free(nx,ny)){S.x=nx;S.y=ny;S.steps++;onEnter();return true}
+ bump(nx,ny,user);return false}
+function onEnter(){reveal();const o=objAt(S.x,S.y);
+ if(o&&/^L\d$/.test(o.id))getLantern(o.id);
+ else if(o&&o.id==='plank'){S.f.plank=1;give('plank');say('一塊舊木板靠在竹子上，長度剛好可以搭在什麼地方。你把它扛起來了。')}
+ else if(o&&o.id==='rope'){S.f.rope=1;give('rope');say('地上有一捆麻繩，還很結實。你收下了。')}
+ if(S.map==='cave'&&tile(S.x,S.y)==='e'){stopWalk();S.map='valley';S.x=20;S.y=18;S.face='d';say('你回到山洞外，夜風涼涼的。');render(true);save();return}
+ render();save()}
+function getLantern(id){S.lan.push(id);say(`一盞小小的紙燈籠，燈芯一碰就亮了，像螢火蟲一樣。燈籠背面寫著一個字：「${LAN[id]}」。（螢火燈 ${S.lan.length}/5）`)}
+function push(o,dx,dy){stopWalk();const bx=o.x+dx,by=o.y+dy;const c=tile(bx,by);
+ if(c==='P'){S.bo.splice(o.bo,1);S.mods['cave:'+bx+','+by]='F';const pid=(bx===3&&by===1)?'pit0':'pit1';S.f[pid]=1;S.x=o.x;S.y=o.y;say('轟隆——石頭滾進坑裡，剛好把坑填平了。'+(S.f.pit0&&S.f.pit1?'兩個坑都填好了！':''));render(true);save();return}
+ if((c==='.'||c==='F'||c==='R'||c==='L')&&!objAt(bx,by)){S.bo[o.bo]=[bx,by];S.x=o.x;S.y=o.y;S.steps++;render();save();return}
+ say('石頭推不動，後面卡住了。（推錯了可以按左上角「石頭歸位」）');render()}
+function bfs(tx,ty,adj){const w=W(),h=H();const prev=new Map();const k=(x,y)=>x+','+y;const q=[[S.x,S.y]];prev.set(k(S.x,S.y),null);
+ const goal=(x,y)=>adj?Math.abs(x-tx)+Math.abs(y-ty)===1:(x===tx&&y===ty);
+ if(goal(S.x,S.y))return[];
+ while(q.length){const[x,y]=q.shift();for(const d of['u','d','l','r']){const[dx,dy]=DIR[d];const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const kk=k(nx,ny);if(prev.has(kk)||!free(nx,ny))continue;prev.set(kk,[x,y,d]);if(goal(nx,ny)){const path=[];let c=kk;while(prev.get(c)){const p=prev.get(c);path.unshift(p[2]);c=k(p[0],p[1])}return path}q.push([nx,ny])}}
+ return null}
+function walkTo(tx,ty){stopWalk();if(tx===S.x&&ty===S.y){bump(tx,ty,1);return}
+ const o=objAt(tx,ty);const target=free(tx,ty)&&!(o&&o.bo!==undefined);
+ let path=target?bfs(tx,ty,false):null;let then=null;
+ if(!path){path=bfs(tx,ty,true);then=[tx,ty]}
+ if(!path){say(region(tx,ty)==='山洞'||S.map==='cave'?'那裡現在走不過去。':'那裡現在走不過去，也許要先找到別的路。');return}
+ queue=path.slice();const run=()=>{if(!queue.length){timer=null;if(then){const dx=then[0]-S.x,dy=then[1]-S.y;tryStep(dx,dy,1)}return}const d=queue.shift();const[dx,dy]=DIR[d];if(!tryStep(dx,dy,0)){queue=[];timer=null;return}timer=setTimeout(run,fast?0:115)};run()}
+
+/* ---------- interactions ---------- */
+function bump(x,y,user){stopWalk();const o=objAt(x,y);if(o)return act(o);const c=tile(x,y);
+ const m=S.map,k=x+','+y;
+ if(m==='valley'){
+  if(c==='D'){if(k==='5,27')return uncle();if(k==='22,33')return shed();if(k==='12,15')return ahsim();if(k==='2,6')return temple()}
+  if(c==='m'){if(!has('sickle'))return say('芒草長得比人還高，密密麻麻鑽不過去。要是有把鐮刀就好了。');S.mods['valley:10,25']='.';S.mods['valley:11,25']='.';S.f.cut=1;say('你揮著鐮刀，唰唰唰把芒草割出一條路。後面是竹林和水車的聲音。');render(true);save();return}
+  if(c==='g'){if(!has('plank'))return say('溪裡的踏石中間少了一塊，水太急跳不過去。要是有塊木板就好了。');take('plank');S.mods['valley:14,20']='p';S.f.stream=1;say('你把木板架在兩塊踏石之間，踩上去試了試——穩的，可以過溪了。');render(true);save();return}
+  if(c==='B'){if(!has('rope'))return say('吊橋中間斷了一截，木板吊在半空中晃。要有繩子綁好才能走。');take('rope');S.mods['valley:19,12']='=';S.f.bridge=1;say('你用麻繩把斷掉的木板綁回去，用力踩了踩——很牢。對岸飄來茶葉的香味。');render(true);save();return}
+  if(c==='G'){if(!has('key'))return say('生鏽的鐵門，掛著一把大鎖。門後是上山頂的石階。');take('key');S.mods['valley:12,4']='o';S.f.gate=1;say('鑰匙一轉，鐵門「吱呀」一聲開了。山頂上，老樟樹的影子在等你。');render(true);save();return}
+  if(c==='E'){if(!has('flash'))return say('山洞裡黑得伸手不見五指，不敢進去。要有照明才行。');S.map='cave';S.x=6;S.y=6;S.face='u';say(S.met.cave?'你打開手電筒，又走進山洞。':'你打開手電筒，彎腰走進山洞。地上有兩個深坑擋路，旁邊有幾顆大石頭……也許推得動。用右下角的方向鍵推最準。');S.met.cave=1;render(true);save();return}
+  if(c==='K')return tree();
+  if(!user)return;
+  const t={'T':'一棵老樹。','X':'整齊的茶樹，葉子帶著露水。','r':'稻田裡的水映著星星，不能踩進去。','v':'深谷，底下傳來水聲。','~':'溪水很急，不能直接涉水。','b':'竹子長得太密，擠不過去。','H':'屋頂上的瓦片還有白天的餘溫。','#':'陡峭的山壁。','W':'老水車嘎吱嘎吱地轉。溪水很急，只能從南邊的踏石過去。'}[c];
+  if(t)say(t);return}
+ if(c==='P')return say('深坑，看不到底。得找東西把它填平。');
+ if(user&&c==='#')say('冰冷的岩壁。');}
+function act(o){const id=o.id;
+ if(id==='sign')return say('「螢火谷」站牌。末班車 19:40。站牌背面有人用粉筆畫了一個箭頭，指向村子裡，旁邊寫著：「先去柑仔店。」');
+ if(id==='scW')return say('西邊的稻草人戴著破草帽，兩隻手都舉起來：左手五根手指、右手三根。');
+ if(id==='scM'){if(!S.f.glasses){S.f.glasses=1;give('glasses');render();save();return say('中間的稻草人鼻樑上……架著一副老花眼鏡！大概是烏鴉叼來的。你把眼鏡取下來。稻草人只舉著一根手指，像在說「噓」。')}return say('中間的稻草人只舉著一根手指，像在說「噓」。')}
+ if(id==='scE')return say('東邊的稻草人一手插腰，另一手舉著四根手指。');
+ if(o.ch){S.chick.push(id);render();save();return say(`咕咕！雞被你嚇了一跳，拍著翅膀跑回水車旁的雞舍了。（${S.chick.length}/3）`)}
+ if(id==='coop')return say(`雞舍。裡面有 ${S.chick.length} 隻雞。`+(S.chick.length<3?'阿嬸說總共有三隻。':'都回來了。'));
+ if(id==='cat'){if(S.f.cat)return say('橘貓吃飽了，躺在旁邊舔爪子。');if(!has('fish'))return say('一隻橘貓把廟門口當成自己的床，瞪著你，肚子咕嚕咕嚕叫。牠擋住了廟門。');take('fish');S.f.cat=1;render();save();return say('你打開小魚乾。橘貓「喵」一聲跳起來，叼著魚乾跑到旁邊去吃了。廟門口空出來了。')}
+ if(id.startsWith('sl_'))return stone(id);
+ if(o.bo!==undefined){const dx=o.x-S.x,dy=o.y-S.y;if(Math.abs(dx)+Math.abs(dy)===1)return push(o,dx,dy)}
+}
+function uncle(){if(S.f.flash)return say('阿伯：「芒草那邊割開就能去竹林跟水車那邊。山洞暗，手電筒要帶著。」');
+ if(has('glasses')){take('glasses');give('flash');S.f.flash=1;render();save();return say('「啊，就是這副！」阿伯戴上眼鏡，從櫃台下拿出一支手電筒：「山洞那邊暗，你阿嬤交代要給你的。工寮的鐮刀你也可以借去，密碼我記不得了，只記得跟稻草人有關。」')}
+ S.met.uncle=1;say('柑仔店的阿伯瞇著眼：「是阿螢喔？長這麼大了！唉，我的老花眼鏡今天被烏鴉叼走，看什麼都霧霧的，好像飛到稻田那邊去了……」')}
+function ahsim(){if(S.f.fish)return say('阿嬸：「溪對岸的山洞很暗，要帶手電筒。廟口那隻貓最愛小魚乾。」');
+ if(S.chick.length>=3){give('fish');S.f.fish=1;S.lan.push('L3');render();save();return say('阿嬸：「都回來了！謝謝你。這包小魚乾拿去，廟口那隻貓最愛。還有這盞燈，是你阿嬤寄放在我這裡的。」燈籠背面寫著「回」。（螢火燈 '+S.lan.length+'/5）')}
+ if(S.met.ahsim)return say(`阿嬸：「還差 ${3-S.chick.length} 隻喔。一隻在房子後面、一隻在院子南邊、一隻跑進竹林了。」`);
+ S.met.ahsim=1;say('阿嬸在門口急得團團轉：「阿螢你來得正好！我的三隻雞跑掉了，一隻鑽到房子後面，一隻在院子南邊，還有一隻跑進竹林了。碰牠一下，牠就會自己跑回雞舍。」')}
+function temple(){if(S.f.key)return say('土地公笑咪咪的，手掌空空的。');
+ if(S.f.stones){give('key');S.f.key=1;render();save();return say('土地公像打開的手掌上，放著一把舊鐵鑰匙。你雙手合十拜了拜，收下鑰匙。')}
+ if(S.f.poem)return say('土地公笑咪咪的。供桌上的籤筒、火柴都在你身上了。四座石燈還等著你去點。');
+ give('poem');give('match');S.f.poem=1;render();save();say('小小的土地公廟。供桌上有個籤筒，你搖一搖，掉出一支籤，旁邊還有一盒火柴，貼著阿嬤的紙條「點燈用」。籤上寫：「日出先點燈，溪聲第二程，竹影排第三，古樹待終成。」')}
+const ORDER=['sl_sun','sl_water','sl_bamboo','sl_tree'];
+function stone(id){const ch={sl_sun:'日',sl_water:'水',sl_bamboo:'竹',sl_tree:'樹'}[id];
+ if(S.f.stones)return say(`刻著「${ch}」的石燈亮著。`);
+ if(!has('match'))return say(`一座石燈，底座刻著「${ch}」。裡面有半截蠟燭，需要火。`);
+ if(S.order.includes(id))return say(`刻著「${ch}」的石燈已經點亮了。`);
+ S.order.push(id);const n=S.order.length;
+ if(S.order[n-1]!==ORDER[n-1]){S.order=[];S.tries++;render();save();return say(`你點亮刻著「${ch}」的石燈……一陣風吹過，所有石燈一起熄了。順序好像不對。`)}
+ if(n===4){S.f.stones=1;render();save();return say('第四座石燈亮起來。四盞燈的光連成一圈，茶園西北角的土地公廟傳來「喀」一聲。')}
+ render();save();say(`你點亮刻著「${ch}」的石燈，燭火穩穩的。（${n}/4）`)}
+function shed(){if(S.f.shed)return say('工寮裡空空的，只剩一堆稻草和舊斗笠。');openLock()}
+function tree(){if(S.lan.length<5)return say(`老樟樹好大，低低的樹枝上有五個小鉤子。你手上有 ${S.lan.length} 盞螢火燈，還差 ${5-S.lan.length} 盞。打開地圖看看紅圈。`);ending()}
+
+/* ---------- panels ---------- */
+function panel(html,bind){stopWalk();const ov=$('#ov');ov.innerHTML=`<div class="pn">${html}</div>`;ov.classList.add('on');bind&&bind(ov);const c=ov.querySelector('[data-close]');c&&c.focus({preventScroll:true});ov.scrollTop=0}
+function closePanel(){$('#ov').classList.remove('on');$('#ov').innerHTML=''}
+$('#ov').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closePanel()});
+function openLock(){const d=[0,0,0];
+ panel(`<h2>工寮的密碼鎖</h2><p>三位數的黃銅鎖。鎖面刻著一行小字：</p><div class="hint">「稻草人記得。從日頭出來的那邊，數到日頭落下的那邊。」</div><p style="color:var(--dim);font-size:13px">（鎖旁的小羅盤：右邊是東，左邊是西。）</p><div class="dial">${d.map((v,i)=>`<div class="dg"><button data-up="${i}" aria-label="加">▲</button><b id="dg${i}">0</b><button data-dn="${i}" aria-label="減">▼</button></div>`).join('')}</div><p id="lockR" style="min-height:24px;text-align:center"></p><div class="row" style="justify-content:center"><button class="pb pri" id="lockGo">開鎖</button><button class="pb" data-close>離開</button></div>`,ov=>{
+  ov.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.dn);d[i]=(d[i]+(b.dataset.up!=null?1:9))%10;ov.querySelector('#dg'+i).textContent=d[i]});
+  ov.querySelector('#lockGo').onclick=()=>{if(d.join('')==='418'){S.f.shed=1;give('sickle');closePanel();render();save();say('喀！鎖開了。工寮牆上掛著一把鐮刀，你借走了。')}else{S.tries++;save();ov.querySelector('#lockR').textContent='鎖扣動了一下，沒開。'}}})}
+function openMap(){const v=MAPS.valley,w=v[0].length,h=v.length;const sc=10;
+ const col={'.':'#2b4a35',',':'#7a6648','f':'#3d5a40','T':'#16301f','X':'#2f5e34','r':'#2c5a50','v':'#06080b','~':'#2a5f80','g':'#2a5f80','p':'#8a6a45','=':'#8a6a45','B':'#5a4a35','b':'#3f6e33','m':'#a9a583','#':'#3a3f45','H':'#8a4b35','D':'#c9a27a','E':'#000','W':'#7b5a3a','G':'#6b757b','o':'#7a6648','K':'#1d4a2a'};
+ let cells='';for(let y=0;y<h;y++)for(let x=0;x<w;x++){const seen=S.seen[y*w+x]==='1';cells+=`<rect x="${x*sc}" y="${y*sc}" width="${sc}" height="${sc}" fill="${seen?(col[tile(x,y,'valley')]||'#333'):'#14110d'}"/>`}
+ const marks=['L1','L2','L3','L4','L5'].map(k=>{const[x,y]=LANPOS[k];const ok=S.lan.includes(k);return`<circle cx="${x*sc+5}" cy="${y*sc+5}" r="8" fill="none" stroke="${ok?'#e8f59a':'#e0452f'}" stroke-width="2"/>${ok?`<text x="${x*sc+5}" y="${y*sc+9}" text-anchor="middle" font-size="10" fill="#e8f59a">✓</text>`:''}`}).join('');
+ const me=S.map==='valley'?[S.x,S.y]:[20,17];
+ const names=[['山頂',11,2.6],['茶園',16,8.8],['土地公廟',3,4.4],['吊橋',19,12.9],['竹林',5,19],['水車',12,17.4],['山洞',20.5,16.2],['柑仔店',5,25.6],['稻田',18,30.8],['工寮',21.5,31.6],['村口',10,34.6]].filter(([t,x,y])=>S.seen[Math.floor(y)*w+Math.floor(x)]==='1').map(([t,x,y])=>`<text x="${x*sc}" y="${y*sc}" text-anchor="middle" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke" font-family="Noto Sans TC">${t}</text>`).join('');
+ panel(`<h2>阿嬤的手繪地圖</h2><svg id="mm" viewBox="0 0 ${w*sc} ${h*sc}">${cells}${marks}<path d="M${10*sc} ${1*sc}h${2*sc}v${2*sc}h${-2*sc}z" fill="none" stroke="#f2a65a" stroke-width="2"/><circle cx="${me[0]*sc+5}" cy="${me[1]*sc+5}" r="5" fill="#5dc8ff" stroke="#fff" stroke-width="2"/>${names}<text x="${w*sc-6}" y="16" text-anchor="end" font-size="11" fill="#f3e2bf">北↑</text></svg><div class="lg"><span style="color:#e0452f">○ 螢火燈</span><span style="color:#e8f59a">✓ 已找到</span><span style="color:#5dc8ff">● 你</span><span style="color:#f2a65a">□ 老樟樹</span></div><p style="font-size:13px;color:var(--dim)">走過的地方才會畫出來。阿嬤的紅圈一開始就在。</p><h2 style="font-size:16px;margin-top:10px">十二站</h2><ul class="st">${STAGES.map(s=>`<li class="${s.ok()?'ok':''}">${s.n}</li>`).join('')}</ul><div class="row"><button class="pb" data-close>關閉</button></div>`)}
+const STAGES=[
+ {n:'1 柑仔店：阿伯的眼鏡',ok:()=>S.f.flash,pre:()=>1,h:['柑仔店的阿伯好像有事想拜託你。先去跟他說話。','阿伯說烏鴉把眼鏡叼到稻田去了。去看看田裡的三個稻草人。','中間那個稻草人（站在田埂上）戴著眼鏡。拿下來交給柑仔店的阿伯，換手電筒。']},
+ {n:'2 工寮：稻草人密碼',ok:()=>S.f.shed,pre:()=>1,h:['稻田東南角的工寮上了三位數密碼鎖。去看看鎖上寫什麼。','鎖說「從日頭出來的那邊數過去」：東→中→西，數每個稻草人舉了幾根手指。','東邊 4 根、中間 1 根、西邊 8 根（左手五右手三）。密碼是 418。']},
+ {n:'3 芒草叢：開一條路',ok:()=>S.f.cut,pre:()=>S.f.shed,h:['村子北邊有一叢比人還高的芒草。','帶著工寮的鐮刀去碰那叢芒草。','芒草在柑仔店右上方，村口小路一直往北走到底就是。']},
+ {n:'4 竹林迷宮：舊木板',ok:()=>S.f.plank,pre:()=>S.f.cut,h:['芒草後面的西邊是一片竹林。','竹林只有一條彎彎曲曲的路，入口在竹林東南角。','從東南角進去一直走，木板在竹林中段；走到最深處還有一盞螢火燈。']},
+ {n:'5 水車人家：三隻雞',ok:()=>S.f.fish,pre:()=>S.f.cut,h:['水車旁那戶人家的阿嬸急著找東西，去跟她說話。','三隻雞：一隻在房子後面（西北角）、一隻在院子南邊、一隻在竹林裡。碰一下雞，牠就會自己跑回雞舍。','三隻都回到雞舍後再跟阿嬸說話，會拿到小魚乾和一盞螢火燈。']},
+ {n:'6 溪流：缺一塊的踏石',ok:()=>S.f.stream,pre:()=>S.f.plank,h:['溪上的踏石少了一塊，過不去。','竹林裡的舊木板可以架在缺口上。','帶著木板，從阿嬸家院子的小路往南走，再往東到溪邊缺口。']},
+ {n:'7 山洞：推石頭填坑',ok:()=>S.f.rope,pre:()=>S.f.stream&&S.f.flash,h:['溪對岸的山壁上有個山洞，需要手電筒。進去後把大石頭推進坑裡填平。','推的方向跟你走的方向一樣；推錯卡住了，按左上角「石頭歸位」重來。用方向鍵推最準。','上面那顆：站到它正下方往上推一格，再繞到它右邊往左推兩格。下面那顆：站到它右邊往左推三格。麻繩在左上角，燈在左下角。']},
+ {n:'8 吊橋：綁好斷掉的地方',ok:()=>S.f.bridge,pre:()=>S.f.rope,h:['溪東岸往北走，有座斷了一截的吊橋。','用山洞裡的麻繩綁好。','帶著麻繩走到吊橋上斷掉的地方就會修好。']},
+ {n:'9 土地公廟：橘貓讓位',ok:()=>S.f.poem,pre:()=>S.f.bridge,h:['過了吊橋是茶園，西北角有座土地公廟，門口睡著一隻貓。','貓肚子餓了。水車人家的阿嬸有小魚乾。','把小魚乾給貓，牠讓開以後進廟，會拿到籤詩和火柴。']},
+ {n:'10 茶園石燈：依籤點燈',ok:()=>S.f.stones,pre:()=>S.f.poem,h:['茶園四邊各有一座石燈，底座各刻一個字。','對照籤詩：日出、溪聲、竹影、古樹，依序點燈。點錯會全部熄掉，重點就好。','順序：「日」（東）→「水」（南）→「竹」（西）→「樹」（北）。點完回廟裡拿鑰匙。']},
+ {n:'11 鐵門：上山的路',ok:()=>S.f.gate,pre:()=>S.f.stones,h:['四盞石燈都亮了，土地公廟傳來聲響。','回土地公廟，土地公手上有鑰匙。','拿著鑰匙，走到茶園中間小路最北端的鐵門。']},
+ {n:'12 老樟樹：五盞螢火燈',ok:()=>S.done,pre:()=>S.f.gate,h:[]}];
+function curStage(){return STAGES.find(s=>!s.ok()&&s.pre())||STAGES.find(s=>!s.ok())}
+let hintLv={};
+function openHint(){const s=curStage();if(!s)return;let hs=s.h;
+ if(s===STAGES[11]||(!s.h.length)){const miss=['L1','L2','L3','L4','L5'].filter(k=>!S.lan.includes(k));hs=miss.length?[`還差 ${miss.length} 盞螢火燈。打開地圖，紅圈沒打勾的地方就是。`,'還沒找到的：'+miss.map(k=>LANWHERE[k].split('：')[0]).join('、')+'。','詳細位置：'+miss.map(k=>LANWHERE[k]).join('；')+'。']:['山頂的老樟樹就在鐵門後面。','走到老樟樹旁，五盞燈會掛上去。','穿過鐵門往北，碰一下大樹。']}
+ const lv=hintLv[s.n]||0;
+ panel(`<h2>提示</h2><p style="color:var(--dim);font-size:13px">現在這一站：${s.n}</p>${hs.slice(0,lv).map((t,i)=>`<div class="hint">${['一','二','三'][i]}、${t}</div>`).join('')}<div class="row">${lv<hs.length?`<button class="pb pri" id="hMore">${lv?'再多一點':'看提示'}（${lv+1}/${hs.length}）</button>`:''}<button class="pb" data-close>關閉</button></div>`,ov=>{const b=ov.querySelector('#hMore');if(b)b.onclick=()=>{hintLv[s.n]=lv+1;S.hints++;save();openHint()}})}
+function openMenu(){panel(`<h2>選單</h2><p style="color:var(--dim);font-size:13px">已走 ${S.steps} 步・用時 ${fmt(S.t)}・螢火燈 ${S.lan.length}/5</p><div class="row" style="flex-direction:column"><button class="pb" id="mIntro">重看開場</button><button class="pb" id="mPad">方向鍵：${padAlways?'一直顯示（按一下改成只在山洞顯示）':'只在山洞顯示（按一下改成一直顯示）'}</button><button class="pb" id="mHelp">操作說明</button><button class="pb" id="mReset">重新開始</button><button class="pb" data-close>回到遊戲</button></div>`,ov=>{
+ ov.querySelector('#mIntro').onclick=()=>{closePanel();cover('intro')};
+ ov.querySelector('#mPad').onclick=()=>{padAlways=!padAlways;try{localStorage.setItem(SAVE+'-pad',padAlways?'1':'0')}catch(e){}closePanel();render()};
+ ov.querySelector('#mHelp').onclick=()=>{closePanel();say(HELP)};
+ let n=0;ov.querySelector('#mReset').onclick=e=>{if(++n<2){e.target.textContent='再按一次確認重新開始';return}S=fresh();hintLv={};save();closePanel();cover('intro')}})}
+const HELP='點地面就會走過去；點人、動物或東西，會走到旁邊跟它互動。在山洞裡會出現方向鍵，用來推石頭（選單可設定一直顯示；電腦可用方向鍵或 WASD，空白鍵調查面前的東西）。道具會在需要的地方自動使用。';
+function fmt(t){const m=Math.floor(t/60),s=t%60;return`${m} 分 ${String(s).padStart(2,'0')} 秒`}
+$('#bMap').onclick=openMap;$('#bHint').onclick=openHint;$('#bMenu').onclick=openMenu;
+$('#reset').onclick=()=>{S.bo=[];const all=BOULDERS.map(b=>b.slice());if(!S.f.pit0)S.bo.push(all[0]);if(!S.f.pit1)S.bo.push(all[1]);
+ // keep remaining boulders at start positions (one per unfilled pit)
+ S.x=6;S.y=6;S.face='u';stopWalk();render(true);save();say('你把石頭推回原來的位置，重新來過。')};
+
+/* ---------- cover / ending ---------- */
+const INTRO=`夏天的最後一班公車，晚上七點四十分，停在螢火谷村口。
+
+你上一次來，是七歲那年。那個夏天，阿嬤畫了一張地圖給你：「照著走，收齊五盞螢火燈，帶到山頂的老樟樹下，阿嬤有禮物給你。」可是第二天你就被接回城裡，地圖一直夾在書裡，沒走完。
+
+今天是阿嬤八十歲生日。手機裡只有她傳來的一句話：
+「地圖還在嗎？這次走完它。阿嬤在樟樹下等你。」`;
+function cover(kind){const c=$('#cover');c.classList.add('on');stopWalk();
+ if(kind==='intro'){c.innerHTML=`<h1>螢火谷</h1><p class="sub">阿嬤的手繪地圖</p><div class="txt">${INTRO}</div><p style="color:var(--dim);font-size:13px;max-width:400px">${HELP}</p><div class="row"><button class="pb pri" id="cGo">${S.started&&!S.done?'繼續':'出發'}</button></div>`;
+  $('#cGo').onclick=()=>{c.classList.remove('on');if(!S.started){S.started=1;reveal();say('公車開走了，村口只剩一盞路燈和滿天的螢火蟲。站牌旁好像有字。');save()}render(true);fitMsg()};$('#cGo').focus();return}
+ c.innerHTML=`<h1 style="font-size:30px">歡迎回家</h1><div class="txt">你把五盞燈一盞一盞掛上老樟樹低低的樹枝。風一吹，燈籠轉過身來，背面阿嬤的毛筆字連成一句話：</div><div class="big">${['歡','迎','回','家','啦'].map(t=>`<span>${t}</span>`).join('')}</div><div class="txt">樹後面傳來一陣笑聲。柑仔店的阿伯、水車的阿嬸都在，連那隻橘貓也蹲在石頭上。
+
+阿嬤拄著拐杖走出來，頭髮全白了，笑起來還是跟以前一樣。
+「七歲那年你沒走完，阿嬤一直把燈留著。」
+
+她手一揮，整片山谷的螢火蟲一起亮了起來，從稻田、竹林、溪邊一路亮到山頂。你終於看清楚：阿嬤的禮物，就是這整座山谷。
+
+生日快樂，阿嬤。</div><p style="color:var(--lamp);margin-top:14px">— 完 —</p><p style="color:var(--dim);font-size:13px;text-align:center">用時 ${fmt(S.t)}・走了 ${S.steps} 步・試錯 ${S.tries} 次・看了 ${S.hints} 個提示</p><div class="row"><button class="pb" id="cBack">回到山谷看看</button><button class="pb pri" id="cAgain">重新開始</button></div>`;
+ $('#cBack').onclick=()=>{c.classList.remove('on');render(true)};
+ $('#cAgain').onclick=()=>{S=fresh();hintLv={};save();cover('intro')}}
+function ending(){S.done=1;save();render();say('五盞螢火燈掛在老樟樹上。');cover('end')}
+
+/* ---------- input ---------- */
+const svg=$('#scr');
+svg.addEventListener('pointerdown',e=>{if($('#ov').classList.contains('on'))return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.floor((p.x+cam[0])/TS),y=Math.floor((p.y+cam[1])/TS);if(x<0||y<0||x>=W()||y>=H())return;walkTo(x,y)});
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d;stopWalk();if(d==='x'){const[dx,dy]=DIR[S.face];return bump(S.x+dx,S.y+dy,1)}const[dx,dy]=DIR[d];tryStep(dx,dy,1);render()});
+document.addEventListener('keydown',e=>{if($('#cover').classList.contains('on')||$('#ov').classList.contains('on')){if(e.key==='Escape')closePanel();return}
+ const k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',W:'u',S:'d',A:'l',D:'r'}[e.key];
+ if(k){e.preventDefault();stopWalk();const[dx,dy]=DIR[k];tryStep(dx,dy,1);render();return}
+ if(e.key===' '||e.key==='Enter'){e.preventDefault();const[dx,dy]=DIR[S.face];bump(S.x+dx,S.y+dy,1)}});
+setInterval(()=>{if(S.started&&!S.done&&!document.hidden&&!$('#cover').classList.contains('on')){S.t++;if(S.t%10===0)save()}},1000);
+new ResizeObserver(fitMsg).observe($('#msg'));
+
+/* ---------- boot ---------- */
+try{padAlways=localStorage.getItem(SAVE+'-pad')==='1'}catch(e){}
+const had=load();render(true);$('#msgT').textContent=S.msg||'';
+if(S.done)cover('end');else cover('intro');
+window.__G={idle:()=>!timer,get S(){return S},walkTo,tryStep,bump,setFast:v=>{fast=v;app.classList.toggle('fast',v)},cam:()=>cam,STAGES,openHint,curStage:()=>curStage().n};
+}
+
+</script>
+</body>
+</html>
