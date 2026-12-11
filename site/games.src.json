@@ -1,6 +1,7 @@
 {
   "app": { "versionCode": 2, "download": "https://github.com/yufun168/escape-game-box/releases/latest" },
   "games": [
+    { "id": "tianshui", "title": "甜水鎮", "subtitle": "沒有地址的信", "genre": "地圖探索・推理", "blurb": "糖廠小鎮的郵差第一天，送完八封信，找出無名信的主人。", "saveKey": "tianshui-v1", "color": ["#2a2418", "#f3c76b"], "icon": "✉️", "added": "2026-12-11" },
     { "id": "hotaru", "title": "螢火谷", "subtitle": "阿嬤的手繪地圖", "genre": "地圖探索・收集", "blurb": "夏夜山村，跟著阿嬤的地圖收齊五盞螢火燈。", "saveKey": "hotaru-v1", "color": ["#1f3d2b", "#c9e86b"], "icon": "🏮", "added": "2026-12-10" },
     { "id": "qianjixia", "title": "千機匣", "subtitle": "柏師傅的最後一課", "genre": "機關盒・動手解謎", "blurb": "鹿港老木作鋪，一層層打開師傅留下的機關匣。", "saveKey": "qianjixia-v1", "color": ["#3b2416", "#e0a96d"], "icon": "🗝️", "added": "2026-12-10" },
     { "id": "chunguang", "title": "春光寫真館", "subtitle": "元宵的最後一張", "genre": "走進相片・改寫過去", "blurb": "拆除前夜，走進 1968 年的相片裡。", "saveKey": "chunguang-v1", "color": ["#4a2c2a", "#f2c48d"], "icon": "📷", "added": "2026-12-09" },
