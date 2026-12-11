@@ -924,7 +924,7 @@ function ride(k){busy=true;SND.train();const fx=$('#fx');fx.innerHTML=`<rect x="
 // --- ending ---
 function ending(){S.f.end1=1;save();
  say('向日葵車廂的門一打開，爺爺從裡面探出頭來，手上拿著一支小手電筒。「小葵，你比我想的還要快。」\n你們一起坐進車廂，摩天輪慢慢地轉，把你們帶到最高的地方。整座樂園在腳下亮著：木馬、咖啡杯、小火車、鬼屋的綠光、湖上的天鵝……\n「這是我跟你奶奶第一次約會的車廂。」爺爺說，「樂園明天就要拆了。可是今天晚上，大家都會記得。」\n遠遠的，入口廣場傳來大家的倒數：五、四、三、二、一——','爺爺',()=>fireworks())}
-function fireworks(){S.done=1;take('remote');save();render(true);const fx=$('#fx');const cols=FCOL.map(c=>c[1]);let s=`<rect width="${VBW}" height="${VBH}" fill="#05061a" opacity=".55"/>`;
+function fireworks(){S.done=1;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['xingguang']){_gd['xingguang']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}take('remote');save();render(true);const fx=$('#fx');const cols=FCOL.map(c=>c[1]);let s=`<rect width="${VBW}" height="${VBH}" fill="#05061a" opacity=".55"/>`;
  cols.forEach((c,i)=>{const x=VBW*(.2+((i*37)%60)/100),y=VBH*(.16+((i*23)%30)/100),d=i*.7;SND.boom(d);
   s+=`<g transform="translate(${x},${y})">${Array.from({length:18},(_,k)=>{const a=k*Math.PI/9;return`<circle r="3.4" fill="${c}" style="--dx:${(Math.cos(a)*74).toFixed(1)}px;--dy:${(Math.sin(a)*74+22).toFixed(1)}px;animation:burst 1.6s ease-out ${d+.5}s both"/>`}).join('')}<circle r="3" fill="#fff" style="--dy:${(VBH-y).toFixed(0)}px;animation:rocket .5s ease-in ${d}s both"/></g>`});
  fx.innerHTML=s;say('你按下遙控器。紅、金、綠、白、紫、藍——六朵煙火在樂園上空一朵接一朵地開了。');setTimeout(()=>{fx.innerHTML='';cover('end')},fast?50:6200)}
