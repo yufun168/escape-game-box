@@ -1,6 +1,7 @@
 {
   "app": { "versionCode": 2, "download": "https://github.com/yufun168/escape-game-box/releases/latest" },
   "games": [
+    { "id": "xingguang", "title": "星光樂園", "subtitle": "最後一夜", "genre": "地圖探索・解謎", "blurb": "1999 跨年夜，叫醒老樂園的八個設施，迎接最後一場煙火。", "saveKey": "xingguang-v1", "color": ["#10142c", "#ffd36b"], "icon": "🎡", "added": "2026-12-11" },
     { "id": "tiansheng", "title": "天聲電台", "subtitle": "最後的台呼", "genre": "密室逃脫・聲音機關", "blurb": "拆台前夜被鎖在老電台，闖過十二個房間，讓爺爺的音樂鐘再唱一次。", "saveKey": "tiansheng-v1", "color": ["#1b2030", "#f3b54a"], "icon": "📻", "added": "2026-12-11" },
     { "id": "xiuyue", "title": "秀月冰果室", "subtitle": "七夕前的七天", "genre": "經營・解謎", "blurb": "接手阿嬤的台南老冰果室，七天賺齊房租，解開帳本裡「欠阿堂一碗」的祕密。", "saveKey": "xiuyue-v1", "color": ["#2b4a45", "#f2c14e"], "icon": "🍧", "added": "2026-12-11" },
     { "id": "tianshui", "title": "甜水鎮", "subtitle": "沒有地址的信", "genre": "地圖探索・推理", "blurb": "糖廠小鎮的郵差第一天，送完八封信，找出無名信的主人。", "saveKey": "tianshui-v1", "color": ["#2a2418", "#f3c76b"], "icon": "✉️", "added": "2026-12-11" },
