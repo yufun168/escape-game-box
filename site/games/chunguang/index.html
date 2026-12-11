@@ -203,7 +203,7 @@ const ENDS={
  E4:['相片裡的人','怪結局','如果一直待在那年的煙火底下……'],
  E5:['另一種人生','異結局','有人勸秋月去看看外面的世界。']};
 const ORDER=['E1','E2','E3','E4','E5'];
-function fresh(){return{room:'shop',f:{bd:0,keyspot:'hook'},inv:[],sel:null,clues:[],ph:[],mem:{},hints:0,hk:'',ht:0,td:[0,0,0,0],wd:[0,0,0,0],zd:[0,0,0],cam:[4,2,4],msg:''}}
+function fresh(){return{room:'shop',f:{bd:0,keyspot:'hook'},inv:[],sel:null,clues:[],ph:[],mem:{},hints:0,hk:'',ht:0,td:[0,0,0,0],wd:[0,0,0,0],zd:[6,6,6],cam:[4,2,4],msg:''}}
 let S=fresh();
 const has=i=>S.inv.includes(i);
 const give=i=>{if(!has(i))S.inv.push(i)};
