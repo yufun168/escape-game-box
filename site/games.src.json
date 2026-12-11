@@ -1,6 +1,7 @@
 {
   "app": { "versionCode": 2, "download": "https://github.com/yufun168/escape-game-box/releases/latest" },
   "games": [
+    { "id": "fengming", "title": "鳳鳴戲院", "subtitle": "白鶴的最後一個戲法", "genre": "密室逃脫・魔術機關", "type": "密室逃脫", "blurb": "魔術師舅公留下的老戲院，九點一到門全鎖上。闖過十二個房間，讓白鶴在舞台上再飛一次。", "saveKey": "fengming-v1", "color": ["#2a0e14", "#e8c26a"], "icon": "🎩", "added": "2026-12-11" },
     { "id": "zoo", "title": "晨光動物園", "subtitle": "九點開門", "genre": "地圖探索・解謎", "blurb": "雷雨夜柵門全開，九點開園前把八區動物送回家，再從猴子阿皮手上拿回鑰匙。", "saveKey": "zoo-v1", "color": ["#183024", "#ffd36b"], "icon": "🐘", "added": "2026-12-11" },
     { "id": "xingguang", "title": "星光樂園", "subtitle": "最後一夜", "genre": "地圖探索・解謎", "blurb": "1999 跨年夜，叫醒老樂園的八個設施，迎接最後一場煙火。", "saveKey": "xingguang-v1", "color": ["#10142c", "#ffd36b"], "icon": "🎡", "added": "2026-12-11" },
     { "id": "tiansheng", "title": "天聲電台", "subtitle": "最後的台呼", "genre": "密室逃脫・聲音機關", "blurb": "拆台前夜被鎖在老電台，闖過十二個房間，讓爺爺的音樂鐘再唱一次。", "saveKey": "tiansheng-v1", "color": ["#1b2030", "#f3b54a"], "icon": "📻", "added": "2026-12-11" },
