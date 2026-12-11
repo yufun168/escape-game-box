@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>甜水鎮：沒有地址的信</title>
+<meta name="claude:search" content="一款俯視角的地圖探索解謎遊戲：扮演小鎮新來的郵差，在老街、渡船頭、廟口、甘蔗田迷宮和老糖廠之間送八封信，每封信都是一個謎題，最後推理出一封三十七年前沒寫地址的信該交給誰。手繪風格小格子地圖，有黃昏到入夜的天色變化、五分車、渡船和腳踏車。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫暖、慢慢的小鎮午後，像翻一本舊相簿
+   IDEA: 送信的路線就是一張地圖，每一扇門後面都有一段故事；天色隨著送出的信慢慢變暗
+   PICTURE: 俯視角糖廠小鎮，午後金黃→黃昏橘紅→入夜藍紫，郵差綠是主角色
+   COLOUR and TYPE: 墨綠 #1d2a22、郵差綠 #3f8a5a、信封米 #f4e6c4、郵戳紅 #c8452f、夕陽金 #f3c76b；Noto Serif TC 標題、Noto Sans TC 內文
+   LAYOUT: 頂列 44px、地圖區撐滿、對話條固定 100px、郵包欄固定 70px，畫面不縮放 */
+:root{color-scheme:dark;--bg:#16201a;--ink:#f4ead2;--dim:#b3b6a4;--gold:#f3c76b;--post:#3f8a5a;--red:#c8452f;--panel:#1f2b23;--line:#3d4d40;--paper:#f4e6c4}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c120e;color:var(--ink);font:15px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:relative;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#top{height:44px;flex:none;display:flex;align-items:center;gap:5px;padding:0 6px 0 8px;background:#18241c;border-bottom:1px solid var(--line)}
+#top h1{font:700 16px/1.1 "Noto Serif TC",serif;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}
+#top h1 small{display:block;font:500 11px/1.3 "Noto Sans TC";color:var(--dim);letter-spacing:0}
+#top h1 small b{color:var(--gold);font-weight:500}
+.tb{height:34px;min-width:42px;padding:0 8px;border-radius:17px;border:1px solid var(--line);background:#213027;font-size:13.5px;flex:none}
+.tb:focus-visible,.pb:focus-visible,.it:focus-visible,.tab:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0b110d;overflow:hidden;touch-action:none}
+#scr{display:block;width:100%;height:100%}
+#world,#me{transition:transform .12s linear}
+#me.bike{transition-duration:.075s}
+#me.slow,#app.slowcam #world,#app.slowcam #holeG{transition-duration:.36s}
+#app.fast #world,#app.fast #me,#app.fast #holeG{transition:none}
+.notr #world,.notr #me,.notr #holeG{transition:none!important}
+#holeG{transition:transform .12s linear}
+/* every animated element is an INNER group with no transform attribute of its own:
+   CSS transform animations replace an SVG transform attribute, which makes sprites jump. */
+.bob{animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-1.5px)}}
+.breathe{animation:breathe 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes breathe{50%{transform:scaleY(1.03)}}
+.tail{animation:tail 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:0% 100%}
+@keyframes tail{50%{transform:rotate(-14deg)}}
+.sway{animation:sway 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sway{50%{transform:skewX(-4deg)}}
+.smoke{animation:smoke 6s linear infinite;opacity:0}
+@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.55}100%{transform:translate(26px,-70px) scale(2.2);opacity:0}}
+.shim{animation:shim 3.2s ease-in-out infinite}
+@keyframes shim{0%,100%{opacity:.15}50%{opacity:.6}}
+.flag{animation:flag 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:0 50%}
+@keyframes flag{50%{transform:scaleX(.82) skewY(4deg)}}
+.bird{animation:bird 26s linear infinite}
+@keyframes bird{0%{transform:translate(-60px,0)}100%{transform:translate(900px,-120px)}}
+.wing{animation:wing .5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes wing{50%{transform:scaleY(-.6)}}
+.train{animation:train 48s linear infinite}
+@keyframes train{0%{transform:translateY(1340px)}42%{transform:translateY(-200px)}100%{transform:translateY(-200px)}}
+.pole{animation:pole 1.2s linear infinite}
+@keyframes pole{to{transform:translateY(-8px)}}
+.lampglow{transition:opacity 1.2s}
+.walk .lg1{animation:leg .24s linear infinite}.walk .lg2{animation:leg .24s linear infinite reverse}
+@keyframes leg{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.bob,.breathe,.tail,.sway,.smoke,.shim,.flag,.bird,.wing,.train,.pole,.walk .lg1,.walk .lg2{animation:none}#world,#me,#holeG{transition:none}}
+#pad{position:absolute;right:8px;bottom:8px;width:132px;height:132px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);opacity:.66}
+#pad.off{display:none}
+#pad button{border:1px solid #ffffff33;background:#0b1510cc;border-radius:10px;font-size:16px}
+#pad .c{border-radius:50%;font-size:12px}
+#msg{position:relative;height:100px;flex:none;padding:8px 12px 8px;background:#1a251e;border-top:1px solid var(--line);font-size:15px;line-height:1.6;overflow:hidden}
+#msg.open{position:absolute;left:0;right:0;bottom:70px;height:auto;max-height:72%;overflow:auto;z-index:20;box-shadow:0 -10px 30px #000a}
+#who{display:none;font:700 12.5px/1 "Noto Sans TC";color:#1a1206;background:var(--gold);border-radius:9px;padding:3px 8px;margin:0 6px 0 0;vertical-align:1px}
+#who.on{display:inline-block}
+#msgT{margin:0;padding-right:4px;display:inline}
+#more{position:absolute;right:6px;bottom:4px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:#263a2e;font-size:13px;display:none}
+#msg.open #more{position:sticky;float:right;bottom:0}
+#inv{height:70px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:#131c16;border-top:1px solid var(--line)}
+#bag{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:56px;height:56px;border-radius:12px;border:1px solid #6b5a3e;background:linear-gradient(#5a3f25,#3e2a18);font-size:11px;line-height:1.2;color:var(--paper);padding:0}
+#bag b{font:700 17px "Noto Serif TC"}
+#items{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;align-items:center;height:100%}
+#items::-webkit-scrollbar{display:none}
+.it{flex:none;width:50px;height:50px;border-radius:10px;border:1px solid var(--line);background:#1d2c23;padding:4px;display:flex;align-items:center;justify-content:center}
+.it svg{width:38px;height:38px}
+#ov{position:absolute;inset:44px 0 0 0;z-index:30;background:#070c09e8;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px 10px}
+#ov.on{display:flex}
+.pn{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 16px}
+.pn h2{font:700 19px/1.3 "Noto Serif TC",serif;margin:0 0 8px}
+.pn h3{font:700 15px/1.3 "Noto Serif TC",serif;margin:12px 0 6px;color:var(--gold)}
+.pn p{margin:6px 0}
+.pb{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#2a3e31;font-size:15px}
+.pb.pri{background:var(--gold);color:#2a1a06;border-color:var(--gold);font-weight:700}
+.pb:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dim{color:var(--dim);font-size:13px}
+.dial{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.dg{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dg b{width:52px;height:58px;display:flex;align-items:center;justify-content:center;font:700 32px "Noto Serif TC";background:#0f1712;border:1px solid #7a6440;border-radius:8px;color:#f6deb0}
+.dg button{width:52px;height:40px;border-radius:8px;border:1px solid var(--line);background:#2a3e31}
+.letter{background:var(--paper);color:#3a2a18;border-radius:6px;padding:12px 14px;font:500 15px/1.85 "Noto Serif TC",serif;white-space:pre-line;box-shadow:inset 0 0 0 1px #d8c79f}
+.env{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.env:last-child{border-bottom:0}
+.env i{flex:none;width:40px;height:28px;border-radius:3px;background:var(--paper);position:relative;margin-top:3px}
+.env i::after{content:"";position:absolute;left:4px;right:4px;top:0;height:13px;border:2px solid #c9b585;border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%}
+.env.ok i{background:#d9cba6}
+.env.ok i::before{content:"✓";position:absolute;right:-6px;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font:700 12px/20px sans-serif;text-align:center;z-index:1}
+.env div{flex:1;font-size:14px;line-height:1.5}
+.env small{display:block;color:var(--dim);font-size:12.5px}
+.tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.tab{min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:#25352b;font-size:14px}
+.tab.on{background:var(--post);border-color:var(--post);color:#fff;font-weight:700}
+.clue{background:#18221c;border-left:3px solid var(--gold);padding:7px 10px;margin:7px 0;border-radius:4px;font-size:14px}
+.clue b{color:var(--gold);font-weight:500}
+.stamps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.stp{aspect-ratio:3/4;border-radius:4px;background:#2a3328;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:11px;color:var(--dim)}
+.stp.on{background:#fbf3df;padding:5px;-webkit-mask:radial-gradient(circle 3px at 3px 3px,#0000 98%,#000) -3px -3px/8px 8px}
+.stp svg{width:100%;height:100%;display:block}
+.st{list-style:none;padding:0;margin:8px 0 0;font-size:13.5px}
+.st li{padding:3px 0;color:var(--dim)}
+.st li.ok{color:var(--gold)}
+.st li.ok::before{content:"✓ "}.st li:not(.ok)::before{content:"○ "}
+#mm{width:100%;height:auto;display:block;border-radius:8px;background:#0e1410}
+.hint{background:#121b15;border-left:3px solid var(--gold);padding:8px 10px;margin:8px 0;border-radius:4px}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--dim);margin-top:6px}
+.grid{display:grid;gap:4px;justify-content:center;margin:10px auto}
+.cell{width:64px;height:64px;border-radius:8px;border:1px solid #4a5a4c;background:#141c17;padding:0}
+.cell svg{width:100%;height:100%;display:block}
+.trays{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.tray{flex:1;max-width:120px;min-height:96px;border-radius:10px;border:2px solid #5a2a22;background:#2a0f0c;color:#ffb3a3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 18px "Noto Serif TC"}
+.tray small{font:400 12px "Noto Sans TC";color:#c98a7e}
+.tray.done{border-color:#ff7a5c;background:#4a1712}
+.sleeves{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.slv{flex:1;max-width:120px;min-height:80px;border-radius:6px;border:1px solid #8a7a5a;background:#e9dcb8;color:#3a2a18;font:700 15px "Noto Serif TC";display:flex;flex-direction:column;align-items:center;justify-content:center}
+.slv small{font:400 11px "Noto Sans TC";color:#6a5a40}
+.who4{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.who4 button{min-height:96px;border-radius:12px;border:1px solid var(--line);background:#23322a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.who4 svg{width:48px;height:48px}
+.who4 small{color:var(--dim);font-size:12px}
+.lev{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.lev button{width:86px;min-height:64px;border-radius:10px;border:1px solid #6b5a3e;background:#2a2318;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px}
+.lev button b{font-size:22px;color:var(--gold)}
+#cover{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;padding:22px 18px 28px;background:radial-gradient(ellipse at 50% 115%,#6b3d1c 0%,#2a2a1c 45%,#10170f 100%)}
+#cover.on{display:flex}
+#cover>*{flex:none}
+#cover h1{font:700 clamp(30px,9vw,40px)/1.15 "Noto Serif TC",serif;margin:14px 0 4px;letter-spacing:.08em;text-align:center}
+#cover .sub{color:var(--gold);margin:0 0 12px;letter-spacing:.12em}
+#cover .txt{max-width:400px;font-size:15.5px;line-height:1.85;white-space:pre-line}
+#cover .row{justify-content:center}
+#cover .art{width:100%;max-width:380px;height:auto;border-radius:12px;margin:6px 0 10px}
+@media (min-width:600px){#app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><h1>甜水鎮<small><span id="where">郵局</span>・<b id="clock">15:00</b></small></h1>
+    <button class="tb" id="bMap">地圖</button>
+    <button class="tb" id="bBook">手帳</button>
+    <button class="tb" id="bHint">提示</button>
+    <button class="tb" id="bMenu" aria-label="選單">☰</button></div>
+  <div id="stage">
+    <svg id="scr" viewBox="0 0 352 416" preserveAspectRatio="xMidYMid meet" aria-label="遊戲地圖">
+      <defs id="defs"></defs>
+      <g id="world"><g id="tiles"></g><g id="deco"></g><g id="objs"></g><g id="me"></g><g id="over"></g></g>
+      <rect id="tint" x="-20" y="-20" width="400" height="460" fill="#ff9a3c" opacity="0" style="mix-blend-mode:multiply;pointer-events:none"/>
+      <g id="dark" style="display:none;pointer-events:none"><mask id="hole"><rect x="-50" y="-50" width="460" height="520" fill="#fff"/><g id="holeG"><circle r="80" fill="url(#hg)"/></g></mask>
+        <rect x="-50" y="-50" width="460" height="520" fill="#0a1006" opacity=".97" mask="url(#hole)"/></g>
+      <g id="sky" style="pointer-events:none"></g>
+    </svg>
+    <div id="pad"><span></span><button data-d="u" aria-label="上">▲</button><span></span>
+      <button data-d="l" aria-label="左">◀</button><button class="c" data-d="x" aria-label="調查">調查</button><button data-d="r" aria-label="右">▶</button>
+      <span></span><button data-d="d" aria-label="下">▼</button><span></span></div>
+  </div>
+  <div id="msg"><span id="who"></span><p id="msgT"></p><button id="more">展開</button></div>
+  <div id="inv"><button id="bag" aria-label="郵包"><b id="bagN">0/8</b>郵包</button><div id="items"></div></div>
+  <div id="ov"></div>
+  <div id="cover"></div>
+</div>
+<script>
+{
+const MAPS={"town": ["TTTTTTTTTTTTTTTTTTTTTTTF=T", "T.HHHHHH.FwHHHHHHHHHw,,F=T", "T.HHHHHH.FwHHHHHHHHHw,,,=T", "T.HHDHHH.FwHHHHDHHHHw,,F=T", "T........Fw:::::::::w,,F=T", "T........Fw:::::::::w,,F=T", "T........Fw:::::::::w,,F=T", "T........Fw:::::::::w,,F=T", "TFFF,FFFFFwwwwwGwwwww,,F=T", "T,,,,,,,,,,,,,,,,,,,,,cF=T", "THHH,....HHHHHYYcqqqqcqF=T", "THHH,....HHHHHYYcqccqcqF=T", "T...,...:HHDHH::cqqcqqqF=T", "T...,..:::::::::ccqcccqF=T", "T...,..:::::::::qqqqqcqF=T", "T...,..:::::::::ccqcqcqF=T", "T...,...........cccccccF=T", "T,,,,,,,,,,,,,,,,,,,,,,F=T", "T~~~~p~~~~~~~~~~~~~~~~~~=T", "T~~~~~~~~~~~~~~~~~~~~~~~=T", "T~~~~~~~~~~~~~p~~~~~~~~~=T", "T~~~~p~~~~~~~~p~~~~~~~~~=T", "T,,,,,,,,,,,,,,,,,,,,,,F=T", "T,HHHHHHHHHHHHHHHHHHHH,F=T", "T,HHHHHHHHHHHHHHHHHHHH,F=T", "T,HDHHHDHHHDHHHDHHHDHH,F=T", "T______________________F=T", "T______________________F=T", "Thhhhhhhhh,,,,hhhhhhhhhF=T", "T.HHHHHHH.,,,,.HHHHHH..F=T", "T.HHHHHHH.,,,,.HHHHHH..F=T", "T.HHHDHHH.,,,,.HHDHHH..F=T", "T::::::::::::::::::::::F=T", "T::::::::::::::::::::::F=T", "T::::::::::::::::::::::F=T", "T::::::::::::::::::::::F=T", "Tf..f......f.....f..f..F=T", "TTT..T..TT......TT..TTTF=T", "TTTTTTTTTTTTTTTTTTTTTTTF=T", "TTTTTTTTTTTTTTTTTTTTTTTF=T"], "po": ["###########", "#sss..LL.s#", "#.........#", "#CCCC.CCCC#", "#.........#", "#.........#", "#....e....#", "###########"], "fac": ["#############", "#BBB.MMMM.dd#", "#BBB.MMMM...#", "#...........#", "#....=====..#", "#...........#", "#.ss.....ss.#", "#.....e.....#", "#############"]};
+const TS=32,VW=11,VH=13,SAVE='tianshui-v1';
+const $=s=>document.querySelector(s);
+const app=$('#app');
+/* ================= tile art ================= */
+const R=(x,y,w,h,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
+const tuft=(x,y,c)=>`<path d="M${x} ${y}l1.4 -4M${x+3} ${y}l-.4 -3.6M${x+1.5} ${y}l.2 -4.6" stroke="${c}" stroke-width="1.1" stroke-linecap="round"/>`;
+const grass=v=>R(0,0,32,32,['#4c6a35','#4f6e37','#496632'][v])+[[5,10],[21,7],[13,23],[26,26],[8,29],[24,16]].filter((p,i)=>(i+v)%2==0||i==2).map(([x,y])=>tuft(x,y,'#5f8040')).join('')+(v==1?'<circle cx="17" cy="14" r="1" fill="#e9e2b0"/>':'');
+const T={
+ g0:grass(0),g1:grass(1),g2:grass(2),
+ fl:grass(1)+[[8,9,'#f0b6c8'],[21,16,'#f7e27a'],[12,24,'#ffffff'],[26,27,'#f0b6c8'],[5,20,'#f7e27a']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="2" fill="${c}"/><circle cx="${x}" cy="${y}" r=".8" fill="#b5651d"/>`).join(''),
+ di:R(0,0,32,32,'#9a7b52')+'<circle cx="7" cy="9" r="1.4" fill="#86683f"/><circle cx="22" cy="20" r="1.8" fill="#86683f"/><circle cx="15" cy="28" r="1.1" fill="#b09068"/><circle cx="26" cy="6" r="1" fill="#b09068"/><path d="M3 17q6 -2 11 0" stroke="#8c6e45" fill="none"/>',
+ st:R(0,0,32,32,'#7d7a72')+'<path d="M0 16h32M16 0v16M8 16v16M24 16v16" stroke="#66635c" stroke-width="1.5"/><path d="M1 1h14M17 1h14M1 17h6M9 17h14M25 17h6" stroke="#8f8c83"/>',
+ pz:R(0,0,32,32,'#b07a5a')+'<path d="M0 8h32M0 16h32M0 24h32M8 0v8M24 0v8M16 8v8M0 8v8M8 16v8M24 16v8M16 24v8" stroke="#94634a" stroke-width="1.2"/>',
+ tr:grass(2)+'<ellipse cx="17" cy="28" rx="12" ry="3.5" fill="#2c3d20"/><rect x="14" y="18" width="4.5" height="10" fill="#5a3e26"/><circle cx="16" cy="13" r="11.5" fill="#2f5a2a"/><circle cx="11" cy="11" r="7" fill="#3a6b30"/><circle cx="21" cy="9" r="6" fill="#447a37"/><circle cx="18" cy="6" r="2.5" fill="#5a9446"/><circle cx="10" cy="16" r="1.4" fill="#e07a5a"/>',
+ fe:grass(0)+'<path d="M0 12h32M0 21h32" stroke="#8a6a45" stroke-width="2.5"/>'+[3,11,19,27].map(x=>R(x,7,3.5,20,'#a07c50','rx="1"')).join(''),
+ bw:R(0,0,32,32,'#8a3e2c')+[0,8,16,24].map((y,i)=>`<path d="M0 ${y+7.5}h32" stroke="#6e2f22"/>`+[0,1,2,3].map(j=>`<path d="M${(j*10+(i%2)*5)%32} ${y}v8" stroke="#6e2f22"/>`).join('')).join('')+'<path d="M0 1h32" stroke="#b0604a" stroke-width="2"/>',
+ gt:R(0,0,32,32,'#8a3e2c')+R(1,0,30,32,'#9a7b52')+'<path d="M1 3h30M1 29h30" stroke="#3e4448" stroke-width="2.5"/>'+[4,9,14,18,23,28].map(x=>`<path d="M${x} 3v26" stroke="#4d555a" stroke-width="2"/>`).join('')+R(11,12,10,9,'#c9a24a','rx="1.5"')+'<circle cx="14" cy="16.5" r="1.4" fill="#3a2a10"/><circle cx="18" cy="16.5" r="1.4" fill="#3a2a10"/>',
+ go:R(0,0,32,32,'#9a7b52')+'<path d="M1 0v32M31 0v32" stroke="#4d555a" stroke-width="3"/><path d="M1 3l-1 10M31 3l1 10" stroke="#4d555a" stroke-width="2"/>',
+ hb:R(0,0,32,32,'#2b2a26'),
+ yb:grass(0)+'<ellipse cx="16" cy="18" rx="16" ry="14" fill="#2c3d20"/>',
+ cp:R(0,0,32,32,'#6f5a33')+'<path d="M0 6q8 4 14 0M18 26q6 -4 14 0M4 20l6 -2" stroke="#55702e" stroke-width="2" fill="none"/><circle cx="24" cy="12" r="1.3" fill="#5a4826"/>',
+ ca:R(0,0,32,32,'#3d5524')+'<g class="sway">'+[[3,'#8fae4a'],[9,'#a6bf55'],[15,'#7fa040'],[21,'#9bb84f'],[27,'#88a846']].map(([x,c],i)=>`<path d="M${x} 32v-30" stroke="${c}" stroke-width="2.6"/><path d="M${x} ${8+i*5%14}h2.6M${x} ${20+i*3%8}h2.6" stroke="#5d7a2e"/><path d="M${x+1} ${6+i*4%10}q${i%2?7:-7} -2 ${i%2?9:-9} 4" stroke="#b6cf6a" stroke-width="1.6" fill="none"/>`).join('')+'</g>',
+ wa:R(0,0,32,32,'#3d7f99')+'<path d="M4 8q4 -3 8 0M18 18q4 -3 8 0M8 27q4 -3 8 0" stroke="#69a9c0" stroke-width="1.5" fill="none"/>',
+ pi:R(0,0,32,32,'#3d7f99')+R(3,0,26,32,'#9a774e')+'<path d="M3 8h26M3 16h26M3 24h26" stroke="#7a5a37" stroke-width="1.5"/><path d="M5 0v32M27 0v32" stroke="#6b4c2c" stroke-width="1.5"/>',
+ ra:R(0,0,32,32,'#6e6658')+[3,11,19,27].map(y=>R(4,y,24,4,'#5a3e26','rx="1"')).join('')+'<path d="M10 0v32M22 0v32" stroke="#a9aeb2" stroke-width="2.4"/>',
+ rb:R(0,0,32,32,'#3d7f99')+R(2,0,28,32,'#4a4038')+[3,11,19,27].map(y=>R(4,y,24,4,'#5a3e26','rx="1"')).join('')+'<path d="M10 0v32M22 0v32" stroke="#a9aeb2" stroke-width="2.4"/><path d="M2 0v32M30 0v32" stroke="#2a2622" stroke-width="2"/>',
+ he:R(0,0,32,32,'#4c6a35')+'<rect x="0" y="4" width="32" height="24" rx="9" fill="#2f5a2a"/><circle cx="7" cy="10" r="5" fill="#3a6b30"/><circle cx="19" cy="9" r="6" fill="#3e7134"/><circle cx="28" cy="12" r="4.5" fill="#3a6b30"/><circle cx="12" cy="13" r="1.3" fill="#f0b6c8"/><circle cx="24" cy="18" r="1.3" fill="#fff"/>',
+ /* interiors */
+ iw:R(0,0,32,32,'#4a3a2c')+R(0,22,32,10,'#3a2c20')+'<path d="M0 22h32" stroke="#6b5440" stroke-width="2"/>',
+ if:R(0,0,32,32,'#a07a52')+'<path d="M0 8h32M0 16h32M0 24h32" stroke="#8a6644"/><path d="M10 0v8M26 8v8M6 16v8M20 24v8" stroke="#8a6644"/>',
+ sh:R(0,0,32,32,'#a07a52')+R(1,2,30,26,'#6b4c2c')+[6,14,22].map(y=>`<path d="M2 ${y}h28" stroke="#3e2a18" stroke-width="1.5"/>`).join('')+'<rect x="4" y="2" width="6" height="4" fill="#f4e6c4"/><rect x="12" y="9" width="8" height="5" fill="#e8d6a8"/><rect x="22" y="17" width="6" height="5" fill="#f4e6c4"/><rect x="5" y="18" width="5" height="4" fill="#c8452f"/>',
+ ct:R(0,0,32,32,'#a07a52')+R(0,6,32,20,'#5e7a5a')+R(0,4,32,5,'#7a9a74')+'<path d="M0 26h32" stroke="#3e5a3c" stroke-width="2"/>',
+ dk:R(0,0,32,32,'#a07a52')+R(0,4,32,22,'#7a5536')+R(0,4,32,4,'#8f6844'),
+ ex:R(0,0,32,32,'#a07a52')+R(3,6,26,22,'#3f8a5a','rx="3"')+'<path d="M16 22v-10M11 17l5 6l5 -6" stroke="#f4e6c4" stroke-width="2" fill="none"/>',
+ cf:R(0,0,32,32,'#7d7870')+'<path d="M0 16h32M16 0v32" stroke="#6e6a63"/><circle cx="7" cy="25" r="1.5" fill="#6a665e"/>',
+ bo:R(0,0,32,32,'#7d7870')+R(1,1,30,30,'#4e3a2a','rx="4"')+'<circle cx="16" cy="16" r="9" fill="#6b5240"/><circle cx="16" cy="16" r="5" fill="#2a1a10"/>',
+ ma:R(0,0,32,32,'#7d7870')+R(2,3,28,26,'#5a6a6e','rx="3"')+'<circle cx="11" cy="14" r="5" fill="#3e4a4e" stroke="#8a9a9e"/><circle cx="22" cy="20" r="4" fill="#3e4a4e" stroke="#8a9a9e"/><path d="M4 26h24" stroke="#c9a24a" stroke-width="2"/>',
+ cv:R(0,0,32,32,'#7d7870')+R(0,8,32,16,'#3a3a3a')+'<path d="M0 12h32M0 20h32" stroke="#555"/>'+[4,12,20,28].map(x=>`<circle cx="${x}" cy="16" r="2" fill="#777"/>`).join('')+R(6,9,8,6,'#f4f0e6','rx="1"'),
+ sk:R(0,0,32,32,'#7d7870')+'<path d="M4 28q-2 -14 4 -20h16q6 6 4 20z" fill="#e9dfc6"/><path d="M8 8q8 4 16 0" stroke="#bfb08a" fill="none"/><text x="16" y="22" text-anchor="middle" font-size="8" fill="#a33" font-family="Noto Serif TC,serif">糖</text>',
+ fw:R(0,0,32,32,'#5a4a40')+R(0,22,32,10,'#463a32')+'<path d="M0 22h32" stroke="#7a6a5e" stroke-width="2"/>'
+};
+$('#defs').innerHTML='<radialGradient id="hg"><stop offset=".5" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient><radialGradient id="glow"><stop offset="0" stop-color="#ffd58f" stop-opacity=".85"/><stop offset="1" stop-color="#ffd58f" stop-opacity="0"/></radialGradient><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7c98a"/><stop offset="1" stop-color="#e9874e"/></linearGradient>'+Object.entries(T).map(([k,v])=>`<symbol id="t-${k}" viewBox="0 0 32 32">${v}</symbol>`).join('');
+
+/* ================= state ================= */
+const LETTERS={
+ A:{to:'王月娥 女士',addr:'老街 11 號（雜貨店）',where:'老街北側，郵局出門往北'},
+ B:{to:'陳淑娟 小姐',addr:'老街 17 號',where:'老街北側'},
+ C:{to:'吳冰店 吳老闆',addr:'老街 19 號（冰店）',where:'老街北側最東邊'},
+ D:{to:'蔡春美 先生',addr:'老街 15 號（春美照相館）',where:'老街北側'},
+ E:{to:'陳金城 先生',addr:'廟口（開五分車的那位）',where:'過河以後，廟前廣場'},
+ F:{to:'林秀枝 老師',addr:'甜水國小',where:'過河以後，鎮的西北角'},
+ G:{to:'黃阿土 先生',addr:'甘蔗田（田中間的工寮）',where:'過河以後，廟的東邊'},
+ H:{to:'甜水糖廠 館長',addr:'甜水糖廠（現為糖業文物館）',where:'鎮的最北邊'}
+};
+const LIDS=['A','B','C','D','E','F','G','H'];
+const LETTER_Z=`給 每天下午，在糖廠門口等五分車的你：
+
+明天，我就要搭最後一班車去台北了。
+
+你總是比火車早到一點，帽子拿在手上，好像在等什麼人。
+我不知道你的名字。可是我認得你的腳踏車鈴聲——兩聲短的，一聲長的。
+
+如果你也記得我，就到舊月台來。
+
+　　　　　　　　　　　　　——月
+　　　　　　　　　　　七十六年八月`;
+const CLUES={
+ lin:['局長','林伯送了四十年的信。每天下午都騎腳踏車到糖廠門口，把郵袋交給五分車帶出鎮。'],
+ ears:['局長','開五分車的陳伯耳朵不太好（被汽笛震的），跟他說話要大聲。'],
+ bellmem:['雜貨店阿婆','「以前常聽到一種腳踏車鈴，兩聲短、一聲長……好久沒聽到了。我每天傍晚都會走去舊月台看看。」'],
+ cut:['理髮廳阿娟','林伯每個禮拜一來剪頭髮，剪完一定把帽子戴回去，說下午還要騎車去糖廠送郵袋。'],
+ photo:['照相館蔡先生','1987 年夏天，每天下午在糖廠門口的有四個人：守衛阿土伯、開五分車的陳伯、送郵袋的林伯，還有拍照的我。'],
+ tsaibell:['腳踏車行老闆','「照相館蔡先生那台老鐵馬的鈴，叮叮叮，三聲短的，四十年沒換過。林伯那顆鈴是他自己改過的。」'],
+ linbell:['你自己聽到的','林伯的綠色腳踏車，鈴聲是：叮、叮、叮——兩聲短、一聲長。'],
+ chen:['陳伯','「我就是開五分車的嘛，車到了我才到。從駕駛座只看得到前面的鐵軌。」'],
+ ayue:['林老師','阿月是我同學，七十六年夏天搭最後一班五分車去台北，後來就沒消息了。'],
+ tu:['阿土伯','「我一輩子沒學會騎腳踏車，每天走路去糖廠上班。」'],
+ code:['阿土伯','「糖廠大門的密碼是我設的：五分車每天開到『糖廠前』的時間，四個數字。」'],
+ time:['廟口公告欄','五分車時刻表（民國七十六年）：甜水站 15:20 → 糖廠前 15:55 → 舊月台 16:10。'],
+ sw:['陳伯','「往舊月台：第一個岔路往左，第二個往右。第三個我記不清了，只記得往右會開上那座早就斷掉的橋。」'],
+ whistle:['館長','想在林伯退休這天，讓糖廠的汽笛再響一次。鍋爐的水管被拆亂了。']
+};
+function fresh(){return{v:1,started:0,map:'po',x:5,y:5,face:'u',inv:[],f:{},dl:[],cl:[],cats:[],boat:'s',seen:'',steps:0,hints:0,tries:0,t:0,msg:'',who:'',done:0,pipes:null}}
+let S=fresh();
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&j.v===1){S=Object.assign(fresh(),j);return true}}catch(e){}return false}
+const has=i=>S.inv.includes(i);
+const give=i=>{if(!has(i))S.inv.push(i)};
+const take=i=>{S.inv=S.inv.filter(x=>x!==i)};
+const clue=k=>{if(!S.cl.includes(k))S.cl.push(k)};
+const got=l=>S.dl.includes(l);
+
+/* ================= map helpers ================= */
+const W=()=>MAPS[S.map][0].length,H=()=>MAPS[S.map].length;
+function tile(x,y,m=S.map){const r=MAPS[m][y];let c=r?r[x]||'#':'#';if(m==='town'&&c==='G'&&S.f.gate)c='g';if(m==='town'&&c==='T'&&x===0)return'T';return c}
+const WALKS={town:'.,_:qpfg',po:'.e',fac:'.e'};
+const inCane=(x,y)=>S.map==='town'&&x>=16&&x<=22&&y>=10&&y<=15;
+function region(x,y,m=S.map){if(m==='po')return'郵局';if(m==='fac')return'糖廠裡';
+ if(y<=8){if(x<=9)return'甜水國小';if(x<=20)return'糖廠';return'鐵道邊'}
+ if(y<=16){if(inCane(x,y)||(x>=16&&y>=10))return'甘蔗田';if(x>=7)return'廟口';return'北岸人家'}
+ if(y<=21)return x<=8?'渡船頭':'河邊';if(y<=27)return'老街';return'郵局廣場'}
+/* ================= objects ================= */
+function objs(){const o=[],m=S.map;
+ if(m==='town'){
+  o.push({id:'board',x:8,y:12,s:1},{id:'zhong',x:9,y:14,s:1,npc:1},{id:'cart',x:8,y:14,s:1},{id:'chen',x:12,y:14,s:1,npc:1},{id:'table',x:13,y:14,s:1},{id:'huang',x:14,y:14,s:1,npc:1});
+  o.push({id:'kid',x:3,y:4,s:1,npc:1},{id:'flag',x:6,y:5,s:1});
+  o.push({id:'tu',x:22,y:10,s:1,npc:1},{id:'canesign',x:15,y:15,s:1});
+  [[18,13],[17,11],[22,11],[20,11]].forEach(([x,y],i)=>o.push({id:'rib'+i,x,y,rib:1}));
+  o.push({id:'boat',x:5,y:S.ferrying?S.y:(S.boat==='s'?20:19),s:1},{id:'owner',x:14,y:20,s:1,npc:1});
+  o.push({id:'swbox',x:22,y:1,s:1},{id:'handcar',x:24,y:2,s:1});
+  o.push({id:'mailbox',x:9,y:32,s:1},{id:'bus',x:12,y:36,s:1});
+  [['cat1',22,30],['cat2',20,15],['cat3',12,4]].forEach(([id,x,y])=>{if(!S.cats.includes(id))o.push({id,x,y,s:1,cat:1})});
+ }else if(m==='po'){
+  o.push({id:'chief',x:8,y:4,s:1,npc:1});
+ }else{
+  o.push({id:'curator',x:10,y:3,s:1,npc:1});
+ }
+ return o}
+const objAt=(x,y)=>objs().find(o=>o.x===x&&o.y===y);
+function free(x,y){if(x<0||y<0||x>=W()||y>=H())return false;const c=tile(x,y);if(!WALKS[S.map].includes(c))return false;const o=objAt(x,y);return!(o&&o.s)}
+/* ================= drawing ================= */
+function symFor(c,x,y){const m=S.map;
+ if(m==='po')return{'#':'iw','.':'if','s':'sh','L':'dk','C':'ct','e':'ex'}[c]||'if';
+ if(m==='fac')return{'#':'fw','.':'cf','B':'bo','M':'ma','d':'dk','=':'cv','s':'sk','e':'ex'}[c]||'cf';
+ switch(c){case'.':return'g'+((x*7+y*13)%3);case',':return'di';case'_':return'st';case':':return(y<=7&&x>=11&&x<=19)?'cf':'pz';case'T':return'tr';case'F':return'fe';case'w':return'bw';case'G':return'gt';case'g':return'go';case'H':case'D':return'hb';case'Y':return'yb';case'q':return'cp';case'c':return'ca';case'~':return'wa';case'p':return'pi';case'=':return(y>=18&&y<=21)?'rb':'ra';case'h':return'he';case'f':return'fl'}
+ return'g0'}
+function drawTiles(){let s='';const w=W(),h=H();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)s+=`<use href="#t-${symFor(tile(x,y),x,y)}" x="${x*TS}" y="${y*TS}" width="32" height="32"/>`;
+ $('#tiles').innerHTML=s;drawDeco()}
+const txt=(x,y,t,sz,fill,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" fill="${fill}" font-family="Noto Serif TC,serif" font-weight="700" ${o}>${t}</text>`;
+function plate(x,y,n){return`<rect x="${x}" y="${y}" width="13" height="8" rx="1.5" fill="#2f5f9a" stroke="#e8eef5" stroke-width=".8"/>`+txt(x+6.5,y+6.6,n,6.5,'#fff')}
+function bld(x,y,w,h,o){const X=x*TS,Y=y*TS,Wp=w*TS,Hp=h*TS,RH=Hp-26;let s='';
+ s+=R(X+2,Y+Hp-2,Wp-4,5,'#00000040','rx="2"');
+ s+=R(X,Y+RH-4,Wp,Hp-RH+4,o.wall);
+ if(o.wood)s+=Array.from({length:w*4},(_,i)=>`<path d="M${X+i*8+4} ${Y+RH}v${Hp-RH}" stroke="#00000022"/>`).join('');
+ for(let i=0;i<w;i++){if(o.door===i)continue;if(o.nowin&&o.nowin.includes(i))continue;const wx=X+i*32+9;s+=R(wx,Y+Hp-21,14,11,o.win||'#3a4a52','rx="1.5"')+`<path d="M${wx+7} ${Y+Hp-21}v11M${wx} ${Y+Hp-15.5}h14" stroke="${o.frame||'#e8e0cc'}" stroke-width="1.2"/>`+R(wx-1,Y+Hp-10,16,2,o.frame||'#e8e0cc')}
+ if(o.door!=null){const dx=X+o.door*32+8;s+=R(dx-1,Y+Hp-25,18,25,o.frame||'#e8e0cc')+R(dx+1,Y+Hp-23,14,23,o.doorC||'#5a3a24')+(o.doorGlass?R(dx+3,Y+Hp-21,10,8,'#9cc3d0'):'')+`<circle cx="${dx+12}" cy="${Y+Hp-11}" r="1" fill="#e8c46a"/>`}
+ s+=R(X-3,Y+1,Wp+6,RH,o.roof,'rx="2"');
+ s+=Array.from({length:Math.floor(RH/6)},(_,i)=>`<path d="M${X-3} ${Y+5+i*6}h${Wp+6}" stroke="${o.roofL||'#00000030'}" stroke-width="1.2"/>`).join('');
+ if(!o.flat)s+=Array.from({length:w*3},(_,i)=>`<path d="M${X+i*10.7+4} ${Y+2}v${RH-2}" stroke="#00000018"/>`).join('');
+ s+=R(X-3,Y+1,Wp+6,3,'#ffffff30')+R(X-3,Y+RH-3,Wp+6,4,'#00000040');
+ if(o.awn){const ax=X+(o.awn[0]*32),aw=o.awn[1]*32;s+=Array.from({length:aw/8},(_,i)=>R(ax+i*8,Y+RH-3,8,8,i%2?o.awn[2]:'#f4efe4')).join('')+`<path d="M${ax} ${Y+RH+5}`+Array.from({length:aw/8},(_,i)=>`q4 4 8 0`).join('')+`" fill="${o.awn[2]}"/>`}
+ if(o.sign){const sw=o.sign.length*11+12,sx=X+Wp/2-sw/2+(o.signDx||0),sy=Y+RH-19;s+=R(sx,sy,sw,15,o.signBg||'#f4e6c4','rx="2"')+R(sx,sy,sw,15,'none',`rx="2" stroke="${o.signLine||'#3a2a18'}" stroke-width="1"`)+txt(sx+sw/2,sy+11.5,o.sign,10.5,o.signC||'#3a2a18')}
+ return s+(o.extra||'')}
+function person(X,Y,o={}){const sk=o.skin||'#e9c39d',sc=o.kid?.82:1;const legs=o.kid?'#3b4a6b':(o.pants||'#3e3a36');
+ const hair=o.old?'#d8d4cc':(o.hair||'#2b1d14');
+ let hat='';if(o.hat==='cap')hat=`<path d="M9 9q7 -8 14 0z" fill="${o.capC||'#2f5a3e'}"/><rect x="8" y="8" width="16" height="2.5" rx="1" fill="${o.capC||'#2f5a3e'}"/><path d="M14 9h4" stroke="#c9a24a"/>`;
+ else if(o.hat==='driver')hat='<path d="M9 9q7 -7 14 0z" fill="#2f4a7a"/><rect x="9" y="8" width="16" height="2.5" rx="1" fill="#1f3358"/><circle cx="16" cy="6" r="1" fill="#e8c46a"/>';
+ else if(o.hat==='straw')hat='<ellipse cx="16" cy="8.5" rx="11" ry="3.2" fill="#d9b86a"/><path d="M10 8q6 -9 12 0z" fill="#c9a24a"/>';
+ else if(o.hat==='yellow')hat='<path d="M10 9q6 -7 12 0z" fill="#f2c230"/><rect x="9" y="8" width="14" height="2.5" rx="1" fill="#f2c230"/>';
+ else if(o.hat==='bun')hat=`<circle cx="16" cy="3.5" r="3.4" fill="${hair}"/>`;
+ return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29.5" rx="${o.kid?6:8}" ry="2.3" fill="#00000055"/><g transform="translate(${16-16*sc},${32-32*sc}) scale(${sc})"><g class="breathe">
+ <rect x="12" y="22" width="3.4" height="7.5" rx="1" fill="${legs}"/><rect x="16.6" y="22" width="3.4" height="7.5" rx="1" fill="${legs}"/>
+ <path d="M9.5 24q0 -10 6.5 -10q6.5 0 6.5 10z" fill="${o.body||'#7a6a5a'}"/>${o.apron?`<path d="M12 16h8v9h-8z" fill="${o.apron}"/>`:''}
+ <path d="M10 16q-2 4 -1.5 8M22 16q2 4 1.5 8" stroke="${o.body||'#7a6a5a'}" stroke-width="3" stroke-linecap="round" fill="none"/>
+ <circle cx="16" cy="10" r="6.2" fill="${sk}"/>
+ <path d="M9.8 9.5q.5 -7.5 6.2 -7q5.7 -.5 6.2 7q-2.5 -3.5 -6.2 -3.5q-3.7 0 -6.2 3.5z" fill="${hair}"/>
+ <circle cx="13.6" cy="10.6" r=".9" fill="#2a1a10"/><circle cx="18.4" cy="10.6" r=".9" fill="#2a1a10"/>${o.glasses?'<circle cx="13.6" cy="10.6" r="2.2" fill="none" stroke="#333" stroke-width=".8"/><circle cx="18.4" cy="10.6" r="2.2" fill="none" stroke="#333" stroke-width=".8"/><path d="M15.8 10.6h.4" stroke="#333" stroke-width=".8"/>':''}
+ <path d="M14.5 13.4q1.5 1 3 0" stroke="#a0604a" stroke-width=".8" fill="none"/>${hat}${o.extra||''}</g></g></g>`}
+function lamp(X,Y){const on=S.dl.length>=6||S.done;return`<g transform="translate(${X},${Y})"><circle class="lampglow" cx="16" cy="2" r="26" fill="url(#glow)" opacity="${on?1:0}"/><rect x="15" y="2" width="2" height="26" fill="#3a3a3a"/><path d="M11 2h10l-2 -5h-6z" fill="#3a3a3a"/><circle cx="16" cy="2" r="3" fill="${on?'#ffe7a8':'#8a8a7a'}"/></g>`}
+function drawDeco(){let s='';if(S.map!=='town'){$('#deco').innerHTML=interiorDeco();return}
+ /* school */
+ s+=bld(2,1,6,3,{roof:'#a0442f',wall:'#f1ead8',door:2,doorC:S.f.school?'#2a1a10':'#5a7a8a',doorGlass:1,sign:'甜水國小',signBg:'#f4efe4',extra:`<circle cx="${4*TS+16}" cy="${1*TS+18}" r="8" fill="#f4efe4" stroke="#3a2a18"/><path d="M${4*TS+16} ${TS+18}v-5M${4*TS+16} ${TS+18}h4" stroke="#3a2a18" stroke-width="1.3"/>`});
+ /* factory */
+ s+=bld(11,1,9,3,{roof:'#6b6f72',wall:'#9a4a34',door:4,doorC:S.f.whistle?'#2a1a10':'#4d555a',flat:1,sign:'台糖・甜水糖廠',signBg:'#f4efe4',signC:'#7a1f14',win:'#2a3238',frame:'#c9b89a'})
+  +Array.from({length:9},(_,i)=>`<path d="M${11*TS+i*32} ${TS+40}l16 -14v14z" fill="#80858a"/>`).join('')
+  +`<g transform="translate(${18*TS+6},${-22})">${R(0,0,16,58,'#8a3e2c')}${R(-2,0,20,5,'#6e2f22')}<path d="M0 14h16M0 28h16M0 42h16" stroke="#6e2f22"/>${txt(8,40,'糖',9,'#f4e6c4')}${S.f.whistle?[0,1,2,3].map(i=>`<circle class="smoke" cx="8" cy="0" r="6" fill="#e8e4dc" style="animation-delay:${i*1.5}s"/>`).join(''):''}</g>`;
+ /* NW cottages with laundry */
+ s+=bld(1,10,3,2,{roof:'#7a4b2e',wall:'#d9c7a0',nowin:[1]})+`<path d="M${4*TS+20} ${10*TS+40}v24M${8*TS+4} ${10*TS+40}v24" stroke="#6b4c2c" stroke-width="2"/><path d="M${4*TS+20} ${10*TS+42}q${(8*TS+4-4*TS-20)/2} 8 ${8*TS+4-4*TS-20} 0" stroke="#ddd" fill="none"/>`+[[5,'#c8452f'],[6,'#f4e6c4'],[7,'#5d8fb5']].map(([x,c])=>`<g transform="translate(${x*TS+4},${10*TS+45})"><g class="flag"><rect width="14" height="12" fill="${c}"/></g></g>`).join('');
+ /* temple */
+ s+=bld(9,10,5,3,{roof:'#b5432f',roofL:'#8a2a1f',wall:'#e0b070',door:2,doorC:'#8a1f14',win:'#5a2a1a',frame:'#b5432f',sign:'福德宮',signBg:'#1f1a14',signC:'#f3c76b',signLine:'#f3c76b'})
+  +`<path d="M${9*TS-8} ${10*TS+4}q${2.5*TS+8} -14 ${5*TS+16} 0" stroke="#d9a440" stroke-width="3" fill="none"/><path d="M${9*TS-8} ${10*TS+4}l-6 -9M${14*TS+8} ${10*TS+4}l6 -9" stroke="#b5432f" stroke-width="4" stroke-linecap="round"/>`
+  +[9.6,13.4].map(x=>`<g transform="translate(${x*TS},${12*TS+2})"><g class="bob"><ellipse cx="0" cy="6" rx="5" ry="6.5" fill="#d6402f"/><path d="M-5 6h10" stroke="#f3c76b"/></g></g>`).join('');
+ /* banyan */
+ s+=`<g transform="translate(${14*TS},${10*TS})"><ellipse cx="32" cy="60" rx="34" ry="8" fill="#00000044"/><path d="M26 64v-34h12v34z" fill="#6b4c2c"/><path d="M18 34v26M46 34v22M30 30v-6" stroke="#7a5a3a" stroke-width="1.6"/><circle cx="32" cy="22" r="30" fill="#2f5a2a"/><circle cx="16" cy="22" r="17" fill="#3a6b30"/><circle cx="46" cy="16" r="16" fill="#3e7134"/><circle cx="32" cy="8" r="12" fill="#4b8040"/><circle cx="24" cy="12" r="3" fill="#5a9446"/></g>`;
+ /* shops */
+ s+=bld(2,23,4,3,{roof:'#8a4a35',wall:'#d9c7a0',door:1,doorC:'#3a2a18',sign:'雜貨店',awn:[2,2,'#c8452f'],extra:plate(3*TS+19,25*TS+3,'11')+`<g transform="translate(${4*TS+4},${25*TS+14})">${[0,1,2,3,4,5].map(i=>`<rect x="${i*4}" y="0" width="3" height="9" rx="1.4" fill="${i%2?'#6fb7c9':'#8fd0a0'}"/>`).join('')}</g>`});
+ s+=bld(6,23,4,3,{roof:'#3f3a34',wall:'#7a5a3a',wood:1,door:1,doorC:'#2a1a10',frame:'#c9a24a',win:'#2a2018',sign:'仁和堂中藥',signBg:'#1f1a14',signC:'#e8c46a',signLine:'#e8c46a',extra:plate(7*TS+19,25*TS+3,'13')});
+ s+=bld(10,23,4,3,{roof:'#4f5f73',wall:'#e7e0cf',door:1,doorC:'#2a2a2a',sign:'春美照相館',extra:plate(11*TS+19,25*TS+3,'15')+`<g transform="translate(${12*TS+4},${25*TS+5})">${R(0,2,18,12,'#2a2a2a','rx="2"')}<circle cx="9" cy="8" r="4" fill="#5a6a7a" stroke="#ccc"/>${R(3,0,5,3,'#2a2a2a')}</g>`});
+ s+=bld(14,23,4,3,{roof:'#7a6a5a',wall:'#cfe0e0',door:1,doorC:'#e8f0f0',doorGlass:1,sign:'理髮廳',extra:`<rect x="${15*TS+19}" y="${25*TS+3}" width="13" height="8" rx="1.5" fill="#bfd2d2"/><circle cx="${15*TS+21}" cy="${25*TS+7}" r=".8" fill="#777"/><circle cx="${15*TS+30}" cy="${25*TS+7}" r=".8" fill="#777"/><g transform="translate(${17*TS+8},${25*TS+2})">${R(-1,-2,10,3,'#ccc','rx="1"')}<clipPath id="bpc"><rect x="0" y="0" width="8" height="20" rx="3"/></clipPath><g clip-path="url(#bpc)">${R(0,0,8,20,'#fff')}<g class="pole">${[0,1,2,3,4].map(i=>`<path d="M-2 ${i*8}l12 -6v3l-12 6z" fill="${i%2?'#2f5f9a':'#c8452f'}"/>`).join('')}</g></g>${R(-1,19,10,3,'#ccc','rx="1"')}</g>`});
+ s+=bld(18,23,4,3,{roof:'#3e6a8a',wall:'#f2efe6',door:1,doorC:'#7a5a3a',sign:'吳記冰店',awn:[2,2,'#3e6a8a'],extra:plate(19*TS+19,25*TS+3,'19')+`<rect x="${19*TS+10}" y="${25*TS+10}" width="12" height="9" fill="#f4e6c4" stroke="#7a5a3a" stroke-width=".6"/>${txt(19*TS+16,25*TS+17,'休',6.5,'#c8452f')}<g transform="translate(${21*TS+24},${23*TS+40})"><path d="M0 0v28" stroke="#6b4c2c" stroke-width="1.6"/><g class="flag">${R(1,0,13,16,'#f4efe4')}${txt(7.5,12,'冰',10,'#c8452f')}</g></g>`});
+ /* post office + bike shop */
+ s+=bld(2,29,7,3,{roof:'#2f5a3e',wall:'#e9e3d3',door:3,doorC:'#2f5a3e',doorGlass:1,sign:'甜水郵局',signBg:'#3f8a5a',signC:'#fff',signLine:'#e9e3d3',frame:'#f4efe4'});
+ s+=bld(15,29,6,3,{roof:'#3a5a8a',wall:'#d6d0c0',door:2,doorC:'#3a3a3a',sign:'順發腳踏車行',awn:[0,2,'#3a5a8a'],extra:`<g transform="translate(${19*TS+2},${31*TS+10})" stroke="#333" fill="none" stroke-width="1.6"><circle cx="6" cy="10" r="5.5"/><circle cx="24" cy="10" r="5.5"/><path d="M6 10l7 -8h8l3 8M13 2l2 8" /></g>`});
+ /* lamps & sparkles */
+ [[2,28],[8,28],[15,28],[21,28],[23,13],[23,16],[23,22],[23,33],[9,8],[23,8]].forEach(([x,y])=>s+=lamp(x*TS,y*TS-10));
+ s+=[[3,19],[9,20],[12,18],[18,19],[20,21],[7,21],[16,20],[2,20]].map(([x,y],i)=>`<ellipse class="shim" cx="${x*TS+10}" cy="${y*TS+16}" rx="6" ry="1.3" fill="#d8f0f8" style="animation-delay:${i*.4}s"/>`).join('');
+ /* passing narrow-gauge sugar train */
+ s+=`<g transform="translate(${24*TS},0)"><g class="train">${[0,1,2].map(i=>`<g transform="translate(4,${i*40})">${R(0,0,24,34,i?'#8a6a45':'#2f4a7a','rx="3"')}${i?R(2,3,20,26,'#c8b98a','rx="2"')+`<path d="M4 8h16M4 16h16M4 24h16" stroke="#a89868"/>`:R(3,4,18,10,'#9cc3d0','rx="2"')+R(10,-4,4,6,'#3a3a3a')}</g>`).join('')}</g></g>`;
+ $('#deco').innerHTML=s}
+function interiorDeco(){let s='';
+ if(S.map==='po'){s+=`<g transform="translate(${4*TS},${TS-26})">${R(0,0,32,22,'#e9e3d3','rx="2"')}<circle cx="16" cy="11" r="8" fill="#fff" stroke="#3a2a18"/><path d="M16 11v-5M16 11l4 2" stroke="#3a2a18" stroke-width="1.3"/></g>`
+  +`<g transform="translate(${6*TS},${TS})">${R(4,2,22,12,'#f4e6c4','rx="1"')}<path d="M7 6h14M7 9h10" stroke="#8a7a5a"/>${S.f.bag?'':R(34,-2,22,20,'#6b4a2a','rx="3"')+R(36,0,18,6,'#8a6a45','rx="2"')}<circle cx="44" cy="10" r="0" /></g>`
+  +txt(5.5*TS,3*TS+14,'郵　政',11,'#fff')}
+ else{s+=`<g transform="translate(${TS},${TS})"><rect x="2" y="2" width="92" height="60" rx="14" fill="#5a4030"/><rect x="2" y="2" width="92" height="60" rx="14" fill="none" stroke="#3a2a1a" stroke-width="3"/>${[18,48,78].map(x=>`<path d="M${x} 4v56" stroke="#3a2a1a" stroke-width="2"/>`).join('')}<circle cx="48" cy="34" r="13" fill="#2a1a10" stroke="#8a6a45" stroke-width="3"/><circle cx="48" cy="34" r="6" fill="${S.f.whistle?'#e0702f':'#1a0f08'}"/><circle cx="80" cy="14" r="6" fill="#e8e4dc" stroke="#333"/><path d="M80 14l3 -3" stroke="#c8452f" stroke-width="1.4"/></g><g transform="translate(${TS},${TS-24})">${R(0,0,96,18,'#3a3a3a','rx="2"')}${txt(48,13,'鍋爐・汽笛',11,'#f3c76b')}</g>`+`<g transform="translate(${5*TS},${TS-22})">${R(0,0,128,16,'#f4e6c4','rx="2"')}${txt(64,12,'糖業文物館',11,'#7a1f14')}</g>`+(S.f.whistle?`<g transform="translate(${2*TS},${TS})">${[0,1,2].map(i=>`<circle class="smoke" cx="0" cy="0" r="5" fill="#e8e4dc" style="animation-delay:${i*2}s"/>`).join('')}</g>`:'')}
+ return s}
+/* ---- objects ---- */
+function cat(X,Y,c){return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="28" rx="9" ry="2.4" fill="#00000055"/><g transform="translate(24,25)"><g class="tail"><path d="M0 0q7 -3 5 -12" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/></g></g><g class="breathe"><ellipse cx="16" cy="23" rx="9" ry="6" fill="${c}"/><circle cx="11" cy="15" r="6" fill="${c}"/><path d="M6.5 11l.5 -6l4 4zM15.5 11l-.5 -6l-4 4z" fill="${c}"/><path d="M8.5 15h2M12 15h2" stroke="#2a1a10" stroke-width="1.1"/></g></g>`}
+function drawObj(o){const X=o.x*TS,Y=o.y*TS;switch(o.id){
+ case'board':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="11" ry="2" fill="#00000055"/><path d="M6 14v15M26 14v15" stroke="#5a3e26" stroke-width="2.5"/>${R(2,2,28,17,'#7a5a3a','rx="1.5"')}${R(5,4,10,12,'#f4e6c4')}${R(17,5,10,9,'#e8d6a8')}<path d="M7 7h6M7 10h6M7 13h4M19 8h6M19 11h5" stroke="#6a5a40" stroke-width=".8"/></g>`;
+ case'zhong':return person(X,Y,{body:'#f4efe4',pants:'#3a4a5a',old:1,apron:'#5d8fb5'});
+ case'cart':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="13" ry="2.4" fill="#00000055"/>${R(2,12,28,12,'#9a774e','rx="1.5"')}<circle cx="8" cy="26" r="4" fill="#3a3a3a"/><circle cx="24" cy="26" r="4" fill="#3a3a3a"/><ellipse cx="12" cy="11" rx="7" ry="3" fill="#c9ced2"/><ellipse cx="24" cy="11" rx="4" ry="2" fill="#e9dfc6"/><path d="M29 12v-12" stroke="#6b4c2c" stroke-width="1.4"/><g transform="translate(29,0)"><g class="flag">${R(0,0,9,11,'#c8452f')}${txt(4.5,8,'豆',6.5,'#fff')}</g></g></g>`;
+ case'chen':return person(X,Y,{body:'#5d6f8a',pants:'#2a3348',old:1,hat:'driver'});
+ case'huang':return person(X,Y,{body:'#d9cfb8',pants:'#4a4038',old:1,glasses:1,extra:'<path d="M22 18l5 -3l1 4z" fill="#f4e6c4"/>'});
+ case'table':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="28" rx="12" ry="2.4" fill="#00000055"/>${R(12,16,8,12,'#8a8a82')}<ellipse cx="16" cy="15" rx="14" ry="8" fill="#a5a59c"/>${R(7,9,18,11,'#e9d6a0','rx="1"')}<path d="M7 14.5h18M13 9v11M19 9v11" stroke="#8a5a2a" stroke-width=".6"/>${[[9,11,'#c8452f'],[14,13,'#2a2a2a'],[20,16,'#c8452f'],[22,11,'#2a2a2a'],[16,18,'#2a2a2a']].map(([a,b,c])=>`<circle cx="${a}" cy="${b}" r="1.8" fill="#f4e6c4" stroke="${c}" stroke-width=".9"/>`).join('')}</g>`;
+ case'kid':return S.f.school?'':person(X,Y,{body:'#f4f4f4',kid:1,hat:'yellow',extra:'<path d="M24 26l3 -14" stroke="#8a6a45" stroke-width="1.6"/><path d="M24 26l-2 3h6z" fill="#c9a24a"/>'});
+ case'flag':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="5" ry="1.6" fill="#00000055"/>${R(12,24,8,5,'#8a8a82')}<path d="M16 26v-30" stroke="#ccc" stroke-width="1.6"/><g transform="translate(16,-4)"><g class="flag">${R(0,0,16,10,'#3f8a5a')}<path d="M3 5h10" stroke="#f3c76b" stroke-width="2"/></g></g></g>`;
+ case'tu':return person(X,Y,{body:'#8a9a6a',pants:'#4a4a3a',old:1,hat:'straw',skin:'#c99a72'});
+ case'canesign':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="8" ry="2" fill="#00000055"/><path d="M16 12v17" stroke="#6b4c2c" stroke-width="3"/>${R(3,2,26,13,'#b08d55','rx="1.5"')}${txt(16,12,'甘蔗田',8,'#3a2a18')}<path d="M29 6l3 -3" stroke="#c8452f" stroke-width="2"/></g>`;
+ case'boat':{const z=!S.f.ferry;return`<g transform="translate(${X},${Y})"><path d="M-2 14q18 22 36 0z" fill="#7a5536"/><path d="M-2 14h36" stroke="#5a3e26" stroke-width="2"/>${R(6,6,20,9,'#c9a24a','rx="3"')}${person(4,-10,{body:'#4a6a7a',old:0,hat:'straw',skin:'#c99a72'})}${z?txt(26,-6,'z',9,'#fff')+txt(30,-13,'Z',11,'#fff'):''}<path d="M30 14l8 -18" stroke="#6b4c2c" stroke-width="2"/></g>`}
+ case'owner':return`<g transform="translate(${X},${Y})">${person(0,0,{body:'#f4efe4',pants:'#3a5a7a',hat:'cap',capC:'#c8452f'})}<path d="M22 18q8 -10 14 -20" stroke="#6b4c2c" stroke-width="1.4" fill="none"/><path d="M36 -2v30" stroke="#ddd" stroke-width=".5"/>${R(2,22,8,8,'#5d8fb5','rx="1"')}</g>`;
+ case'swbox':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="10" ry="2" fill="#00000055"/>${R(6,4,20,25,'#5a6a5a','rx="2"')}${R(9,8,14,9,'#2a3a2a')}<path d="M16 17v8" stroke="#c9a24a" stroke-width="2"/>${R(12,23,8,4,'#c9a24a')}</g>`;
+ case'handcar':return`<g transform="translate(${X},${Y})">${R(4,6,24,20,'#6b4c2c','rx="2"')}${R(6,8,20,16,'#8a6a45')}<path d="M16 10v-6M9 4h14" stroke="#3a3a3a" stroke-width="2.5"/><circle cx="16" cy="16" r="3" fill="#3a3a3a"/></g>`;
+ case'mailbox':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="12" ry="2" fill="#00000055"/>${R(3,8,12,21,'#3f8a5a','rx="3"')}${R(17,8,12,21,'#c8452f','rx="3"')}${R(5,12,8,2,'#222')}${R(19,12,8,2,'#222')}${txt(9,24,'郵',6,'#fff')}${txt(23,24,'郵',6,'#fff')}</g>`;
+ case'bus':return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="6" ry="2" fill="#00000055"/><path d="M16 8v21" stroke="#9aa3a8" stroke-width="2.5"/><circle cx="16" cy="9" r="8" fill="#2f6aa0" stroke="#e8eef5"/>${txt(16,12,'站',8,'#fff')}</g>`;
+ case'cat1':return cat(X,Y,'#e08a3a');case'cat2':return cat(X,Y,'#4a4a4a');case'cat3':return cat(X,Y,'#e9e2d0');
+ case'chief':return person(X,Y,{body:'#3f8a5a',pants:'#2a3a2a',glasses:1,hair:'#555',hat:'cap'});
+ case'curator':return person(X,Y,{body:'#8a4a5a',pants:'#3a2a2a',hat:'bun',hair:'#3a2a20',glasses:1});
+ }
+ if(o.rib)return`<g transform="translate(${X},${Y})"><path d="M8 30v-22" stroke="#6b4c2c" stroke-width="2"/><g transform="translate(9,9)"><g class="flag"><path d="M0 0h12l-3 4l3 4h-12z" fill="#d6402f"/></g></g></g>`;
+ return''}
+function doorNPCs(){if(S.map!=='town')return'';let s='';
+ s+=person(3*TS,25*TS-6,{body:'#a0607a',pants:'#3a2a2a',old:1,hat:'bun',apron:'#e9e3d3'});
+ s+=person(15*TS,25*TS-6,{body:'#e8f0f0',pants:'#3a3a4a',hair:'#3a2018',hat:'bun'});
+ if(got('D'))s+=person(11*TS,25*TS-6,{body:'#3a3a3a',pants:'#2a2a2a',glasses:1,old:1});
+ s+=person(17*TS,31*TS-6,{body:'#4a6a8a',pants:'#3a3a3a',apron:'#5a4a3a',hair:'#3a2a20'});
+ if(S.f.school)s+=person(4*TS,3*TS-6,{body:'#c9a2b0',pants:'#3a3a4a',hair:'#3a2a20',glasses:1});
+ return s}
+function drawObjs(){$('#objs').innerHTML=doorNPCs()+objs().map(drawObj).join('')}
+function drawMe(){const f=S.face;const bike=S.f.bike&&S.map==='town'&&!inCane(S.x,S.y)&&!S.ferrying;
+ const eye=f==='u'?'':f==='l'?'<circle cx="13" cy="11" r="1" fill="#222"/>':f==='r'?'<circle cx="19" cy="11" r="1" fill="#222"/>':'<circle cx="13.6" cy="11" r="1" fill="#222"/><circle cx="18.4" cy="11" r="1" fill="#222"/>';
+ const bag=f==='r'?'<rect x="6" y="17" width="6" height="7" rx="1.5" fill="#7a5536"/>':f==='l'?'<rect x="20" y="17" width="6" height="7" rx="1.5" fill="#7a5536"/>':'<rect x="19" y="17" width="6" height="7" rx="1.5" fill="#7a5536"/><path d="M11 15l10 3" stroke="#7a5536" stroke-width="1.4"/>';
+ const bk=bike?(f==='l'||f==='r'?'<circle cx="6" cy="26" r="5" fill="none" stroke="#222" stroke-width="1.8"/><circle cx="26" cy="26" r="5" fill="none" stroke="#222" stroke-width="1.8"/><path d="M6 26l8 -7h9l3 7M14 19l2 7" stroke="#3f8a5a" stroke-width="2" fill="none"/>':'<rect x="14.5" y="20" width="3" height="12" rx="1.4" fill="#222"/><path d="M10 19h12" stroke="#3f8a5a" stroke-width="2"/>'):'';
+ const legs=bike?'':'<rect class="lg1" x="12" y="22" width="3.4" height="7.5" rx="1" fill="#2a3a2a"/><rect class="lg2" x="16.6" y="22" width="3.4" height="7.5" rx="1" fill="#2a3a2a"/>';
+ const back=f==='u'?'<path d="M9.8 9.5q.5 -7.5 6.2 -7q5.7 -.5 6.2 7v3h-12.4z" fill="#2b1d14"/>':'';
+ $('#me').innerHTML=`<ellipse cx="16" cy="29.5" rx="8" ry="2.3" fill="#00000055"/><g id="meIn">${bk}${legs}<path d="M9.5 24q0 -10 6.5 -10q6.5 0 6.5 10z" fill="#3f8a5a"/><path d="M16 14v10" stroke="#2f6a44"/>${bag}<circle cx="16" cy="10" r="6.2" fill="#e9c39d"/><path d="M9.8 9.5q.5 -7.5 6.2 -7q5.7 -.5 6.2 7q-2.5 -3.5 -6.2 -3.5q-3.7 0 -6.2 3.5z" fill="#2b1d14"/>${back}${eye}<path d="M9 8q7 -8 14 0z" fill="#2f6a44"/><rect x="8" y="7" width="16" height="2.6" rx="1" fill="#2f6a44"/>${f==='u'?'':'<rect x="'+(f==='l'?6:f==='r'?18:12)+'" y="8" width="8" height="2" rx="1" fill="#244f33"/>'}<circle cx="16" cy="5" r="1.2" fill="#f3c76b"/></g>`;
+ $('#me').classList.toggle('bike',!!bike);
+ $('#me').style.transform=`translate(${S.x*TS}px,${S.y*TS}px)`}
+let cam=[0,0],padAlways=false;
+const CANOPY=(()=>{let s=`<g pointer-events="none"><rect x="${16*TS}" y="${10*TS-10}" width="${7*TS}" height="${6*TS+10}" fill="#4f6e2c"/>`;
+ for(let y=0;y<13;y++)for(let x=0;x<15;x++){if(x<=1&&(y===8||y===9))continue;const px=16*TS+x*15+(y%2)*7,py=10*TS-8+y*15;s+=`<path d="M${px} ${py+14}q${(x+y)%2?6:-6} -10 ${(x*3+y)%2?10:-4} -16" stroke="${['#a6bf55','#8fae4a','#b6cf6a','#7fa040'][(x+y*3)%4]}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
+ s+=`<rect x="${16*TS}" y="${14*TS}" width="18" height="32" fill="#6f5a33" opacity=".85"/></g>`;return s})();
+function camera(){const w=W()*TS,h=H()*TS,vw=VW*TS,vh=VH*TS;
+ let cx=S.x*TS+16-vw/2,cy=S.y*TS+16-vh/2;
+ cx=w<=vw?(w-vw)/2:Math.max(0,Math.min(w-vw,cx));cy=h<=vh?(h-vh)/2:Math.max(0,Math.min(h-vh,cy));
+ cam=[cx,cy];$('#world').style.transform=`translate(${-cx}px,${-cy}px)`;
+ $('#holeG').style.transform=`translate(${S.x*TS+16-cx}px,${S.y*TS+16-cy}px)`}
+const TINT=[[0,'#ffb86b'],[0,'#ffb86b'],[.04,'#ffb86b'],[.07,'#ffad5c'],[.1,'#ff9f50'],[.14,'#ff8c4a'],[.2,'#e9746a'],[.27,'#8a6aa8'],[.36,'#4a5a9a']];
+function sky(){const n=Math.min(8,S.dl.length);const[a,c]=S.done?[.42,'#3a4a8a']:TINT[n];const t=$('#tint');t.setAttribute('fill',c);t.setAttribute('opacity',S.map==='town'?a:a*.4);
+ const mins=15*60+n*15+(S.done?60:0);$('#clock').textContent=`${Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}`}
+function render(full){if(full){app.classList.add('notr');drawTiles()}$('#sky').style.display=S.map==='town'?'':'none';drawObjs();drawMe();camera();sky();
+ const cane=inCane(S.x,S.y);$('#dark').style.display=cane?'':'none';$('#over').innerHTML=S.map==='town'&&!cane?CANOPY:'';
+ $('#where').textContent=region(S.x,S.y);drawInv();$('#pad').classList.toggle('off',!(cane||padAlways));
+ if(full){void app.offsetWidth;requestAnimationFrame(()=>app.classList.remove('notr'))}}
+/* birds in screen space */
+$('#sky').innerHTML=[[40,0],[110,9]].map(([y,d])=>`<g transform="translate(0,${y})"><g class="bird" style="animation-delay:${d}s"><g transform="translate(0,0)"><g class="wing"><path d="M0 0q4 -4 8 0q4 -4 8 0" stroke="#f4efe4" stroke-width="1.6" fill="none"/></g></g><g transform="translate(14,8)"><g class="wing"><path d="M0 0q3 -3 6 0q3 -3 6 0" stroke="#f4efe4" stroke-width="1.4" fill="none"/></g></g></g></g>`).join('');
+/* ================= sound ================= */
+let AC=null,mute=false;
+function tone(f,t0,d,type='sine',v=.18,f2){if(mute)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,AC.currentTime+t0);if(f2)o.frequency.linearRampToValueAtTime(f2,AC.currentTime+t0+d);g.gain.setValueAtTime(0,AC.currentTime+t0);g.gain.linearRampToValueAtTime(v,AC.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t0+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+t0);o.stop(AC.currentTime+t0+d+.05)}catch(e){}}
+const SND={bell:()=>{tone(2100,0,.18,'triangle');tone(2100,.26,.18,'triangle');tone(2100,.52,.9,'triangle')},stamp:()=>{tone(140,0,.12,'square',.12);tone(90,.02,.15,'sine',.2)},whistle:()=>{tone(392,0,2.2,'sawtooth',.06,400);tone(494,0,2.2,'sine',.1,500)},item:()=>{tone(880,0,.12);tone(1320,.1,.18)},meow:()=>tone(700,0,.35,'sine',.1,500),bad:()=>tone(180,0,.25,'square',.06)};
+/* ================= messages ================= */
+function say(t,who=''){S.msg=t;S.who=who;$('#msgT').textContent=t;const w=$('#who');w.textContent=who;w.classList.toggle('on',!!who);$('#msg').classList.remove('open');requestAnimationFrame(fitMsg)}
+function fitMsg(){const m=$('#msg'),t=$('#msgT');const over=t.offsetTop+t.offsetHeight>m.clientHeight-8;$('#more').style.display=over||m.classList.contains('open')?'block':'none';$('#more').textContent=m.classList.contains('open')?'收起':'展開'}
+$('#more').onclick=()=>{$('#msg').classList.toggle('open');fitMsg()};
+/* ================= items ================= */
+const ITEM={
+ note:['林伯的字條','「小禾：從今天起，甜水鎮的信交給你了。郵包裡八封信，地址都寫在信封上。最後那封沒寫地址的，我找了三十七年，找不到收信人。你要是找到了，就算出師。我在舊月台等你下班。——林」','<rect x="7" y="5" width="26" height="30" rx="1.5" fill="#f4e6c4"/><path d="M11 12h18M11 17h18M11 22h14M11 27h10" stroke="#8a7a5a" stroke-width="1.4"/>'],
+ letterZ:['沒有地址的信','泛黃的信封，正面只寫著「給 每天下午，在糖廠門口等五分車的你」。點一下可以讀。','<rect x="4" y="9" width="32" height="22" rx="2" fill="#e9d6a8"/><path d="M4 10l16 12l16 -12" stroke="#b5a070" fill="none" stroke-width="1.5"/><text x="20" y="35" text-anchor="middle" font-size="8" fill="#c8452f">?</text>'],
+ soda:['彈珠汽水','雜貨店阿婆給的，冰冰涼涼，瓶口卡著一顆玻璃彈珠。','<path d="M16 6h8v6q5 4 5 10v12q0 3 -3 3h-12q-3 0 -3 -3v-12q0 -6 5 -10z" fill="#8fd0c0" opacity=".9"/><circle cx="20" cy="14" r="2.6" fill="#e8f4f8"/><rect x="11" y="22" width="18" height="7" fill="#2f6aa0"/>'],
+ popsicle:['紅豆冰棒','吳老闆給的紅豆冰棒，用報紙包著，還沒融。','<rect x="13" y="4" width="14" height="22" rx="6" fill="#8a3a3a"/><circle cx="17" cy="10" r="1.3" fill="#5a1a1a"/><circle cx="22" cy="16" r="1.3" fill="#5a1a1a"/><circle cx="18" cy="20" r="1.3" fill="#5a1a1a"/><rect x="18" y="25" width="4" height="11" rx="1.5" fill="#d9b86a"/>'],
+ wrench:['扳手','腳踏車行的扳手，吳老闆借去修釣竿，託你還回去。','<path d="M10 32l14 -14" stroke="#9aa3a8" stroke-width="5" stroke-linecap="round"/><path d="M22 10a7 7 0 1 0 8 8l-4 -1l-3 -3z" fill="#9aa3a8"/>'],
+ bike:['林伯的綠色腳踏車','騎了四十年的郵差腳踏車，綠漆斑駁。在鎮上會自動騎，走得比較快。點一下可以按鈴。','<circle cx="10" cy="26" r="7" fill="none" stroke="#222" stroke-width="2.5"/><circle cx="30" cy="26" r="7" fill="none" stroke="#222" stroke-width="2.5"/><path d="M10 26l9 -11h10l1 11M19 15l3 11M27 10h5" stroke="#3f8a5a" stroke-width="3" fill="none"/><circle cx="32" cy="10" r="2.2" fill="#c9a24a"/>'],
+ photo:['1987 年的照片','蔡先生沖出來的老照片：七十六年夏天，糖廠門口。點一下可以看。','<rect x="5" y="8" width="30" height="24" rx="1" fill="#f4efe4"/><rect x="8" y="11" width="24" height="16" fill="#b59a6a"/><path d="M8 27l7 -7l5 4l6 -8l6 9z" fill="#7a5a3a"/>'],
+ key:['轉轍器鑰匙','館長給的黃銅鑰匙，掛著木牌：「甜水線・轉轍器」。','<circle cx="11" cy="20" r="7" fill="none" stroke="#c9a24a" stroke-width="3.5"/><path d="M18 20h17M30 20v6M34 20v5" stroke="#c9a24a" stroke-width="3.5"/>']
+};
+function drawInv(){$('#bagN').textContent=`${S.dl.length}/8`;$('#bag').style.display=S.f.bag?'':'none';
+ $('#items').innerHTML=S.inv.map(i=>`<button class="it" data-i="${i}" aria-label="${ITEM[i][0]}"><svg viewBox="0 0 40 40">${ITEM[i][2]}</svg></button>`).join('')}
+$('#items').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;
+ if(i==='letterZ')return showLetter();if(i==='photo')return showPhoto();
+ if(i==='bike'){SND.bell();const n=!S.cl.includes('linbell');clue('linbell');save();return say('你按了一下林伯的車鈴——叮、叮、叮——。兩聲短，一聲長。'+(n?'（記進手帳了）':''))}
+ say(`【${ITEM[i][0]}】${ITEM[i][1]}`)};
+$('#bag').onclick=()=>openBook('mail');
+/* ================= movement ================= */
+const DIR={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+let queue=[],timer=null,fast=false,busy=false;
+function stopWalk(){queue=[];clearTimeout(timer);timer=null;$('#meIn')&&$('#me').classList.remove('walk')}
+function reveal(){if(S.map!=='town')return;const w=W(),h=H();if(S.seen.length!==w*h)S.seen='0'.repeat(w*h);const a=S.seen.split('');const r=inCane(S.x,S.y)?1:4;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r+2)continue;const x=S.x+dx,y=S.y+dy;if(x>=0&&y>=0&&x<w&&y<h){if(S.map==='town'&&x>=16&&x<=22&&y>=10&&y<=15&&Math.abs(dx)+Math.abs(dy)>1)continue;a[y*w+x]='1'}}S.seen=a.join('')}
+function faceTo(dx,dy){S.face=dx>0?'r':dx<0?'l':dy>0?'d':'u'}
+function tryStep(dx,dy,user){if(busy)return false;faceTo(dx,dy);const nx=S.x+dx,ny=S.y+dy;
+ if(free(nx,ny)){S.x=nx;S.y=ny;S.steps++;onEnter();return true}
+ bump(nx,ny,user);return false}
+function onEnter(){reveal();const t=tile(S.x,S.y);
+ if(S.map==='po'&&t==='e'){if(!S.f.bag){S.y--;S.face='u';say('郵包還在林伯桌上。先拿郵包再出門。','局長');render();return}stopWalk();S.map='town';S.x=5;S.y=32;S.face='d';reveal();say(S.f.out?'你走出郵局。':'午後的太陽照在郵局廣場上，老街就在北邊。郵包沉甸甸的——第一站去哪裡呢？（點上方「手帳」可以看八封信的地址）');S.f.out=1;render(true);save();return}
+ if(S.map==='fac'&&t==='e'){stopWalk();S.map='town';S.x=15;S.y=4;S.face='d';say('你走出糖廠。');render(true);save();return}
+ const o=objAt(S.x,S.y);if(o&&o.rib&&!S.f.ribSeen){S.f.ribSeen=1;say('竹竿上綁著一條紅布條，插在路口——阿土伯說，跟著紅布條走。')}
+ render();save()}
+function bfs(tx,ty,adj){const w=W(),h=H();const prev=new Map();const k=(x,y)=>x+','+y;const q=[[S.x,S.y]];prev.set(k(S.x,S.y),null);
+ const goal=(x,y)=>adj?Math.abs(x-tx)+Math.abs(y-ty)===1:(x===tx&&y===ty);
+ if(goal(S.x,S.y))return[];
+ while(q.length){const[x,y]=q.shift();for(const d of['u','d','l','r']){const[dx,dy]=DIR[d];const nx=x+dx,ny=y+dy;const kk=k(nx,ny);if(prev.has(kk)||!free(nx,ny))continue;prev.set(kk,[x,y,d]);if(goal(nx,ny)){const path=[];let c=kk;while(prev.get(c)){const p=prev.get(c);path.unshift(p[2]);c=k(p[0],p[1])}return path}q.push([nx,ny])}}
+ return null}
+function caneBlocked(tx,ty){if(S.map!=='town'||got('G'))return false;
+ const tgtIn=inCane(tx,ty)||(tx>=16&&tx<=22&&ty===16);if(!tgtIn||(tx===16&&ty===14))return false;
+ return Math.abs(tx-S.x)+Math.abs(ty-S.y)>3}
+function walkTo(tx,ty){if(busy)return;stopWalk();if(tx===S.x&&ty===S.y){bump(tx,ty,1);return}
+ if(caneBlocked(tx,ty))return say('甘蔗長得比人還高，看不到那麼遠的地方。往身邊的路一步一步走（也可以用方向鍵）。');
+ const o=objAt(tx,ty);const target=free(tx,ty);
+ let path=target?bfs(tx,ty,false):null;let then=null;
+ if(!path&&!(o&&o.rib)){path=bfs(tx,ty,true);then=[tx,ty]}
+ if(!path){say(S.map==='town'&&ty>=17&&ty<=21&&S.y>=22?'河的那一邊……要找渡船才過得去。':'那裡現在走不過去。');return}
+ queue=path.slice();const sp=S.f.bike&&S.map==='town'?70:120;$('#me').classList.toggle('walk',!(S.f.bike&&S.map==='town'));
+ const run=()=>{if(!queue.length){timer=null;$('#me').classList.remove('walk');if(then){tryStep(then[0]-S.x,then[1]-S.y,1)}return}const d=queue.shift();const[dx,dy]=DIR[d];if(!tryStep(dx,dy,0)){queue=[];timer=null;$('#me').classList.remove('walk');return}timer=setTimeout(run,fast?0:sp)};run()}
+/* ================= interactions ================= */
+function deliver(id){if(got(id))return;S.dl.push(id);SND.stamp();}
+function stampNote(){return`（蓋上郵戳！郵包 ${S.dl.length}/8）`}
+function bump(x,y,user){stopWalk();const o=objAt(x,y);if(o&&!o.rib)return act(o);const c=tile(x,y);const k=x+','+y;
+ if(S.map==='po'){if(c==='L')return linDesk();if(c==='s')return say('郵件分格架，每一格都貼著街名。最下面一格貼著「無法投遞」，是空的。');if(c==='C'&&user)return say('磨得發亮的木頭櫃台。');if(user&&c==='#')return say('牆上貼著「甜水郵局 創立於民國四十年」。');return}
+ if(S.map==='fac'){if(c==='B')return openPipes();if(c==='M')return say('壓甘蔗的機器，鐵皮上還有「民國五十八年」的字樣。');if(c==='=')return say('輸送帶上放著一包展示用的砂糖。');if(c==='s')return say('一袋袋「台糖」砂糖，現在是文物館的展示品。');if(c==='d')return say('館長的辦公桌，堆滿了老照片和文件。');return}
+ if(c==='D'){if(k==='5,31'){S.map='po';S.x=5;S.y=5;S.face='u';say('你回到郵局裡。');render(true);save();return}
+  if(k==='3,25')return granny();if(k==='7,25')return say('「仁和堂」的老先生在秤藥材：「新來的郵差喔？我這間是 13 號。這一排都是單號，從西邊 11 號開始，一間一間往上加二。」','中藥行');
+  if(k==='11,25')return studio();if(k==='15,25')return barber();
+  if(k==='19,25')return say(got('C')?'冰店還沒開門。吳老闆說他要釣到晚上。':'冰店門上掛著「休」字。紙條寫著：「今日公休——老闆去碼頭釣魚。」','冰店');
+  if(k==='17,31')return bikeShop();if(k==='4,3')return school();
+  if(k==='15,3'){S.map='fac';S.x=6;S.y=6;S.face='u';say(S.f.facIn?'你走進糖廠。':'糖廠裡涼涼的，有股淡淡的焦糖味。左邊是巨大的鍋爐，右邊辦公桌前站著一位戴眼鏡的女士。');S.f.facIn=1;render(true);save();return}
+  if(k==='11,12')return say('福德宮裡香煙裊裊，土地公笑咪咪的。供桌上擺著一盒糖果，寫著「甜水糖廠 敬獻」。');}
+ if(c==='G')return openGate();
+ if(!user)return;
+ const t={'T':'一棵大樹，蟬叫得很大聲。','Y':'老榕樹，鬍鬚一樣的氣根垂到地上。樹下涼涼的，三位阿伯在下棋聊天。','~':'河水緩緩流過，要找渡船才能過河。','c':'甘蔗長得比人還高，擠不過去。','h':'修剪整齊的矮樹籬。','F':'木頭圍籬。','w':'紅磚砌的糖廠圍牆，很高。','=':'五分車的窄鐵軌。旁邊有圍籬，不能走上去。','H':'房子的牆。','p':'木棧板。'}[c];
+ if(t)say(t)}
+function act(o){const id=o.id;
+ if(o.cat){S.cats.push(id);SND.meow();render();save();return say(`喵～一隻${{cat1:'橘',cat2:'黑',cat3:'白'}[id]}貓蹭了蹭你的手，然後一溜煙跑掉了。（找到的貓 ${S.cats.length}/3）`)}
+ switch(id){
+ case'chief':return chief();
+ case'curator':return curator();
+ case'board':clue('time');save();return openBoard();
+ case'zhong':return say('「我是賣豆花的阿忠啦！要不要來一碗？……信？不是我的喔，我很久沒收到信了。」','阿忠');
+ case'cart':return say('豆花攤車，鍋子裡的豆花還溫溫的，旁邊有一罐黑糖水。');
+ case'huang':return say('「我姓黃，以前在國小教書，退休了。」黃伯推了推眼鏡，「旁邊那位是陳伯，以前開五分車的。他耳朵不好，你要大聲一點。」','黃伯');
+ case'table':return say('石頭棋桌上擺著一盤象棋，紅黑兩邊殺得難分難解。');
+ case'chen':return chen();
+ case'kid':return kid();
+ case'flag':return say('操場中間的旗桿，綠色的校旗啪噠啪噠地飄。');
+ case'tu':return tu();
+ case'canesign':return say('木牌上寫著：「甘蔗田路很多，跟著紅布條走就不會迷路。——阿土」','木牌');
+ case'boat':return ferry();
+ case'owner':return owner();
+ case'swbox':case'handcar':return handcar();
+ case'mailbox':return say('郵局門口的兩個郵筒：紅色是限時，綠色是平信。');
+ case'bus':return say('公車站牌：「甜水站」。往鎮外的公車一天四班。');
+ }}
+function chief(){if(!S.f.chief){S.f.chief=1;clue('lin');clue('ears');save();return say('「小禾，你來啦！林伯一早把郵包放在他桌上就出門了，說今天退休，要你自己送。他送了四十年——每天下午都騎腳踏車去糖廠門口，把郵袋交給五分車。郵包在櫃台後面他的桌上。對了，廟口開五分車的陳伯耳朵不好，跟他說話要大聲。」','局長')}
+ if(!S.f.bag)return say('「郵包在櫃台後面林伯的桌上。從櫃台中間的缺口走進去。」','局長');
+ return say(`「送完了嗎？還有 ${8-S.dl.length} 封喔。不知道地址在哪的話，看看你的手帳。」`,'局長')}
+function linDesk(){if(S.f.bag)return say('林伯的桌子收得乾乾淨淨，只剩一個掉漆的筆筒。');S.f.bag=1;give('note');give('letterZ');SND.item();render(true);save();
+ say('林伯的桌上放著鼓鼓的郵包，上面壓著一張字條和一封泛黃的信。郵包裡有八封信，最上面那封——沒有寫地址。（點下方「郵包」看信件，點字條和信可以讀）')}
+function granny(){if(got('A'))return say('「汽水好喝嗎？傍晚記得早點下班喔。」','雜貨店阿婆');
+ deliver('A');give('soda');clue('bellmem');render();save();
+ say('「王月娥……是我啦！」阿婆接過信，笑得眼睛瞇起來，「天氣這麼熱，拿一瓶彈珠汽水去。」她看著你的郵差帽出神：「以前常聽到一種腳踏車鈴，兩聲短、一聲長……好久沒聽到了。我每天傍晚都會走去舊月台看看。」'+stampNote(),'雜貨店阿婆')}
+function barber(){if(got('B'))return say('「林伯每個禮拜一都來，四十年沒變過。」','阿娟');
+ deliver('B');clue('cut');render();save();
+ say('「17 號？對啦，門牌上個月颱風吹掉了，還沒釘回去。」阿娟擦擦手接過信，「你是接林伯的班喔？他每個禮拜一來剪頭髮，剪完一定把帽子戴回去，說下午還要騎車去糖廠送郵袋。」'+stampNote(),'阿娟')}
+function owner(){if(got('C'))return say('「冰棒趁冰吃喔！扳手記得還給腳踏車行。」','吳老闆');
+ deliver('C');give('popsicle');give('wrench');render();save();
+ say('「哎呀，信送到這裡來！」吳老闆收了釣竿，從冰桶裡拿出一枝紅豆冰棒：「請你的。還有，這支扳手是腳踏車行的，我借來修釣竿，幫我拿去還好不好？」'+stampNote(),'吳老闆')}
+function bikeShop(){if(S.f.bike)return say('「騎慢一點喔，那台是林伯的寶貝。」','腳踏車行老闆');
+ if(!has('wrench'))return say('「你是新來的郵差？林伯的綠色腳踏車我修到一半，扳手借給冰店的吳老闆，還沒拿回來啦。」','腳踏車行老闆');
+ take('wrench');give('bike');S.f.bike=1;clue('tsaibell');SND.item();render();save();
+ say('「啊，扳手回來了！」老闆三兩下把鏈條鎖好，「這台是林伯的，他說今天起給你騎。這鎮上的車鈴我都認得——照相館蔡先生那台老鐵馬，叮叮叮，三聲短的，四十年沒換過。林伯這顆鈴是他自己改的。」（騎上腳踏車，在鎮上走得比較快。點物品欄的腳踏車可以按鈴。）','腳踏車行老闆')}
+function studio(){if(got('D'))return say('「那張照片你留著吧。那年夏天，大家都還年輕。」','蔡先生');
+ say('門上掛著「暗房作業中，請勿開門」。你敲敲門，裡面傳來聲音：「郵差喔？信……你先進來，我的手抖，你幫我沖一張照片好不好？」','蔡先生');openDark()}
+function chen(){if(got('E'))return say('陳伯大聲說：「舊月台！左、右，第三個不要往右！那座橋早就斷了！」','陳伯');
+ if(!S.f.chen1){S.f.chen1=1;save();return say('這位阿伯戴著舊舊的火車司機帽，眼睛盯著棋盤，完全沒理你。')}
+ deliver('E');clue('chen');clue('sw');render();save();
+ say('你想起局長的話，湊到他耳邊大聲喊：「陳伯——有你的信！」陳伯嚇了一跳，笑著接過信：「早說嘛！我開五分車的，耳朵都被汽笛震壞了。」你問起那封沒寫地址的信，他搖搖頭：「林仔問過我啦，不是我的。我就是開車的嘛，車到了我才到。」他想了想又說：「你要去舊月台的話——第一個岔路往左，第二個往右。第三個我記不清了，只記得往右會開上那座早就斷掉的橋。」'+stampNote(),'陳伯')}
+function kid(){if(!has('popsicle'))return say('「老師在教室裡改作業，叫我顧門，不能讓人進去吵她。」值日生擦擦汗，「好熱喔……要是有枝冰棒就好了。」','值日生');
+ take('popsicle');S.f.school=1;render();save();say('「紅豆冰棒！」值日生眼睛都亮了，「好啦好啦，我去叫老師！」他跑進教室，一位戴眼鏡的老師走到門口來。','值日生')}
+function school(){if(!S.f.school)return say('教室的門關著。門口的值日生雙手插腰，一副「誰都不准進去」的樣子。');
+ if(got('F'))return say('「阿月要是知道這封信終於有人在找，一定很高興。」','林老師');
+ deliver('F');clue('ayue');render();save();
+ say('「我的信？謝謝你。」林老師看到你手上那封泛黃的信，愣了一下：「這字……是阿月寫的。她是我同學，七十六年夏天搭最後一班五分車去台北，後來就沒消息了。這封信原來一直在林伯那裡。」'+stampNote(),'林老師')}
+function tu(){if(got('G'))return say('「大門的密碼就是五分車到糖廠前的時間啦，時刻表在廟口公告欄。」','阿土伯');
+ deliver('G');clue('tu');clue('code');render();save();
+ say('「郵差喔！竟然找得到這裡，厲害厲害。」阿土伯從斗笠下抬起頭，「我以前是糖廠的守衛，在門口顧了三十年。腳踏車？我一輩子沒學會騎，每天都走路去上班。」他想起什麼：「你要進糖廠找館長？大門的密碼是我設的——五分車每天開到『糖廠前』的時間，四個數字。」'+stampNote(),'阿土伯')}
+function curator(){if(!got('H')){deliver('H');clue('whistle');render();save();return say('「謝謝你送信來。」館長推推眼鏡，「今天林伯退休，我好想讓糖廠的汽笛再響一次送他——可是鍋爐的水管被以前的參觀小朋友轉亂了。你能幫我把水管接好嗎？鍋爐就在左邊。」'+stampNote(),'館長')}
+ if(!S.f.whistle)return say('「水管要從左邊的鍋爐一路接到右邊的汽笛。點一下水管就會轉。」','館長');
+ if(!S.f.key){give('key');S.f.key=1;SND.item();render();save();return say('「聽到了嗎？跟以前一模一樣！」館長眼眶紅紅的，拿出一把黃銅鑰匙：「這是轉轍器的鑰匙。舊月台已經沒有路了，只能坐手推車沿著鐵軌過去——手推車在糖廠東邊的鐵道旁。林伯每年今天都會去那裡。」','館長')}
+ return say('「手推車在糖廠東邊的鐵道旁。路上小心。」','館長')}
+function ferry(){if(!S.f.ferry){if(!has('soda'))return say('船夫在船上打瞌睡，斗笠蓋著臉，嘴裡念著：「好渴……好渴……」','船夫阿水');
+  take('soda');S.f.ferry=1;SND.item();save();say('你把彈珠汽水遞過去。船夫「啵」一聲按下彈珠，咕嚕咕嚕喝光：「活過來了！要過河是吧？上船！以後要過河，叫一聲就好。」','船夫阿水')}
+ rideFerry()}
+function rideFerry(){stopWalk();busy=true;const north=S.boat==='n';const seq=north?[[5,19,1],[5,20,1],[5,21,0],[5,22,0]]:[[5,20,1],[5,19,1],[5,18,0],[5,17,0]];
+ S.x=5;S.y=north?18:21;$('#me').classList.add('slow');app.classList.add('slowcam');let i=0;
+ const step=()=>{if(i>=seq.length){busy=false;S.ferrying=0;$('#me').classList.remove('slow');app.classList.remove('slowcam');reveal();render();save();if(S.f.ferry&&!S.f.crossed){S.f.crossed=1;say('船靠岸了。河的北邊是廟口、學校、甘蔗田，最北邊是老糖廠。');save()}return}
+  const[x,y,f]=seq[i++];S.ferrying=f;if(!f)S.boat=north?'s':'n';S.x=x;S.y=y;S.face=north?'d':'u';reveal();render();timer=setTimeout(step,fast?0:380)};
+ timer=null;setTimeout(step,fast?0:200)}
+/* ================= panels ================= */
+function panel(html,bind){stopWalk();const ov=$('#ov');ov.innerHTML=`<div class="pn">${html}</div>`;ov.classList.add('on');bind&&bind(ov);ov.scrollTop=0}
+function closePanel(){$('#ov').classList.remove('on');$('#ov').innerHTML=''}
+$('#ov').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closePanel()});
+const STAMP={
+ A:'<rect width="30" height="40" fill="#f2d9a8"/><path d="M11 8h8v5q4 3 4 8v12h-16v-12q0 -5 4 -8z" fill="#8fd0c0"/><circle cx="15" cy="15" r="2" fill="#fff"/><rect x="7" y="22" width="16" height="5" fill="#2f6aa0"/>',
+ B:'<rect width="30" height="40" fill="#d8e8ea"/><rect x="11" y="6" width="8" height="28" rx="4" fill="#fff"/>'+[0,1,2,3].map(i=>`<path d="M11 ${10+i*6}l8 -4v3l-8 4z" fill="${i%2?'#2f5f9a':'#c8452f'}"/>`).join(''),
+ C:'<rect width="30" height="40" fill="#cfe3f0"/><rect x="9" y="6" width="12" height="20" rx="5" fill="#8a3a3a"/><rect x="13" y="25" width="4" height="10" fill="#d9b86a"/>',
+ D:'<rect width="30" height="40" fill="#e9e0cc"/><rect x="5" y="13" width="20" height="14" rx="2" fill="#333"/><circle cx="15" cy="20" r="5" fill="#6a7a8a" stroke="#ddd"/><rect x="8" y="10" width="6" height="4" fill="#333"/>',
+ E:'<rect width="30" height="40" fill="#e9dca8"/><rect x="5" y="9" width="20" height="22" fill="#e0c070" stroke="#8a5a2a"/><path d="M5 20h20M12 9v22M18 9v22" stroke="#8a5a2a" stroke-width=".7"/><circle cx="12" cy="15" r="2.4" fill="#f4e6c4" stroke="#c8452f"/><circle cx="18" cy="25" r="2.4" fill="#f4e6c4" stroke="#222"/>',
+ F:'<rect width="30" height="40" fill="#f0e2c0"/><path d="M8 28q0 -16 7 -16q7 0 7 16z" fill="#c9a24a"/><circle cx="15" cy="30" r="2.5" fill="#8a6a2a"/><path d="M15 12v-4" stroke="#6b4c2c" stroke-width="2"/>',
+ G:'<rect width="30" height="40" fill="#e3edc8"/>'+[7,12,17,22].map((x,i)=>`<path d="M${x} 36v-30" stroke="${i%2?'#7fa040':'#a6bf55'}" stroke-width="3"/><path d="M${x} 14h3M${x} 24h3" stroke="#5d7a2e"/>`).join(''),
+ H:'<rect width="30" height="40" fill="#f0d2b8"/><rect x="5" y="22" width="20" height="14" fill="#9a4a34"/><rect x="17" y="6" width="5" height="18" fill="#8a3e2c"/><circle cx="21" cy="4" r="3" fill="#e8e4dc"/><circle cx="25" cy="2" r="2" fill="#e8e4dc"/>'
+};
+function openBook(tab='mail'){const tabs=[['mail','信件'],['clue','線索'],['stamp','集郵冊'],['prog','進度']];
+ let body='';
+ if(tab==='mail')body=`<p class="dim">郵包裡的信。送到收件人手上就會蓋郵戳。</p>`+LIDS.map(l=>{const L=LETTERS[l];return`<div class="env ${got(l)?'ok':''}"><i></i><div>${L.to}<small>${L.addr}${got(l)?'・已送達':''}</small></div></div>`}).join('')+`<div class="env"><i style="background:#e9d6a8"></i><div>給 每天下午，在糖廠門口等五分車的你<small>沒有地址・寄件日期：七十六年八月</small></div></div><div class="row"><button class="pb" id="bkZ">讀那封沒有地址的信</button></div>`;
+ else if(tab==='clue')body=S.cl.length?`<p class="dim">聽到的重要的話，會自動記下來。</p>`+S.cl.map(k=>`<div class="clue"><b>${CLUES[k][0]}：</b>${CLUES[k][1]}</div>`).join(''):'<p class="dim">還沒有記下任何線索。跟鎮上的人說說話吧。</p>';
+ else if(tab==='stamp')body=`<p class="dim">每送出一封信，就蓋一枚郵戳、貼一張郵票。</p><div class="stamps">${LIDS.map(l=>got(l)?`<div class="stp on"><svg viewBox="0 0 30 40">${STAMP[l]}</svg></div>`:`<div class="stp">${l==='A'?'雜貨店':l==='B'?'17 號':l==='C'?'冰店':l==='D'?'照相館':l==='E'?'廟口':l==='F'?'國小':l==='G'?'甘蔗田':'糖廠'}</div>`).join('')}</div><p class="dim" style="margin-top:10px">找到的貓：${S.cats.length}/3（鎮上藏著三隻貓，找不到也沒關係）</p>`;
+ else body=`<ul class="st">${STAGES.map(s=>`<li class="${s.ok()?'ok':''}">${s.n}</li>`).join('')}</ul>`;
+ panel(`<h2>郵差手帳</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${k===tab?'on':''}" data-tab="${k}">${n}</button>`).join('')}</div>${body}<div class="row"><button class="pb" data-close>關閉</button></div>`,ov=>{
+  ov.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>openBook(b.dataset.tab));const z=ov.querySelector('#bkZ');if(z)z.onclick=showLetter})}
+function showLetter(){panel(`<h2>沒有地址的信</h2><div class="letter">${LETTER_Z}</div><div class="row"><button class="pb" data-close>收起來</button></div>`)}
+const PHOTO=`<svg viewBox="0 0 300 200" style="width:100%;border-radius:4px;display:block"><defs><filter id="sep"><feColorMatrix type="matrix" values=".39 .77 .19 0 0 .35 .69 .17 0 0 .27 .53 .13 0 0 0 0 0 1 0"/></filter></defs><g filter="url(#sep)"><rect width="300" height="200" fill="#9cc3d0"/><rect y="120" width="300" height="80" fill="#9a7b52"/><rect x="150" y="40" width="150" height="85" fill="#9a4a34"/><rect x="235" y="0" width="18" height="60" fill="#8a3e2c"/><rect x="150" y="70" width="12" height="60" fill="#7a3a2a"/><rect x="230" y="70" width="12" height="60" fill="#7a3a2a"/>${[0,1,2,3,4,5].map(i=>`<path d="M${168+i*11} 85v45" stroke="#333" stroke-width="2"/>`).join('')}<rect x="190" y="92" width="22" height="30" fill="#d9c7a0"/><rect x="194" y="96" width="14" height="10" fill="#555"/><circle cx="201" cy="101" r="3" fill="#c99a72"/>
+<path d="M0 150h300M0 160h300" stroke="#555" stroke-width="2"/><rect x="10" y="108" width="70" height="44" rx="4" fill="#2f4a7a"/><rect x="18" y="115" width="24" height="16" fill="#cde"/><circle cx="30" cy="124" r="4" fill="#c99a72"/><rect x="82" y="114" width="56" height="38" fill="#8a6a45"/>
+<circle cx="120" cy="176" r="10" fill="none" stroke="#222" stroke-width="3"/><circle cx="150" cy="176" r="10" fill="none" stroke="#222" stroke-width="3"/><path d="M120 176l12 -14h12l6 14" stroke="#3f8a5a" stroke-width="3" fill="none"/><path d="M128 160q0 -22 9 -22q9 0 9 22z" fill="#3f8a5a"/><circle cx="137" cy="132" r="7" fill="#c99a72"/><path d="M146 146l10 -6" stroke="#3f8a5a" stroke-width="3"/><ellipse cx="160" cy="138" rx="7" ry="3" fill="#2f6a44"/>
+<rect x="260" y="140" width="30" height="40" fill="#5a4a3a" opacity=".0"/></g><text x="292" y="194" text-anchor="end" font-size="11" fill="#fff8" font-family="Noto Sans TC">87.8.14 PM 3:52</text></svg>`;
+function showPhoto(){panel(`<h2>1987 年的照片</h2>${PHOTO}<p>七十六年夏天，糖廠門口。左邊是剛進站的五分車，門內的守衛亭裡坐著人，門口有一個人牽著腳踏車，手上拿著帽子。</p><p class="dim">蔡先生說：「那時候每天下午在糖廠門口的有四個人：守衛阿土伯、開五分車的陳伯、送郵袋的林伯，還有拍照的我。」</p><div class="row"><button class="pb" data-close>收起來</button></div>`)}
+function openBoard(){panel(`<h2>廟口公告欄</h2><p class="dim">褪色的公告疊了好幾層。最底下一張還看得出字：</p><div class="letter" style="font-size:14px;white-space:normal"><b>甜水線五分車　時刻表</b>（民國七十六年）<table style="width:100%;margin-top:6px;border-collapse:collapse">${[['甜水站','15:20'],['糖廠前','15:55'],['舊月台','16:10']].map(([a,b])=>`<tr><td style="padding:4px 0;border-bottom:1px dashed #b5a070">${a}</td><td style="text-align:right;border-bottom:1px dashed #b5a070">${b}</td></tr>`).join('')}</table><p style="margin:6px 0 0;font-size:12px">※ 每日一班，風雨無阻</p></div><p class="dim">上面一層貼著：「廟口豆花，一碗二十」「失物招領：老花眼鏡一副」。</p><div class="row"><button class="pb" data-close>關閉</button></div>`);say('公告欄最底下貼著一張舊的五分車時刻表。（記進手帳了）')}
+function openGate(){if(S.f.gate)return;const d=[0,0,0,0];
+ panel(`<h2>糖廠大門的密碼鎖</h2><p>鐵門上掛著一個四位數的密碼鎖。鎖旁邊釘著一塊小牌子：「訪客請洽守衛室」——守衛室早就空了。</p><div class="dial">${d.map((v,i)=>`<div class="dg"><button data-up="${i}" aria-label="加">▲</button><b id="dg${i}">0</b><button data-dn="${i}" aria-label="減">▼</button></div>`).join('')}</div><p id="lockR" style="min-height:24px;text-align:center"></p><div class="row" style="justify-content:center"><button class="pb pri" id="lockGo">開鎖</button><button class="pb" data-close>離開</button></div>`,ov=>{
+  ov.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.dn);d[i]=(d[i]+(b.dataset.up!=null?1:9))%10;ov.querySelector('#dg'+i).textContent=d[i]});
+  ov.querySelector('#lockGo').onclick=()=>{if(d.join('')==='1555'){S.f.gate=1;SND.item();closePanel();render(true);save();say('喀啦！鎖開了，生鏽的鐵門慢慢推開。糖廠的院子裡長滿了雜草，正門還開著。')}else{S.tries++;SND.bad();save();ov.querySelector('#lockR').textContent='鎖扣動了一下，沒開。'}}})}
+/* ---- darkroom ---- */
+function openDark(){let step=0,got1=[];
+ const sleeves=[['七十四年','春'],['七十六年','夏'],['七十九年','冬']];
+ const trays=[['定影','（藥水是透明的）'],['顯影','（藥水微微發黃）'],['停影','（有醋的味道）']];const order=['顯影','停影','定影'];
+ const draw=()=>{const ov=$('#ov');
+  panel(`<h2>春美照相館・暗房</h2><p class="dim">紅色的安全燈下，蔡先生的手抖個不停：「我要沖那封信那一年的底片……你幫我。」</p>`+(step===0?`<h3>一、選一卷底片</h3><p>架上有三卷底片，紙套上寫著年份和季節：</p><div class="sleeves">${sleeves.map((s,i)=>`<button class="slv" data-s="${i}">${s[0]}<small>${s[1]}</small></button>`).join('')}</div><p class="dim">（不記得信的日期？點郵包或物品欄的信看看。）</p>`:`<h3>二、把相紙依序泡進三個藥水盤</h3><div class="hint">牆上的海報：「暗房三步——先讓影像<b>浮出來</b>，再讓它<b>停下來</b>，最後把它<b>留住</b>。」</div><div class="trays">${trays.map((t,i)=>`<button class="tray ${got1.includes(t[0])?'done':''}" data-t="${i}">${t[0]}<small>${t[1]}</small>${got1.includes(t[0])?`<small>第 ${got1.indexOf(t[0])+1} 步 ✓</small>`:''}</button>`).join('')}</div>`)+`<p id="dkR" style="min-height:24px"></p><div class="row"><button class="pb" data-close>先離開</button></div>`,ov=>{
+   ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s;if(i===1){step=1;draw()}else{S.tries++;SND.bad();save();ov.querySelector('#dkR').textContent=`蔡先生搖頭：「這卷是${sleeves[i][0]}${sleeves[i][1]}天的，跟信上的日期不一樣。」`}});
+   ov.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=trays[+b.dataset.t][0];if(got1.includes(t))return;got1.push(t);
+    if(got1[got1.length-1]!==order[got1.length-1]){got1=[];S.tries++;SND.bad();save();draw();$('#dkR').textContent='相紙一下子變得一片灰黑……順序好像不對。蔡先生遞來一張新的相紙：「沒關係，再來一次。」';return}
+    if(got1.length===3){finishDark();return}draw()})})};
+ draw()}
+function finishDark(){deliver('D');give('photo');clue('photo');SND.item();render();save();
+ panel(`<h2>照片浮出來了</h2>${PHOTO}<p>蔡先生把照片夾起來晾乾，眼睛濕濕的：「七十六年夏天，糖廠門口……那時候每天下午在那裡的有四個人：守衛阿土伯、開五分車的陳伯、送郵袋的林伯，還有拍照的我。」</p><p>他這才拆開你送來的信：「謝謝你。照片送你，說不定用得到。」${stampNote()}</p><div class="row"><button class="pb pri" data-close>收下照片</button></div>`);
+ say('蔡先生收下了信，把 1987 年的照片送給你。','蔡先生')}
+/* ---- pipes ---- */
+const PT=[['I','L','I','L'],['L','L','L','I'],['I','L','L','I']];
+const PSTART=[[0,1,1,2],[3,2,0,0],[1,3,1,0]];
+function conn(t,r){const base=t==='I'?[1,4]:[1,2];return base.reduce((m,b)=>{let v=b;for(let i=0;i<r;i++)v=v===8?1:v<<1;return m|v},0)}
+function flow(rot){const seen=new Set();const q=[];if(conn(PT[0][0],rot[0][0])&8){q.push([0,0]);seen.add('0,0')}
+ const D=[[1,0,-1,4],[2,1,0,8],[4,0,1,1],[8,-1,0,2]];
+ while(q.length){const[c,r]=q.shift();const m=conn(PT[r][c],rot[r][c]);for(const[b,dc,dr,opp]of D){if(!(m&b))continue;const nc=c+dc,nr=r+dr;if(nc<0||nr<0||nc>3||nr>2)continue;const k=nc+','+nr;if(seen.has(k))continue;if(conn(PT[nr][nc],rot[nr][nc])&opp){seen.add(k);q.push([nc,nr])}}}
+ const win=seen.has('3,2')&&(conn(PT[2][3],rot[2][3])&2);return{seen,win}}
+function pipeSvg(t,r,wet){const m=conn(t,r);const c=wet?'#5ab4e0':'#8a8a82';let s='<rect width="64" height="64" fill="#1a221c"/>';
+ [[1,'M32 32V0'],[2,'M32 32H64'],[4,'M32 32V64'],[8,'M32 32H0']].forEach(([b,d])=>{if(m&b)s+=`<path d="${d}" stroke="#3a3a36" stroke-width="18"/><path d="${d}" stroke="${c}" stroke-width="10"/>`});
+ return s+`<circle cx="32" cy="32" r="9" fill="${c}"/><circle cx="32" cy="32" r="4" fill="#1a221c" opacity=".4"/>`}
+function openPipes(){if(S.f.whistle)return say('鍋爐呼呼地響，水管接得好好的。');
+ if(!got('H'))return say('一座巨大的鍋爐，旁邊的水管被轉得亂七八糟。旁邊的館長好像有話要說。');
+ if(!S.pipes)S.pipes=PSTART.map(r=>r.slice());
+ const draw=()=>{const{seen,win}=flow(S.pipes);
+  panel(`<h2>鍋爐的水管</h2><p class="dim">點一下水管會順時針轉 90 度。從左邊的<b style="color:#f3c76b">鍋爐</b>接到右邊的<b style="color:#f3c76b">汽笛</b>，接通的水管會變藍。</p><div style="display:flex;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:4px"><div style="width:38px;height:64px;border-radius:8px;background:#6b5240;display:flex;align-items:center;justify-content:center;font-size:11px;writing-mode:vertical-rl">鍋爐</div><div style="height:64px"></div><div style="height:64px"></div></div><div class="grid" style="grid-template-columns:repeat(4,64px);margin:0">${S.pipes.map((row,r)=>row.map((v,c)=>`<button class="cell" data-c="${c}" data-r="${r}" aria-label="水管"><svg viewBox="0 0 64 64">${pipeSvg(PT[r][c],v,seen.has(c+','+r))}</svg></button>`).join('')).join('')}</div><div style="display:flex;flex-direction:column;gap:4px"><div style="height:64px"></div><div style="height:64px"></div><div style="width:38px;height:64px;border-radius:8px;background:#9aa3a8;color:#222;display:flex;align-items:center;justify-content:center;font-size:11px;writing-mode:vertical-rl">汽笛</div></div></div><p id="ppR" style="min-height:24px;text-align:center">${win?'接通了！':''}</p><div class="row"><button class="pb" data-close>先離開</button></div>`,ov=>{
+   ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=+b.dataset.c,r=+b.dataset.r;S.pipes[r][c]=(S.pipes[r][c]+1)%4;save();if(flow(S.pipes).win)return pipesDone();draw()})})};
+ draw()}
+function pipesDone(){S.f.whistle=1;SND.whistle();closePanel();render(true);save();say('蒸氣「嘶——」地衝過水管，接著——「嗚————」糖廠的汽笛響了，整個小鎮都聽得到。窗外，煙囪冒出了白煙。館長愣愣地看著你。')}
+/* ---- handcar & switches ---- */
+function handcar(){if(S.f.ride&&!S.done)return deduce();if(!has('key'))return say('手推車被鐵鍊鎖在鐵軌上，旁邊的轉轍器箱也上了鎖。木牌寫著：「鑰匙請洽糖廠」。');
+ const left=8-S.dl.length;if(left>0)return say(`手推車的把手上夾著林伯的字條：「信都送完了，再來。」郵包裡還有 ${left} 封信。`);
+ openSwitch()}
+let sw=['R','R','R'];
+function openSwitch(){const lab=d=>d==='L'?'◀ 左':'右 ▶';
+ const lines=`<svg viewBox="0 0 300 230" style="width:100%;display:block;background:#2a2318;border-radius:8px"><g stroke-linecap="round" fill="none">
+ <path d="M150 220V178" stroke="#c9b89a" stroke-width="4"/>
+ <path d="M150 178L95 140" stroke="${sw[0]==='L'?'#f3c76b':'#5a5040'}" stroke-width="4"/><path d="M150 178L210 140" stroke="${sw[0]==='R'?'#f3c76b':'#5a5040'}" stroke-width="4"/>
+ <path d="M95 140L60 100" stroke="${sw[0]==='L'&&sw[1]==='L'?'#f3c76b':'#5a5040'}" stroke-width="4"/><path d="M95 140L130 100" stroke="${sw[0]==='L'&&sw[1]==='R'?'#f3c76b':'#5a5040'}" stroke-width="4"/>
+ <path d="M130 100L100 55" stroke="${sw.join('')==='LRL'?'#f3c76b':'#5a5040'}" stroke-width="4"/><path d="M130 100L170 55" stroke="${sw.join('')==='LRR'?'#f3c76b':'#5a5040'}" stroke-width="4"/>
+ <path d="M210 140L240 110M60 100L40 75M100 55L90 25M170 55L190 25" stroke="#5a5040" stroke-width="4" stroke-dasharray="3 7"/></g>
+ ${[[150,178,'1'],[95,140,'2'],[130,100,'3']].map(([x,y,n])=>`<circle cx="${x}" cy="${y}" r="10" fill="#3f8a5a"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" fill="#fff">${n}</text>`).join('')}
+ <text x="160" y="214" font-size="11" fill="#c9b89a">糖廠（出發）</text>
+ ${[[240,104],[40,68],[90,18],[190,18]].map(([x,y])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="14" fill="#8a7a5a">？</text>`).join('')}
+ <text x="290" y="222" text-anchor="end" font-size="10" fill="#8a7a5a">（路線圖鏽得看不清楚了）</text></svg>`;
+ panel(`<h2>轉轍器</h2><p class="dim">箱子裡有三支扳桿，分別控制三個岔路口。設定好就推手推車出發。</p>${lines}<div class="lev">${sw.map((d,i)=>`<button data-sw="${i}">岔路 ${i+1}<b>${lab(d)}</b></button>`).join('')}</div><p id="swR" style="min-height:24px"></p><div class="row"><button class="pb pri" id="swGo">推手推車出發</button><button class="pb" data-close>先不要</button></div>`,ov=>{
+  ov.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sw;sw[i]=sw[i]==='L'?'R':'L';openSwitch()});
+  ov.querySelector('#swGo').onclick=()=>{const k=sw.join('');let r='';
+   if(sw[0]==='R')r='手推車往右開了一段，鐵軌在草叢裡突然斷掉了。你只好把車推回來。';
+   else if(sw[1]==='L')r='手推車開進一個舊倉庫，前面是死路。你只好把車推回來。';
+   else if(sw[2]==='R')r='前面就是那座斷橋！你趕緊煞車，把車慢慢推回來。';
+   if(r){S.tries++;SND.bad();save();ov.querySelector('#swR').textContent=r;return}
+   S.f.ride=1;save();closePanel();deduce()}})}
+/* ---- deduction ---- */
+const CAND=[['lin','林伯','送郵袋的郵差',{body:'#3f8a5a',hat:'cap',old:1}],['chen','陳伯','開五分車的司機',{body:'#5d6f8a',hat:'driver',old:1}],['tu','阿土伯','糖廠守衛',{body:'#8a9a6a',hat:'straw',old:1,skin:'#c99a72'}],['tsai','蔡先生','照相館老闆',{body:'#3a3a3a',glasses:1,old:1}]];
+const WRONG={chen:'陳伯說：「我就是開車的嘛，車到了我才到。」可是信上寫「你總是比火車早到一點」。不是他。',tu:'阿土伯一輩子沒學會騎腳踏車，每天走路上班。可是寫信的人「認得你的腳踏車鈴聲」。不是他。',tsai:'腳踏車行老闆說，蔡先生那台車的鈴是「叮叮叮，三聲短的」，四十年沒換過。信上的鈴聲是兩聲短、一聲長。不是他。'};
+function deduce(msg=''){S.map='town';render(true);
+ panel(`<h2>舊月台</h2><p>手推車沿著長滿草的鐵軌，慢慢滑進舊月台。天快黑了，月台上只有一盞燈亮著。林伯坐在長椅上，看到你，笑了：「信都送完啦？」</p><p>你拿出那封沒有地址的信。林伯嘆了一口氣：「三十七年了，全鎮的人我都問過，沒有一個人說是他的。」</p><div class="letter" style="font-size:14px">「……你總是比火車早到一點，帽子拿在手上……我認得你的腳踏車鈴聲——兩聲短的，一聲長的。」</div><h3>這封信，該交給誰？</h3><p class="dim">照片上，每天下午在糖廠門口的有四個人。對照信的內容和手帳裡的線索。</p><div class="who4">${CAND.map(([k,n,d,o])=>`<button data-k="${k}"><svg viewBox="0 0 32 32">${person(0,0,o)}</svg><b>${n}</b><small>${d}</small></button>`).join('')}</div><p id="ddR" style="min-height:24px">${msg}</p><div class="row"><button class="pb" id="ddClue">看手帳線索</button><button class="pb" id="ddLet">讀整封信</button></div><div id="ddBox"></div>`,ov=>{
+  ov.querySelector('#ddClue').onclick=()=>{ov.querySelector('#ddBox').innerHTML=S.cl.map(k=>`<div class="clue"><b>${CLUES[k][0]}：</b>${CLUES[k][1]}</div>`).join('')};
+  ov.querySelector('#ddLet').onclick=()=>{ov.querySelector('#ddBox').innerHTML=`<div class="letter" style="margin-top:8px">${LETTER_Z}</div>`};
+  ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(k==='lin'){closePanel();return ending()}S.tries++;SND.bad();save();ov.querySelector('#ddR').textContent=WRONG[k]})})}
+/* ================= stations & hints ================= */
+const ferryOK=()=>S.f.ferry;
+const STAGES=[
+ {n:'1 郵局：林伯的郵包',ok:()=>S.f.bag,pre:()=>1,h:['林伯的辦公桌在櫃台後面，從櫃台中間的缺口走進去。','碰一下林伯的桌子，就會拿到郵包和他的字條。','拿到郵包以後，從下方的綠色門墊走出郵局。']},
+ {n:'2 雜貨店：11 號',ok:()=>got('A'),pre:()=>S.f.bag,h:['老街在郵局北邊。北側那排店的門牌都是單號。','11 號是最西邊那間，門口有紅白條紋的雨棚。','碰一下站在雜貨店門口的阿婆。']},
+ {n:'3 消失的門牌：17 號',ok:()=>got('B'),pre:()=>S.f.bag,h:['老街北側從西到東是 11、13、15……其中有一間的門牌不見了。中藥行的老先生知道門牌怎麼排。','門牌一間一間加 2：15 號照相館和 19 號冰店中間那間就是 17 號。','17 號是理髮廳，碰一下門口的阿娟。']},
+ {n:'4 冰店：老闆去哪了',ok:()=>got('C'),pre:()=>S.f.bag,h:['冰店門上掛著「休」字，看看門上的紙條。','紙條說老闆去碼頭釣魚。老街北邊的河岸上，有一座伸進河裡的小木棧。','從老街東邊的小巷往北到河岸，木棧上坐著戴紅帽子的吳老闆。']},
+ {n:'5 腳踏車行：綠色腳踏車',ok:()=>S.f.bike,pre:()=>S.f.bag,h:['郵局廣場東邊的腳踏車行，老闆在修林伯的腳踏車。','老闆的扳手借給冰店的吳老闆了。','把吳老闆給的扳手拿去腳踏車行，就能騎林伯的綠色腳踏車。點物品欄的腳踏車可以按鈴。']},
+ {n:'6 照相館：暗房',ok:()=>got('D'),pre:()=>S.f.bag,h:['15 號照相館門上掛著「暗房作業中」，敲敲門。','先選底片：無名信的日期是「七十六年八月」，八月是夏天。','沖洗順序照海報：先讓影像浮出來（顯影）、再讓它停下來（停影）、最後留住（定影）。']},
+ {n:'7 渡船頭：打瞌睡的船夫',ok:()=>S.f.ferry,pre:()=>S.f.bag,h:['過河只能坐渡船。渡船頭在河岸的西邊。','船夫阿水熱得睡著了，嘴裡一直念「好渴」。','把雜貨店阿婆給的彈珠汽水給他，他就會載你過河，之後可以隨時來回。']},
+ {n:'8 廟口：哪一位是陳伯',ok:()=>got('E'),pre:ferryOK,h:['廟口榕樹下有三位阿伯，跟每一位說說話。','賣豆花的阿忠、黃伯都會回你話，剩下戴司機帽的那位就是陳伯。','局長說陳伯耳朵不好：他不理你的時候，再碰他一次，你就會大聲喊他。']},
+ {n:'9 甜水國小：顧門的值日生',ok:()=>got('F'),pre:ferryOK,h:['學校在鎮的西北角，教室門口有個顧門的值日生。','值日生熱得想吃冰。冰店吳老闆給過你一枝冰棒。','把紅豆冰棒給值日生，他會去叫林老師，再碰一下教室門。']},
+ {n:'10 甘蔗田：紅布條',ok:()=>got('G'),pre:ferryOK,h:['廟的東邊是甘蔗田，入口在廟口廣場的東邊。田裡很暗，只看得到身邊，要一步一步走。','入口木牌說：跟著紅布條走。每個岔路口，紅布條都插在該走的那條路上。','走法：進去往東，第一個岔路往北，走到底往東、再往南、往東；第二個岔路往北，阿土伯就在最裡面。']},
+ {n:'11 糖廠大門：四位數密碼',ok:()=>S.f.gate,pre:ferryOK,h:['糖廠大門的密碼鎖是四位數。以前的守衛阿土伯設的。','阿土伯說：密碼是五分車每天開到「糖廠前」的時間。時刻表貼在廟口的公告欄。','時刻表：糖廠前 15:55。密碼是 1555。']},
+ {n:'12 鍋爐：讓汽笛再響一次',ok:()=>S.f.key,pre:()=>S.f.gate,h:['進糖廠跟館長說話，她有事拜託你。','鍋爐的水管要從左邊的鍋爐接到右邊的汽笛。點一下水管轉 90 度，接通的會變藍。','上排第 1 格橫的、第 2 格接「左和下」；中排第 2 格接「上和右」、第 3 格接「左和下」；下排第 3 格接「上和右」、第 4 格橫的。接通後再跟館長說話。']},
+ {n:'13 轉轍器：去舊月台',ok:()=>S.f.ride,pre:()=>S.f.key,h:['糖廠東邊的鐵道旁有手推車。八封信都送完才能出發。','陳伯告訴過你路線，打開手帳的「線索」看看。','第一個往左、第二個往右；第三個往右是斷橋，所以往左。（左、右、左）']},
+ {n:'14 舊月台：沒有地址的信',ok:()=>S.done,pre:()=>S.f.ride,h:['信上說了三件事：比火車早到、騎腳踏車、鈴聲兩短一長。對照照片上的四個人。','陳伯開火車（車到他才到）；阿土伯不會騎腳踏車；蔡先生的鈴是三聲短的。','答案是林伯。']}];
+function curStage(){return STAGES.find(s=>!s.ok()&&s.pre())||STAGES.find(s=>!s.ok())}
+let hintLv={};
+function openHint(){const s=curStage();if(!s)return say('全部完成了！');let hs=s.h;
+ if(s===STAGES[12]&&S.dl.length<8&&S.f.key){const miss=LIDS.filter(l=>!got(l));hs=[`還有 ${miss.length} 封信沒送。打開手帳的「信件」看看地址。`,'還沒送的：'+miss.map(l=>LETTERS[l].to+'（'+LETTERS[l].addr+'）').join('、')+'。','位置：'+miss.map(l=>LETTERS[l].to+'在'+LETTERS[l].where).join('；')+'。']}
+ const others=STAGES.filter(t=>t!==s&&!t.ok()&&t.pre()).map(t=>t.n.replace(/^\d+ /,''));
+ const lv=hintLv[s.n]||0;
+ panel(`<h2>提示</h2><p class="dim">建議先做：${s.n}${others.length?`<br>其他也能做的：${others.slice(0,4).join('、')}`:''}</p>${hs.slice(0,lv).map((t,i)=>`<div class="hint">${['一','二','三'][i]}、${t}</div>`).join('')}<div class="row">${lv<hs.length?`<button class="pb pri" id="hMore">${lv?'再多一點':'看提示'}（${lv+1}/${hs.length}）</button>`:''}<button class="pb" data-close>關閉</button></div>`,ov=>{const b=ov.querySelector('#hMore');if(b)b.onclick=()=>{hintLv[s.n]=lv+1;S.hints++;save();openHint()}})}
+/* ================= map ================= */
+const MARK={A:[3,25],B:[15,25],C:[14,20],D:[11,25],E:[12,14],F:[4,3],G:[22,10],H:[15,3]};
+function openMap(){const v=MAPS.town,w=v[0].length,h=v.length,sc=10;
+ const col={'.':'#58753e','f':'#6a8048',',':'#a0845a','_':'#8a877e',':':'#b07a5a','T':'#2f5a2a','F':'#8a6a45','w':'#8a3e2c','G':'#4d555a','g':'#9a7b52','H':'#7a5a48','D':'#c9a27a','Y':'#2f5a2a','q':'#6f5a33','c':'#8fae4a','~':'#3d7f99','p':'#9a774e','=':'#5a5248','h':'#3a6b30'};
+ if(S.seen.length!==w*h)S.seen='0'.repeat(w*h);
+ let cells='';for(let y=0;y<h;y++)for(let x=0;x<w;x++){const seen=S.seen[y*w+x]==='1';let c=v[y][x];if(c==='G'&&S.f.gate)c='g';cells+=`<rect x="${x*sc}" y="${y*sc}" width="${sc}" height="${sc}" fill="${seen?(col[c]||'#333'):'#1a1712'}"/>`}
+ const marks=LIDS.map(l=>{const[x,y]=MARK[l];if(S.seen[y*w+x]!=='1')return'';const ok=got(l);return`<rect x="${x*sc-2}" y="${y*sc+1}" width="14" height="9" rx="1" fill="${ok?'#f4e6c4':'#fff'}" stroke="${ok?'#3f8a5a':'#c8452f'}" stroke-width="1.6"/>${ok?`<text x="${x*sc+5}" y="${y*sc+9}" text-anchor="middle" font-size="9" fill="#3f8a5a">✓</text>`:`<path d="M${x*sc-2} ${y*sc+1}l7 5l7 -5" stroke="#c8452f" fill="none"/>`}`}).join('');
+ const me=S.map==='town'?[S.x,S.y]:S.map==='po'?[5,31]:[15,3];
+ const names=[['甜水國小',4.5,0.9],['糖廠',15,0.9],['廟口',11,13.6],['甘蔗田',19,9.6],['渡船頭',5,17.7],['老街',12,26.9],['郵局',5.5,29.6],['腳踏車行',18,29.6],['舊月台↑',22.5,0.9]].filter(([t,x,y])=>S.seen[Math.min(h-1,Math.floor(y+.5))*w+Math.floor(x)]==='1').map(([t,x,y])=>`<text x="${x*sc}" y="${y*sc+8}" text-anchor="middle" font-size="10" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke" font-family="Noto Sans TC">${t}</text>`).join('');
+ panel(`<h2>甜水鎮地圖</h2><svg id="mm" viewBox="0 0 ${w*sc} ${h*sc}">${cells}${marks}<circle cx="${me[0]*sc+5}" cy="${me[1]*sc+5}" r="5" fill="#5dc8ff" stroke="#fff" stroke-width="2"/>${names}<text x="${w*sc-14}" y="${h*sc-8}" text-anchor="end" font-size="11" fill="#f3e2bf" stroke="#000" stroke-width="2" paint-order="stroke">北↑</text></svg><div class="lgd"><span style="color:#ff8a70">✉ 還沒送</span><span style="color:#8fd0a0">✓ 已送達</span><span style="color:#5dc8ff">● 你</span></div><p class="dim">走過的地方才會畫出來；看過收件人家門口，才會標上信封。</p><div class="row"><button class="pb" data-close>關閉</button></div>`)}
+/* ================= menu ================= */
+function openMenu(){panel(`<h2>選單</h2><p class="dim">已走 ${S.steps} 步・用時 ${fmt(S.t)}・郵包 ${S.dl.length}/8</p><div class="row" style="flex-direction:column"><button class="pb" id="mIntro">重看開場</button><button class="pb" id="mPad">方向鍵：${padAlways?'一直顯示（按一下改成只在甘蔗田顯示）':'只在甘蔗田顯示（按一下改成一直顯示）'}</button><button class="pb" id="mSnd">音效：${mute?'關（按一下打開）':'開（按一下關掉）'}</button><button class="pb" id="mHelp">操作說明</button><button class="pb" id="mReset">重新開始</button><button class="pb" data-close>回到遊戲</button></div>`,ov=>{
+ ov.querySelector('#mIntro').onclick=()=>{closePanel();cover('intro')};
+ ov.querySelector('#mPad').onclick=()=>{padAlways=!padAlways;try{localStorage.setItem(SAVE+'-pad',padAlways?'1':'0')}catch(e){}closePanel();render()};
+ ov.querySelector('#mSnd').onclick=()=>{mute=!mute;try{localStorage.setItem(SAVE+'-mute',mute?'1':'0')}catch(e){}openMenu()};
+ ov.querySelector('#mHelp').onclick=()=>{closePanel();say(HELP)};
+ let n=0;ov.querySelector('#mReset').onclick=e=>{if(++n<2){e.target.textContent='再按一次確認重新開始';return}S=fresh();hintLv={};sw=['R','R','R'];save();closePanel();render(true);cover('intro')}})}
+const HELP='點地面就會走過去；點人、動物或東西，會走到旁邊跟它說話或調查。郵包裡的信會在找到收件人時自動交出去，道具也會在需要的地方自動使用。甘蔗田裡很暗，會出現方向鍵（電腦可用方向鍵或 WASD，空白鍵調查面前的東西）。卡住時按「提示」。';
+function fmt(t){const m=Math.floor(t/60),s=t%60;return`${m} 分 ${String(s).padStart(2,'0')} 秒`}
+$('#bMap').onclick=openMap;$('#bBook').onclick=()=>openBook('mail');$('#bHint').onclick=openHint;$('#bMenu').onclick=openMenu;
+/* ================= cover / ending ================= */
+const INTRO=`甜水鎮，一個靠糖廠長大的小鎮。糖廠二十年前停工了，五分車也不再開，只剩老街還熱熱鬧鬧。
+
+今天是你當郵差的第一天，也是老郵差林伯的最後一天。林伯在這個鎮送了四十年的信。今天一早，他把郵包留在桌上，人就不見了。
+
+郵包裡有八封信。
+還有一封——沒有寫地址的信。`;
+const COVER_ART=`<svg class="art" viewBox="0 0 360 150"><rect width="360" height="150" fill="url(#cg)"/><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7c98a"/><stop offset="1" stop-color="#c8653a"/></linearGradient></defs><circle cx="270" cy="70" r="26" fill="#ffe2a8"/><rect x="220" y="40" width="14" height="80" fill="#6e2f22"/><rect x="180" y="80" width="140" height="50" fill="#8a3e2c"/><path d="M0 130h360v20H0z" fill="#4a3a2a"/><path d="M0 132h360M0 140h360" stroke="#a9aeb2" stroke-width="2"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`<rect x="${i*30+4}" y="129" width="6" height="14" fill="#3a2a1a"/>`).join('')}<rect x="40" y="96" width="50" height="34" rx="4" fill="#2f4a7a"/><rect x="92" y="102" width="44" height="28" fill="#8a6a45"/><rect x="138" y="102" width="44" height="28" fill="#8a6a45"/><g fill="#3a2a1a">${[0,1,2,3,4,5,6,7].map(i=>`<path d="M${8+i*22} 130v-${40+i%3*14}" stroke="#5d7a2e" stroke-width="3"/>`).join('')}</g><g transform="translate(300,96)"><circle cx="0" cy="28" r="6" fill="none" stroke="#222" stroke-width="2"/><circle cx="22" cy="28" r="6" fill="none" stroke="#222" stroke-width="2"/><path d="M0 28l9 -10h9l4 10" stroke="#3f8a5a" stroke-width="2.5" fill="none"/><path d="M5 12q0 -12 6 -12q6 0 6 12z" fill="#3f8a5a"/><circle cx="11" cy="-4" r="5" fill="#e9c39d"/></g><rect x="120" y="20" width="64" height="44" rx="2" fill="#f4e6c4" transform="rotate(-8 152 42)"/><path d="M122 26l30 20l30 -20" stroke="#b5a070" fill="none" stroke-width="2" transform="rotate(-8 152 42)"/></svg>`;
+const END_ART=`<svg class="art" viewBox="0 0 360 170"><rect width="360" height="170" fill="#1f2a4a"/>${[[30,20],[80,40],[150,15],[210,35],[300,22],[330,50],[120,55],[250,60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff"/>`).join('')}<circle cx="300" cy="40" r="14" fill="#f4efd0"/><rect x="0" y="110" width="360" height="60" fill="#3a3530"/><rect x="0" y="104" width="360" height="10" fill="#6a6258"/><path d="M60 104v-70" stroke="#333" stroke-width="3"/><circle cx="60" cy="34" r="30" fill="url(#glow)"/><circle cx="60" cy="34" r="4" fill="#ffe7a8"/><rect x="130" y="84" width="60" height="6" fill="#6b4c2c"/><path d="M134 90v14M186 90v14" stroke="#6b4c2c" stroke-width="3"/><g transform="translate(140,52)"><path d="M0 52q0 -26 12 -26q12 0 12 26z" fill="#3f8a5a"/><circle cx="12" cy="18" r="8" fill="#e9c39d"/><path d="M4 14q8 -10 16 0z" fill="#2f6a44"/><path d="M4 18q0 -9 8 -10q8 1 8 10q-3 -4 -8 -4t-8 4" fill="#d8d4cc"/></g><g transform="translate(250,56)"><path d="M0 48q0 -24 11 -24q11 0 11 24z" fill="#a0607a"/><circle cx="11" cy="16" r="7.5" fill="#e9c39d"/><path d="M3.5 16q0 -9 7.5 -9t7.5 9q-3 -4 -7.5 -4t-7.5 4" fill="#d8d4cc"/><circle cx="11" cy="6" r="3.5" fill="#d8d4cc"/><circle cx="-6" cy="30" r="14" fill="url(#glow)"/><rect x="-9" y="26" width="6" height="9" rx="2" fill="#ffd27a"/></g><g transform="translate(176,84)"><circle cx="0" cy="18" r="7" fill="none" stroke="#222" stroke-width="2"/><circle cx="26" cy="18" r="7" fill="none" stroke="#222" stroke-width="2"/><path d="M0 18l10 -12h11l5 12" stroke="#3f8a5a" stroke-width="2.5" fill="none"/></g><path d="M0 150h360M0 160h360" stroke="#8a8a8a" stroke-width="2"/><g fill="#ffe7a8" opacity=".9"><circle cx="40" cy="80" r="1.5"/><circle cx="220" cy="70" r="1.5"/><circle cx="320" cy="90" r="1.5"/></g></svg>`;
+function cover(kind){const c=$('#cover');c.classList.add('on');stopWalk();
+ if(kind==='intro'){c.innerHTML=`<h1>甜水鎮</h1><p class="sub">沒有地址的信</p>${COVER_ART}<div class="txt">${INTRO}</div><p class="dim" style="max-width:400px">${HELP}</p><div class="row"><button class="pb pri" id="cGo">${S.started&&!S.done?'繼續送信':'上班去'}</button></div>`;
+  $('#cGo').onclick=()=>{c.classList.remove('on');if(!S.started){S.started=1;say('郵局裡電扇嗡嗡地轉。局長站在門口邊，好像在等你。');save()}render(true);fitMsg()};$('#cGo').focus();return}
+ c.innerHTML=`<h1 style="font-size:30px">送達</h1>${END_ART}<div class="txt">林伯接過信，看了很久很久。
+「三十七年，全鎮的人我都問過了，」他笑著搖頭，「就是沒想過要問自己。」
+
+「我每天下午總是先到糖廠門口，說是等五分車拿郵袋——其實是在等那個在月台邊賣冰的女孩子經過。她紮著辮子，從來不知道她叫什麼名字。」
+
+你把綠色腳踏車推到他面前。林伯伸手按了一下車鈴——
+叮、叮、叮——。
+
+遠遠的，糖廠的汽笛響了起來，跟三十七年前一模一樣。
+
+月台另一頭，有人提著手電筒，沿著鐵軌慢慢走過來。是雜貨店的阿婆——王月娥。
+「我每天傍晚都會來這裡走走，」她站在燈下，聲音有點抖，「三十七年了……終於又聽到這個鈴聲。」
+
+林伯站起來，手上拿著帽子。跟照片裡一模一樣。
+
+沒有地址的信，終於送到了。
+
+回郵局的路上，林伯把那頂舊郵差帽戴到你頭上：「明天開始，甜水鎮的信，就交給你了。」</div><p style="color:var(--gold);margin-top:14px">— 完 —</p><div class="stamps" style="max-width:320px;width:100%">${LIDS.map(l=>`<div class="stp on"><svg viewBox="0 0 30 40">${STAMP[l]}</svg></div>`).join('')}</div><p class="dim" style="text-align:center;margin-top:10px">用時 ${fmt(S.t)}・走了 ${S.steps} 步・試錯 ${S.tries} 次・看了 ${S.hints} 個提示・找到的貓 ${S.cats.length}/3</p><div class="row"><button class="pb" id="cBack">回到小鎮逛逛</button><button class="pb pri" id="cAgain">重新開始</button></div>`;
+ $('#cBack').onclick=()=>{c.classList.remove('on');render(true)};
+ $('#cAgain').onclick=()=>{S=fresh();hintLv={};sw=['R','R','R'];save();render(true);cover('intro')}}
+function ending(){S.done=1;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['tianshui']){_gd['tianshui']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}SND.bell();setTimeout(()=>SND.whistle(),1400);save();render();say('沒有地址的信，終於送到了。');cover('end')}
+/* ================= input ================= */
+const svg=$('#scr');
+svg.addEventListener('pointerdown',e=>{if($('#ov').classList.contains('on')||busy)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.floor((p.x+cam[0])/TS),y=Math.floor((p.y+cam[1])/TS);if(x<0||y<0||x>=W()||y>=H())return;walkTo(x,y)});
+function padMove(d){if(busy)return;stopWalk();if(d==='x'){const[dx,dy]=DIR[S.face];return bump(S.x+dx,S.y+dy,1)}const[dx,dy]=DIR[d];tryStep(dx,dy,1);render()}
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)padMove(b.dataset.d)});
+document.addEventListener('keydown',e=>{if($('#cover').classList.contains('on')||$('#ov').classList.contains('on')){if(e.key==='Escape')closePanel();return}
+ const k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',W:'u',S:'d',A:'l',D:'r'}[e.key];
+ if(k){e.preventDefault();padMove(k);return}
+ if(e.key===' '||e.key==='Enter'){e.preventDefault();padMove('x')}});
+setInterval(()=>{if(S.started&&!S.done&&!document.hidden&&!$('#cover').classList.contains('on')){S.t++;if(S.t%10===0)save()}},1000);
+new ResizeObserver(fitMsg).observe($('#msg'));
+/* ================= boot ================= */
+try{padAlways=localStorage.getItem(SAVE+'-pad')==='1';mute=localStorage.getItem(SAVE+'-mute')==='1'}catch(e){}
+load();S.ferrying=0;if(S.map==='town'&&S.x===5&&'~p'.includes(tile(5,S.y))){S.y=S.boat==='s'?22:17}render(true);say(S.msg||'',S.who||'');
+if(S.done)cover('end');else cover('intro');
+window.__G={idle:()=>!timer&&!busy,get S(){return S},walkTo,tryStep,bump,setFast:v=>{fast=v;app.classList.toggle('fast',v)},cam:()=>cam,STAGES,openHint,curStage:()=>curStage().n,flow,PT};
+}
+</script>
+</body>
+</html>

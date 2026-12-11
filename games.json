@@ -1,0 +1,291 @@
+{
+ "app": {
+  "versionCode": 2,
+  "download": "https://github.com/yufun168/escape-game-box/releases/latest"
+ },
+ "games": [
+  {
+   "id": "fengming",
+   "title": "鳳鳴戲院",
+   "subtitle": "白鶴的最後一個戲法",
+   "genre": "密室逃脫・魔術機關",
+   "type": "密室逃脫",
+   "blurb": "魔術師舅公留下的老戲院，九點一到門全鎖上。闖過十二個房間，讓白鶴在舞台上再飛一次。",
+   "saveKey": "fengming-v1",
+   "color": [
+    "#2a0e14",
+    "#e8c26a"
+   ],
+   "icon": "🎩",
+   "added": "2026-12-11",
+   "files": [
+    {
+     "path": "games/fengming/index.html",
+     "sha256": "249b4885bf534abcf84c575036a60543d8619097b437cdfe28522bc0bae04d3a"
+    }
+   ],
+   "version": "ee0f9c824d93e70f"
+  },
+  {
+   "id": "zoo",
+   "title": "晨光動物園",
+   "subtitle": "九點開門",
+   "genre": "地圖探索・解謎",
+   "blurb": "雷雨夜柵門全開，九點開園前把八區動物送回家，再從猴子阿皮手上拿回鑰匙。",
+   "saveKey": "zoo-v1",
+   "color": [
+    "#183024",
+    "#ffd36b"
+   ],
+   "icon": "🐘",
+   "added": "2026-12-11",
+   "files": [
+    {
+     "path": "games/zoo/index.html",
+     "sha256": "d499c250be4c6bd519a150aa07adc18d2be4fd5ccfe48afcd5cbe3319ad58487"
+    }
+   ],
+   "version": "fcee13d735253176"
+  },
+  {
+   "id": "xingguang",
+   "title": "星光樂園",
+   "subtitle": "最後一夜",
+   "genre": "地圖探索・解謎",
+   "blurb": "1999 跨年夜，叫醒老樂園的八個設施，迎接最後一場煙火。",
+   "saveKey": "xingguang-v1",
+   "color": [
+    "#10142c",
+    "#ffd36b"
+   ],
+   "icon": "🎡",
+   "added": "2026-12-11",
+   "files": [
+    {
+     "path": "games/xingguang/index.html",
+     "sha256": "660b98fdc2957a7b92bc1d261cbee8c3f904ffa3a8a1ab11bcb6841bd170940e"
+    }
+   ],
+   "version": "d6082d6220a93b72"
+  },
+  {
+   "id": "tiansheng",
+   "title": "天聲電台",
+   "subtitle": "最後的台呼",
+   "genre": "密室逃脫・聲音機關",
+   "blurb": "拆台前夜被鎖在老電台，闖過十二個房間，讓爺爺的音樂鐘再唱一次。",
+   "saveKey": "tiansheng-v1",
+   "color": [
+    "#1b2030",
+    "#f3b54a"
+   ],
+   "icon": "📻",
+   "added": "2026-12-11",
+   "files": [
+    {
+     "path": "games/tiansheng/index.html",
+     "sha256": "4617e1b1ce62ee72183494f6573f0d04590c5ae47f845f40afcf34ef76318b57"
+    }
+   ],
+   "version": "277b70fa6437fe41"
+  },
+  {
+   "id": "xiuyue",
+   "title": "秀月冰果室",
+   "subtitle": "七夕前的七天",
+   "genre": "經營・解謎",
+   "blurb": "接手阿嬤的台南老冰果室，七天賺齊房租，解開帳本裡「欠阿堂一碗」的祕密。",
+   "saveKey": "xiuyue-v1",
+   "color": [
+    "#2b4a45",
+    "#f2c14e"
+   ],
+   "icon": "🍧",
+   "added": "2026-12-11",
+   "files": [
+    {
+     "path": "games/xiuyue/index.html",
+     "sha256": "f5ffd9fce44654e89b592c5726629f0bca4c6c02f14b1c22d5a67fc617657235"
+    }
+   ],
+   "version": "1de976620d1b9f7e"
+  },
+  {
+   "id": "tianshui",
+   "title": "甜水鎮",
+   "subtitle": "沒有地址的信",
+   "genre": "地圖探索・推理",
+   "blurb": "糖廠小鎮的郵差第一天，送完八封信，找出無名信的主人。",
+   "saveKey": "tianshui-v1",
+   "color": [
+    "#2a2418",
+    "#f3c76b"
+   ],
+   "icon": "✉️",
+   "added": "2026-12-11",
+   "files": [
+    {
+     "path": "games/tianshui/index.html",
+     "sha256": "5d93cb43c0b22a290168d23ff759c4c3caff4ac1a84f5dff33292b6a13025c98"
+    }
+   ],
+   "version": "cdc96e44508f3e6a"
+  },
+  {
+   "id": "hotaru",
+   "title": "螢火谷",
+   "subtitle": "阿嬤的手繪地圖",
+   "genre": "地圖探索・收集",
+   "blurb": "夏夜山村，跟著阿嬤的地圖收齊五盞螢火燈。",
+   "saveKey": "hotaru-v1",
+   "color": [
+    "#1f3d2b",
+    "#c9e86b"
+   ],
+   "icon": "🏮",
+   "added": "2026-12-10",
+   "files": [
+    {
+     "path": "games/hotaru/index.html",
+     "sha256": "8933b53ff8a1f86ee493bbc3ab0c3cadfb1b93d7924a751fa96c0bbdae8494f2"
+    }
+   ],
+   "version": "6f784b84b9b95081"
+  },
+  {
+   "id": "qianjixia",
+   "title": "千機匣",
+   "subtitle": "柏師傅的最後一課",
+   "genre": "機關盒・動手解謎",
+   "blurb": "鹿港老木作鋪，一層層打開師傅留下的機關匣。",
+   "saveKey": "qianjixia-v1",
+   "color": [
+    "#3b2416",
+    "#e0a96d"
+   ],
+   "icon": "🗝️",
+   "added": "2026-12-10",
+   "files": [
+    {
+     "path": "games/qianjixia/index.html",
+     "sha256": "69805ae995606f4758924b950474d5e3663c7da372d805601122c40c68389836"
+    }
+   ],
+   "version": "d41c330954800e3f"
+  },
+  {
+   "id": "chunguang",
+   "title": "春光寫真館",
+   "subtitle": "元宵的最後一張",
+   "genre": "走進相片・改寫過去",
+   "blurb": "拆除前夜，走進 1968 年的相片裡。",
+   "saveKey": "chunguang-v1",
+   "color": [
+    "#4a2c2a",
+    "#f2c48d"
+   ],
+   "icon": "📷",
+   "added": "2026-12-09",
+   "files": [
+    {
+     "path": "games/chunguang/index.html",
+     "sha256": "aef8905efdc1774d1cd3b0c9bd9e6484e9892c434659610cb2641415811c4830"
+    }
+   ],
+   "version": "5318e173df758917"
+  },
+  {
+   "id": "frostloop",
+   "title": "霜嶺驛",
+   "subtitle": "23:47",
+   "genre": "時間迴圈",
+   "blurb": "冬至夜的山中車站，同一夜不斷重來。",
+   "saveKey": "frostloop-v1",
+   "color": [
+    "#14253d",
+    "#a9d4f5"
+   ],
+   "icon": "🚉",
+   "added": "2026-12-09",
+   "files": [
+    {
+     "path": "games/frostloop/index.html",
+     "sha256": "3daa455f0783476209d24ab26205eb8e5006e11a1fb48c273acbc59ac3cee1e3"
+    }
+   ],
+   "version": "e6a46d7c9f8d93d9"
+  },
+  {
+   "id": "tsukikakure",
+   "title": "月隱之藏",
+   "subtitle": "白萩屋的尋寶解碼",
+   "genre": "尋寶・解碼",
+   "blurb": "中秋夜的老町家，解開祖母留下的暗號。",
+   "saveKey": "tsukikakure-v1",
+   "color": [
+    "#1d1b3a",
+    "#f3e3a2"
+   ],
+   "icon": "🌕",
+   "added": "2026-12-08",
+   "files": [
+    {
+     "path": "games/tsukikakure/index.html",
+     "sha256": "4f42bde8850616c5ff3a94216935046024e1530286054c6dd8a2e0621929f6b0"
+    }
+   ],
+   "version": "f15f5dac28a9c0aa"
+  },
+  {
+   "id": "tidelamp",
+   "title": "汐燈",
+   "subtitle": "鷺嶼燈塔",
+   "genre": "分支結局",
+   "blurb": "颱風夜，燈塔熄了，你的選擇決定結局。",
+   "saveKey": "tidelamp-v1",
+   "color": [
+    "#0f2e3a",
+    "#ffd36b"
+   ],
+   "icon": "🌊",
+   "added": "2026-12-08",
+   "files": [
+    {
+     "path": "games/tidelamp/index.html",
+     "sha256": "c9cc3dc45740de4f76227410744f021e38529db0e13ea5d94053c0a035e332b2"
+    }
+   ],
+   "version": "a1519c597b6639e9"
+  },
+  {
+   "id": "fogbell",
+   "title": "霧鐘館",
+   "subtitle": "第十三聲",
+   "genre": "推理・三章",
+   "blurb": "霧中的洋館，鐘敲了第十三聲。",
+   "saveKey": "fogbell-save-v1",
+   "color": [
+    "#2a2233",
+    "#c9b6e4"
+   ],
+   "icon": "🔔",
+   "added": "2026-12-07",
+   "files": [
+    {
+     "path": "games/fogbell/index.html",
+     "sha256": "04c0616f7eb3fbe2c4ad13c80f11b0c89748c460e1523c9922eb656e5810b631"
+    }
+   ],
+   "version": "8fe1ff5aaa7898d4"
+  }
+ ],
+ "shell": {
+  "files": [
+   {
+    "path": "shell/index.html",
+    "sha256": "06152887a70e5d26cdd6553120f75d30a2ab8efebe08651a878c3f997faa7fa1"
+   }
+  ],
+  "version": "a0af13fc3c8a4b87"
+ }
+}

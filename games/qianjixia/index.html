@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>千機匣：柏師傅的最後一課</title>
+<meta name="claude:search" content="一款以古董機關盒為主題的解謎網頁遊戲，只有一個結局。玩家一層一層打開木匣：推動四季滑條、裝齒輪轉指針、旋轉木槽讓銅珠滾過、轉三環字鎖、拆解再裝回六合榫。深色木紋與黃銅風格，支援手機直式與桌機。">
+<style>
+:root{--bg:#1b130e;--paper:#f3e6cc;--ink:#2a1a10;--brass:#d4a64a;--txt:#f1e4cc;--dim:#b89c78;--line:#4a3424}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#2b1e15,#140d09 70%);color:var(--txt);font-family:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",serif;overflow:hidden}
+#app{height:100vh;height:100dvh;max-width:620px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+#top{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line)}
+#top h1{font-size:17px;margin:0;letter-spacing:3px;white-space:nowrap;color:#f0d58a}
+#pips{display:flex;gap:4px;flex:1;justify-content:center}
+.pip{width:16px;height:6px;border-radius:3px;background:#3d2c20}
+.pip.done{background:var(--brass)}.pip.cur{background:#f6e3a3;box-shadow:0 0 6px #f0d58a}
+.tb{background:#3a281b;color:var(--txt);border:1px solid #5a412c;border-radius:8px;height:32px;padding:0 10px;font:inherit;font-size:14px;cursor:pointer}
+#layername{height:26px;flex:none;text-align:center;font-size:14px;color:var(--dim);line-height:26px;letter-spacing:3px}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:2px 6px}
+#svg{width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#next{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:none;background:linear-gradient(#e9c46a,#b88a2e);color:#2a1a10;border:0;border-radius:22px;height:44px;padding:0 26px;font:inherit;font-size:17px;font-weight:bold;letter-spacing:2px;box-shadow:0 4px 14px #000a;cursor:pointer;z-index:5;animation:glow 1.6s infinite}
+@keyframes glow{50%{box-shadow:0 0 22px #f0d58aaa}}
+#msgwrap{height:98px;flex:none;position:relative}
+#msg{position:absolute;left:8px;right:8px;bottom:2px;height:92px;background:#2a1d14f2;border:1px solid #5a412c;border-radius:10px;padding:9px 12px 8px;font-size:15px;line-height:1.55;overflow:hidden;transition:height .2s}
+#msg.open{height:min(62vh,440px);overflow:auto;z-index:30;box-shadow:0 -6px 20px #000a}
+#msg p{margin:0 0 8px}#msg p.old{color:#a8916f;font-size:14px}
+#msgmore{position:absolute;right:16px;bottom:8px;z-index:31;background:#5a412c;color:#f1e4cc;border:0;border-radius:10px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer}
+#inv{height:calc(70px + env(safe-area-inset-bottom));flex:none;display:flex;gap:8px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));overflow-x:auto}
+.it{width:56px;height:56px;flex:none;border-radius:10px;background:#3a281b;border:1px solid #6a4c32;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--txt);cursor:pointer;padding:2px}
+.it svg{width:30px;height:30px}
+.it.new{animation:pop .8s 2}@keyframes pop{50%{transform:scale(1.12);border-color:#f0d58a}}
+.invlbl{font-size:12px;color:#7a6650;align-self:center;padding-left:4px}
+.ov{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;padding:10px}
+.ov.on{display:flex}
+.card{background:var(--paper);color:var(--ink);border-radius:14px;width:100%;max-width:460px;max-height:92%;overflow:auto;padding:20px 20px 16px;box-shadow:0 8px 30px #000}
+.card h2{margin:0 0 10px;font-size:19px;letter-spacing:2px}
+.card p{line-height:1.75;margin:0 0 10px;font-size:16px}
+.card .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.btn{background:#5b3a20;color:#f8ecd4;border:0;border-radius:10px;height:42px;padding:0 18px;font:inherit;font-size:16px;cursor:pointer}
+.btn.ghost{background:transparent;color:#5b3a20;border:1px solid #5b3a20}
+.poem{font-size:21px;line-height:2.1;letter-spacing:4px;text-align:center;margin:8px 0 12px}
+.dot{position:relative}.dot::after{content:"";position:absolute;right:-1px;top:4px;width:4px;height:4px;border-radius:50%;background:#9b2d1f}
+.hint{background:#ead9b6;border-radius:8px;padding:8px 10px;margin:0 0 8px;line-height:1.6;font-size:15px}
+.letter{white-space:pre-line;line-height:1.9;font-size:16px;background:#fbf3e2;border:1px solid #d8c49c;border-radius:8px;padding:12px 14px}
+.seal{display:flex;gap:16px;justify-content:center;margin:12px 0}
+.seal>div{width:96px;height:96px;border:4px solid #a52a1c;color:#a52a1c;border-radius:6px;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;gap:4px;font-size:28px;font-weight:bold;line-height:1.15;background:#fff6}.seal span{display:flex;flex-direction:column;align-items:center}
+.card input{width:100%;height:44px;font:inherit;font-size:18px;padding:0 10px;border:1px solid #b79c70;border-radius:8px;background:#fffaf0;margin:6px 0}
+.stats{font-size:14px;color:#6b5238;text-align:center;margin-top:6px}
+.sb{cursor:pointer}
+.sb:active>rect,.sb:active>circle{filter:brightness(1.35)}
+svg text{font-family:inherit;pointer-events:none}
+.shake{animation:sh .35s}@keyframes sh{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@media (min-width:700px){#msg{font-size:16px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <h1>千機匣</h1>
+    <div id="pips"></div>
+    <button class="tb" id="bHint">提示</button>
+    <button class="tb" id="bMenu">☰</button>
+  </div>
+  <div id="layername"></div>
+  <div id="stage">
+    <svg id="svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="gW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c6a3c"/><stop offset="1" stop-color="#5f3b1f"/></linearGradient>
+        <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3426"/><stop offset="1" stop-color="#241812"/></linearGradient>
+        <linearGradient id="gF" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3c2a1f"/><stop offset="1" stop-color="#1a110c"/></linearGradient>
+        <linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#9e7226"/></linearGradient>
+        <radialGradient id="gBall" cx=".35" cy=".35"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#d8a84a"/><stop offset="1" stop-color="#7a5318"/></radialGradient>
+        <pattern id="grain" width="60" height="14" patternUnits="userSpaceOnUse"><path d="M0 7 Q15 2 30 7 T60 7" stroke="#00000022" stroke-width="1.2" fill="none"/><path d="M0 12 Q20 9 40 12 T60 11" stroke="#ffffff10" fill="none"/></pattern>
+        <clipPath id="c1"><rect x="64" y="82" width="272" height="238"/></clipPath>
+      </defs>
+      <g id="L"></g>
+    </svg>
+    <button id="next">打開下一層 ▸</button>
+  </div>
+  <div id="msgwrap"><div id="msg"></div><button id="msgmore" style="display:none">展開</button></div>
+  <div id="inv"></div>
+
+  <div class="ov" id="ovStory"><div class="card" id="storyCard"></div></div>
+  <div class="ov" id="ovHint"><div class="card" id="hintCard"></div></div>
+  <div class="ov" id="ovInsp"><div class="card" id="inspCard"></div></div>
+  <div class="ov" id="ovMenu"><div class="card">
+    <h2>選單</h2>
+    <p style="font-size:14px;color:#6b5238">進度會自動保存，關掉再開會從同一層繼續。</p>
+    <div class="row" style="justify-content:flex-start">
+      <button class="btn" id="bStoryAgain">重看開場</button>
+      <button class="btn ghost" id="bReset">重新開始</button>
+      <button class="btn ghost" id="bMenuClose">關閉</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const KEY='qianjixia-v1';
+const LN=['','第一層・蓋・四季滑條','第二層・側・齒輪鎖','第三層・屜・銅珠滑道','第四層・底・三環字鎖','第五層・芯・六合榫','第六層・歸・最後一格'];
+const mod=(a,n)=>((a%n)+n)%n;
+const T3=['S','C','S','C','S','C','C','S','S'];
+const DIAL=['檜','楠','樟','檀','柏','櫸'];
+const RINGS=[['寸','手','心','紋','路','木','鑿','匣'],['自','來','有','去','順','性','開','方'],['匠','知','急','理','一','刨','心','莫']];
+const RANS=[5,2,6];
+const PIECES=['鑽','曲尺','墨斗','鋸','刨','鑿'];
+const DEP6={'鑽':[],'曲尺':['鑽'],'墨斗':['鑽'],'鋸':['曲尺','墨斗'],'刨':['鋸'],'鑿':['刨']};
+
+function fresh(){return{layer:0,l1:[0,4,4,3],l2:{gear:null,crank:0,ptr:0,gearDeg:0},l3:[1,1,0,2,0,0,3,1,1],l4:[0,0,0],
+ l5:{pushed:false,out:{}},l6:{in:{},sock:false,turned:false},inv:['note'],won:{},hints:[0,0,0,0,0,0,0],hintsUsed:0,tries:0,
+ start:Date.now(),log:[],ended:false,name:'',seen:{}}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||typeof S.layer!=='number')S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let busy=false;
+
+/* ---------- items ---------- */
+const ICON={
+ note:'<svg viewBox="0 0 30 30"><rect x="6" y="4" width="18" height="22" rx="2" fill="#f3e6cc"/><path d="M9 10h12M9 14h12M9 18h8" stroke="#6b4a2a" stroke-width="1.5"/></svg>',
+ gear:'<svg viewBox="0 0 30 30"><path d="'+gearPath(15,15,12,12)+'" fill="url(#gBi)"/><circle cx="15" cy="15" r="3.5" fill="#3a281b"/><defs><linearGradient id="gBi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset="1" stop-color="#9e7226"/></linearGradient></defs></svg>',
+ poem:'<svg viewBox="0 0 30 30"><rect x="5" y="6" width="20" height="18" fill="#efd9ae"/><rect x="3" y="5" width="3" height="20" rx="1.5" fill="#7a4b26"/><rect x="24" y="5" width="3" height="20" rx="1.5" fill="#7a4b26"/><path d="M11 9v12M15 9v12M19 9v12" stroke="#4a3020" stroke-width="1.3" stroke-dasharray="2 1.5"/></svg>',
+ key:'<svg viewBox="0 0 30 30"><circle cx="9" cy="15" r="6" fill="none" stroke="#e2b85c" stroke-width="3"/><path d="M15 15h12M23 15v5M27 15v4" stroke="#e2b85c" stroke-width="3"/></svg>'
+};
+const ITEMS={
+ note:{name:'師傅的字條',short:'字條',html:()=>`<p>壓在匣底的字條，是師傅那手歪歪的鋼筆字：</p><div class="letter">小禾：
+打得開，鋪子交給你；
+打不開，就把它放回木頭堆裡。
+拆開的，要記得裝回去。
+　　　　　　　　　　——柏</div>`},
+ gear:{name:'小銅齒輪',short:'銅齒輪',html:()=>`<p>一枚十二齒的小銅齒輪，從蓋子內側掉出來的。齒尖銼得很細，背面刻了個小小的「柏」字。</p><p>匣子側面有兩根空著的軸，應該是裝在那裡的。</p>`},
+ poem:{name:'詩箋',short:'詩箋',html:()=>`<p>壓在銅珠洞下的一張摺得方方正正的詩箋，是師傅的字：</p><div class="poem">寸<span class="dot">木</span>在手莫心急<br>紋理自<span class="dot">有</span>來去路<br>一鑿一刨順其性<br>匣開方知匠人<span class="dot">心</span></div><p style="font-size:14px;color:#6b5238">紙有點舊，墨色深淺不一。湊近一點看……</p>`},
+ key:{name:'黃銅鑰匙',short:'鑰匙',html:()=>`<p>一把只有小指長的黃銅鑰匙，藏在六合榫正中那根「鑽」的肚子裡。柄上纏著一圈細細的紅線。</p><p>可是匣子上，你還沒看到任何鑰匙孔。</p>`}
+};
+
+/* ---------- helpers ---------- */
+function gearPath(cx,cy,r,n){let d='';const ri=r-r*.22;const p=(a,rr)=>(cx+rr*Math.sin(a)).toFixed(1)+','+(cy-rr*Math.cos(a)).toFixed(1);
+ for(let i=0;i<n;i++){const a=i/n*2*Math.PI,s=2*Math.PI/n;d+=(i?'L':'M')+p(a,ri)+'L'+p(a+s*.2,r)+'L'+p(a+s*.5,r)+'L'+p(a+s*.7,ri);}return d+'Z'}
+function btn(x,y,w,h,label,act,fs){return `<g class="sb" data-a="${act}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="#4a3220" stroke="#c89a4a" stroke-width="1.5"/><text x="${x+w/2}" y="${y+h/2+6}" text-anchor="middle" font-size="${fs||17}" fill="#f6e6c2">${label}</text></g>`}
+function frame(){return `<rect x="14" y="14" width="372" height="372" rx="18" fill="url(#gF)"/><rect x="14" y="14" width="372" height="372" rx="18" fill="url(#grain)"/><rect x="20" y="20" width="360" height="360" rx="14" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2"/>`}
+const L=$('#L');
+function setT(id,t){const e=document.getElementById(id);if(e)e.style.transform=t}
+function shake(){const s=$('#svg');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}
+function fail(t){S.tries++;msg(t);shake();save()}
+
+/* ---------- message ---------- */
+function msg(t){S.log.push(t);if(S.log.length>40)S.log.shift();renderMsg();}
+function renderMsg(){const m=$('#msg'),open=m.classList.contains('open');
+ if(open){m.innerHTML=S.log.map((t,i)=>`<p class="${i<S.log.length-1?'old':''}">${t}</p>`).join('');m.scrollTop=m.scrollHeight;}
+ else{m.innerHTML=`<p>${S.log[S.log.length-1]||''}</p>`;}
+ $('#msgmore').style.display=(open||S.log.length>1||m.scrollHeight>m.clientHeight+2)?'block':'none';
+ $('#msgmore').textContent=open?'收起':'展開';}
+$('#msgmore').onclick=()=>{$('#msg').classList.toggle('open');renderMsg()};
+
+/* ---------- inventory ---------- */
+let newItem=null;
+function renderInv(){const v=$('#inv');v.innerHTML=S.inv.map(k=>`<div class="it${k===newItem?' new':''}" data-i="${k}">${ICON[k]}<span>${ITEMS[k].short}</span></div>`).join('')+(S.inv.length?'<span class="invlbl">點物品可細看</span>':'');}
+$('#inv').onclick=e=>{const t=e.target.closest('[data-i]');if(!t)return;const k=t.dataset.i;
+ $('#inspCard').innerHTML=`<h2>${ITEMS[k].name}</h2>${ITEMS[k].html()}<div class="row"><button class="btn" data-close>收起來</button></div>`;
+ $('#ovInsp').classList.add('on');S.seen[k]=1;save();};
+function give(k){if(!S.inv.includes(k))S.inv.push(k);newItem=k;renderInv();}
+function take(k){S.inv=S.inv.filter(x=>x!==k);renderInv();}
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]'))e.target.closest('.ov').classList.remove('on')});
+
+/* ---------- chrome ---------- */
+function renderTop(){$('#pips').innerHTML=[1,2,3,4,5,6].map(i=>`<div class="pip ${S.won[i]?'done':(i===S.layer?'cur':'')}"></div>`).join('');
+ $('#layername').textContent=LN[S.layer]||'';
+ $('#next').style.display=(S.layer>=1&&S.layer<6&&S.won[S.layer])?'block':'none';}
+
+/* ---------- layer builders ---------- */
+const INTRO={
+1:'黑柿木小匣捧在手裡沉甸甸的。蓋面嵌著四條刻了「春燕、夏荷、秋菊、冬梅」的木條，兩側各有推鈕，上下框各釘著一顆小銅釘。木條上都有一道暗槽。',
+2:'蓋子內側刻著四個字：「<b>指向吾名</b>」。匣子側面露出一組銅齒輪：左邊一支搖柄，中間兩根空軸（甲、乙），右邊一面刻了六種木名的轉盤。剛才掉出來的小銅齒輪，大小剛好能套上空軸。',
+3:'側板「喀」地鬆開，抽出一個淺淺的抽屜：九塊能轉動的小木塊，每塊刻著一道槽。左上角的漏斗裡卡著一顆銅珠，右下角外面有個小圓洞。',
+4:'抽屜底下翻出三圈套在一起的字環，最上方嵌著一個銅框，正中一顆圓鈕，看起來可以按下去。字環上的字，好像在哪裡見過。',
+5:'字環一沉，底座整個掀開，一團六根木頭交扣的榫木升了上來──<b>六合榫</b>。每根木頭上都刻了一種工具名：鑿、墨斗、鋸、刨、曲尺……正中間那塊方頭上，還刻著一個小小的箭頭。',
+6:'六合榫散在桌上，你握著那把黃銅小鑰匙，翻遍了匣子卻找不到鑰匙孔──只有匣頂一個方方正正的空洞，大小剛好是……一整顆六合榫。字條上那句話浮上心頭：「拆開的，要記得裝回去。」'};
+const MEM={
+1:'蓋子順著暗槽滑開。你想起第一天進鋪子，師傅叫你推刨子推了整整一個月。「手穩了，心才會穩。」他說。<br>一枚小銅齒輪「叮」地掉進你手心。',
+2:'鎖桿一拉，側板鬆開了。師傅說過，他年輕時在台北的鐘錶行當過三年學徒，後來才回鹿港做木。這些銅齒輪，是他一齒一齒自己銼出來的。',
+3:'銅珠滾進圓洞，匣底「答」一聲彈開一片薄板，夾著一張詩箋。珠子滾過的木槽磨得像玻璃一樣滑──「看不見的地方，更要做好。」這也是他常說的。',
+4:'「木、有、心。」字環咬合的那一刻，你忽然鼻酸。師傅罵人的時候最常說：「你把木頭當死的，它就給你裂。」',
+5:'中心的「鑽」從中間裂成兩半，裡面躺著一把黃銅小鑰匙。六合榫是師傅教你的第一個榫卯。你那時拆了三天，他在旁邊泡茶，一句提示也沒給。'};
+
+function build(){L.innerHTML='';busy=false;
+ const b=[null,b1,b2,b3,b4,b5,b6][S.layer];if(b)b();renderTop();}
+
+/* L1 四季滑條 */
+const MOV1={0:[[0,1]],1:[[1,1],[0,1]],2:[[2,1]],3:[[3,1],[2,-1]]};
+function b1(){const se=[['春','燕'],['夏','荷'],['秋','菊'],['冬','梅']];let h=frame();
+ h+=`<g id="LG" style="transition:transform 1s,opacity 1s">`;
+ h+=`<rect x="60" y="64" width="280" height="272" rx="8" fill="#140c08"/>`;
+ h+=`<g id="pinT" style="transition:transform .5s"><circle cx="200" cy="72" r="7" fill="url(#gB)" stroke="#5a3d12"/></g><circle cx="200" cy="328" r="7" fill="url(#gB)" stroke="#5a3d12"/>`;
+ h+=`<g clip-path="url(#c1)">`;
+ se.forEach((s,i)=>{const y=86+i*58;h+=`<g id="s${i}" style="transition:transform .35s;transform:translateX(${(S.l1[i]-2)*40}px)">
+  <rect x="-20" y="${y}" width="440" height="52" rx="4" fill="url(#gD)" stroke="#120a06"/><rect x="-20" y="${y}" width="440" height="52" fill="url(#grain)"/>
+  ${[90,310].map(x=>`<text x="${x}" y="${y+34}" text-anchor="middle" font-size="22" fill="#c9a26a" opacity=".85">${s[0]}${s[1]}</text>`).join('')}
+  <rect x="193" y="${y}" width="14" height="52" fill="#0b0604"/><rect x="193" y="${y}" width="3" height="52" fill="#000"/></g>`});
+ h+=`</g>`;
+ se.forEach((s,i)=>{const y=86+i*58+26;
+  h+=`<g class="sb" data-a="l1:${i}:-1"><circle cx="38" cy="${y}" r="21" fill="#4a3220" stroke="#c89a4a" stroke-width="1.5"/><text x="37" y="${y+6}" text-anchor="middle" font-size="16" fill="#f6e6c2">◀</text></g>`;
+  h+=`<g class="sb" data-a="l1:${i}:1"><circle cx="362" cy="${y}" r="21" fill="#4a3220" stroke="#c89a4a" stroke-width="1.5"/><text x="363" y="${y+6}" text-anchor="middle" font-size="16" fill="#f6e6c2">▶</text></g>`;
+  h+=`<text x="38" y="${y-24}" text-anchor="middle" font-size="12" fill="#b89c78">${s[0]}</text>`;});
+ h+=`<text x="200" y="365" text-anchor="middle" font-size="14" fill="#b89c78">四道暗槽對齊銅釘，銅釘才落得下去</text></g>`;
+ L.innerHTML=h;if(S.won[1])wonLook();}
+function act1(i,d){i=+i;d=+d;const nv=S.l1.slice();for(const [k,m] of MOV1[i])nv[k]+=m*d;
+ if(nv.some(v=>v<0||v>4)){fail('推不動──有一條木條已經頂到盡頭了。');return}
+ S.l1=nv;nv.forEach((v,k)=>setT('s'+k,`translateX(${(v-2)*40}px)`));
+ if(i===1&&!S.seen.c1){S.seen.c1=1;msg('推動「夏荷」，上面的「春燕」竟然也跟著同方向挪了一格──底下是連在一起的。')}
+ else if(i===3&&!S.seen.c3){S.seen.c3=1;msg('推動「冬梅」，「秋菊」卻往反方向退了一格。')}
+ else{const al=nv.filter(v=>v===2).length;msg(al===4?'':`對準銅釘的暗槽：${al} / 4。`)}
+ save();
+ if(nv.every(v=>v===2)){busy=true;msg('四道暗槽連成一直線──上方的銅釘「叩」地一聲落了下去。');
+  setTimeout(()=>setT('pinT','translateY(250px)'),250);
+  setTimeout(()=>{win(1);give('gear');},1100);}}
+
+/* L2 齒輪 */
+const AX={甲:[200,128],乙:[200,262]};
+function b2(){const g=S.l2;let h=frame()+`<g id="LG" style="transition:transform 1s,opacity 1s">`;
+ h+=`<text x="200" y="44" text-anchor="middle" font-size="15" fill="#d9b978">蓋內刻字：「指向吾名」</text>`;
+ // crank
+ h+=`<g id="crank" style="transition:transform .9s ease-in-out;transform-box:view-box;transform-origin:85px 212px;transform:rotate(${g.crank}deg)"><path d="${gearPath(85,212,46,16)}" fill="url(#gB)" stroke="#6b4a14"/><circle cx="85" cy="212" r="10" fill="#3a281b"/><rect x="80" y="150" width="10" height="62" fill="#7a4b26"/><circle cx="85" cy="150" r="12" fill="#5b3a20" stroke="#c89a4a" stroke-width="2"/></g>`;
+ h+=`<text x="85" y="282" text-anchor="middle" font-size="13" fill="#b89c78">搖柄</text>`;
+ // axles
+ for(const k of ['甲','乙']){const [x,y]=AX[k];
+  if(g.gear===k){h+=`<g class="sb" data-a="l2:ax:${k}"><g id="gearOn" style="transition:transform .9s ease-in-out;transform-box:view-box;transform-origin:${x}px ${y}px;transform:rotate(${g.gearDeg}deg)"><path d="${gearPath(x,y,30,12)}" fill="url(#gB)" stroke="#6b4a14"/><circle cx="${x}" cy="${y}" r="6" fill="#3a281b"/><text x="${x}" y="${y-12}" text-anchor="middle" font-size="9" fill="#5a3d12">柏</text></g><circle cx="${x}" cy="${y}" r="34" fill="transparent"/></g>`;}
+  else h+=`<g class="sb" data-a="l2:ax:${k}"><circle cx="${x}" cy="${y}" r="32" fill="#00000033" stroke="#c89a4a" stroke-dasharray="5 4" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="6" fill="url(#gB)"/></g>`;
+  h+=`<text x="${x}" y="${y+50}" text-anchor="middle" font-size="13" fill="#d9b978">${k}軸</text>`;}
+ h+=`<path d="M131 190 L168 150 M131 236 L168 244" stroke="#c89a4a55" stroke-width="2" stroke-dasharray="3 4"/>`;
+ h+=`<path d="M232 128 Q262 150 268 170 M232 262 Q258 252 270 244" stroke="#c89a4a55" stroke-width="2" stroke-dasharray="3 4"/>`;
+ h+=`<text x="240" y="112" font-size="10" fill="#9c8462">接外圈</text><text x="240" y="292" font-size="10" fill="#9c8462">接內圈</text>`;
+ // dial
+ const cx=312,cy=212;h+=`<circle cx="${cx}" cy="${cy}" r="66" fill="url(#gD)" stroke="#c89a4a" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="66" fill="url(#grain)"/>`;
+ DIAL.forEach((c,k)=>{const a=k*Math.PI/3,x=cx+48*Math.sin(a),y=cy-48*Math.cos(a);h+=`<text x="${x.toFixed(1)}" y="${(y+7).toFixed(1)}" text-anchor="middle" font-size="19" fill="${c==='柏'?'#f6e3a3':'#e8d2a8'}">${c}</text>`});
+ h+=`<g id="ptr" style="transition:transform .9s ease-in-out;transform-box:view-box;transform-origin:${cx}px ${cy}px;transform:rotate(${g.ptr}deg)"><path d="M${cx} ${cy-32} L${cx-6} ${cy} L${cx+6} ${cy}Z" fill="#c33"/><circle cx="${cx}" cy="${cy}" r="7" fill="url(#gB)"/></g>`;
+ h+=`<g id="lever" style="transition:transform .3s;transform-box:view-box;transform-origin:350px 60px"><rect x="345" y="60" width="10" height="56" rx="4" fill="#7a4b26"/><circle cx="350" cy="58" r="9" fill="url(#gB)"/></g>`;
+ h+=btn(18,330,116,46,'↻ 順轉一圈','l2:turn:1',16)+btn(142,330,116,46,'↺ 逆轉一圈','l2:turn:-1',16)+btn(266,330,116,46,'拉鎖桿','l2:pull',16);
+ h+='</g>';L.innerHTML=h;if(S.won[2])wonLook();}
+function ptrName(){return DIAL[mod(Math.round(S.l2.ptr/60),6)]}
+function act2(a,b){const g=S.l2;
+ if(a==='ax'){if(g.gear===b){g.gear=null;give('gear');const back=mod(g.ptr,360)!==0;g.ptr=Math.round(g.ptr/360)*360;msg(`你把銅齒輪從${b}軸上拔了下來。`+(back?'轉盤沒了咬合，「嗒」地彈回「檜」。':''))}
+  else if(g.gear){msg(`齒輪已經裝在${g.gear}軸上了，要換位置得先把它拔下來。`);return}
+  else if(S.inv.includes('gear')){g.gear=b;take('gear');msg(`銅齒輪「喀」地套上${b}軸，跟搖柄和轉盤咬在一起了。`)}
+  else{msg('空軸。少了一枚齒輪。');return}
+  save();build();return}
+ if(a==='turn'){const d=+b;busy=true;g.crank+=360*d;setT('crank',`rotate(${g.crank}deg)`);
+  if(!g.gear){msg('搖柄嘩嘩空轉，轉盤一動也不動──中間少了東西把力傳過去。');save();setTimeout(()=>busy=false,900);return}
+  const step=g.gear==='甲'?120:180;g.gearDeg-=360*d*16/12;g.ptr+=step*d;setT('gearOn',`rotate(${g.gearDeg}deg)`);setT('ptr',`rotate(${g.ptr}deg)`);
+  setTimeout(()=>{busy=false;msg(`搖柄${d>0?'順':'逆'}轉一圈，轉盤指針停在「${ptrName()}」。`);save()},900);return}
+ if(a==='pull'){setT('lever','rotate(-25deg)');setTimeout(()=>setT('lever','rotate(0deg)'),350);
+  if(g.gear&&ptrName()==='柏'){busy=true;msg('指針正對「柏」──鎖桿順順地被拉了下來。');setTimeout(()=>win(2),700)}
+  else fail(`鎖桿卡得死死的。指針現在指著「${ptrName()}」。`)}}
+
+/* L3 銅珠滑道 */
+const rotB=(b,r)=>{for(let i=0;i<r;i++)b=((b<<1)|(b>>3))&15;return b};
+const edges=i=>rotB(T3[i]==='S'?5:3,mod(S.l3[i],4));
+const TC=(r,c)=>[120+80*c,110+80*r];
+function b3(){let h=frame()+`<g id="LG" style="transition:transform 1s,opacity 1s">`;
+ h+=`<rect x="74" y="64" width="252" height="252" rx="8" fill="#140c08"/>`;
+ h+=`<path d="M100 40 L140 40 L128 66 L112 66Z" fill="url(#gB)" stroke="#6b4a14"/>`;
+ h+=`<circle cx="280" cy="334" r="14" fill="#050302" stroke="#c89a4a" stroke-width="2"/>`;
+ for(let i=0;i<9;i++){const r=Math.floor(i/3),c=i%3,[cx,cy]=TC(r,c),x0=cx-40,y0=cy-40;
+  const gro=T3[i]==='S'?`<path d="M${cx} ${y0} L${cx} ${y0+80}" stroke="#1a0f08" stroke-width="18"/><path d="M${cx-5} ${y0} L${cx-5} ${y0+80}" stroke="#000" stroke-width="3" opacity=".5"/>`
+   :`<path d="M${cx} ${y0} A40 40 0 0 0 ${x0+80} ${cy}" stroke="#1a0f08" stroke-width="18" fill="none"/>`;
+  h+=`<g class="sb" data-a="l3:${i}"><g id="t${i}" style="transition:transform .3s;transform-box:view-box;transform-origin:${cx}px ${cy}px;transform:rotate(${S.l3[i]*90}deg)"><rect x="${x0+2}" y="${y0+2}" width="76" height="76" rx="7" fill="url(#gW)"/><rect x="${x0+2}" y="${y0+2}" width="76" height="76" rx="7" fill="url(#grain)"/>${gro}</g></g>`;}
+ h+=`<g id="bead" style="transition:transform .26s linear"><circle cx="120" cy="50" r="11" fill="url(#gBall)"/></g>`;
+ h+=btn(70,342,170,44,'傾斜木匣','l3:tilt');
+ h+='</g>';L.innerHTML=h;if(S.won[3])wonLook();}
+function act3(a){
+ if(a==='tilt'){busy=true;const pts=[[120,50]];let r=0,c=0,from=1,ok=false;
+  for(let s=0;s<12;s++){const i=r*3+c,[cx,cy]=TC(r,c),e=edges(i);const ep=dir=>[cx+(dir===2?40:dir===8?-40:0),cy+(dir===4?40:dir===1?-40:0)];
+   if(!(e&from)){pts.push(ep(from));break}
+   pts.push([cx,cy]);const out=e&~from;pts.push(ep(out));
+   if(r===2&&c===2&&out===4){pts.push([280,334]);ok=true;break}
+   if(out===1)r--;else if(out===4)r++;else if(out===2)c++;else c--;
+   if(r<0||r>2||c<0||c>2)break;from=rotB(out,2);}
+  let k=0;const step=()=>{if(k<pts.length){setT('bead',`translate(${pts[k][0]-120}px,${pts[k][1]-50}px)`);k++;setTimeout(step,260);return}
+   if(ok){setT('bead',`translate(160px,284px) scale(.01)`);msg('銅珠一路滾過木槽，「咚」地落進右下角的小洞。');setTimeout(()=>{win(3);give('poem')},700)}
+   else{S.tries++;msg(pts.length<=2?'銅珠在漏斗口晃了晃，第一格的槽沒有接上，滾不進去。':'銅珠滾到一半，撞上了沒接好的木槽，停住了。');shake();save();
+    setTimeout(()=>{setT('bead','translate(0px,0px)');busy=false},600)}};
+  step();return}
+ const i=+a;S.l3[i]++;setT('t'+i,`rotate(${S.l3[i]*90}deg)`);save();}
+
+/* L4 三環字鎖 */
+const RR=[132,95,58],RC=['#6b4224','#7d5030','#5a381e'],RNAME=['外環','中環','內環'];
+function b4(){let h=frame()+`<g id="LG" style="transition:transform 1s,opacity 1s">`;const cx=200,cy=178;
+ RR.forEach((rad,k)=>{h+=`<g id="r${k}" style="transition:transform .35s;transform-box:view-box;transform-origin:${cx}px ${cy}px;transform:rotate(${-S.l4[k]*45}deg)"><circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="${RC[k]}" stroke-width="35"/><circle cx="${cx}" cy="${cy}" r="${rad+17.5}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>`;
+  RINGS[k].forEach((ch,j)=>{const a=j*45,x=cx+rad*Math.sin(a*Math.PI/180),y=cy-rad*Math.cos(a*Math.PI/180);h+=`<text x="${x.toFixed(1)}" y="${(y+7).toFixed(1)}" text-anchor="middle" font-size="20" fill="#f3e2bf" transform="rotate(${a} ${x.toFixed(1)} ${y.toFixed(1)})">${ch}</text>`});
+  h+=`</g>`});
+ h+=`<g class="sb" data-a="l4:press"><circle id="knob" cx="${cx}" cy="${cy}" r="36" fill="url(#gB)" stroke="#6b4a14" stroke-width="2" style="transition:transform .15s;transform-box:view-box;transform-origin:${cx}px ${cy}px"/><text x="${cx}" y="${cy+7}" text-anchor="middle" font-size="20" fill="#4a3010">按</text></g>`;
+ h+=`<rect x="181" y="26" width="38" height="135" rx="6" fill="#f6d98a18" stroke="#e9c46a" stroke-width="3"/>`;
+ RNAME.forEach((n,k)=>{const x=8+k*130;h+=btn(x,334,38,46,'↺',`l4:${k}:1`,18)+`<text x="${x+62}" y="362" text-anchor="middle" font-size="14" fill="#d9b978">${n}</text>`+btn(x+86,334,38,46,'↻',`l4:${k}:-1`,18)});
+ h+='</g>';L.innerHTML=h;if(S.won[4])wonLook();}
+function act4(a,b){if(a==='press'){const kn=document.getElementById('knob');kn.style.transform='scale(.9)';setTimeout(()=>kn.style.transform='',160);
+  const read=S.l4.map((c,k)=>RINGS[k][mod(c,8)]);
+  if(S.l4.every((c,k)=>mod(c,8)===RANS[k])){busy=true;msg(`銅框裡讀作「${read.join('')}」。圓鈕按下去，沒有彈回來。`);setTimeout(()=>win(4),800)}
+  else fail(`銅框裡讀作「${read.join('')}」。圓鈕按下去，「喀」地又彈了回來。`);return}
+ const k=+a;S.l4[k]+=+b;setT('r'+k,`rotate(${-S.l4[k]*45}deg)`);save();}
+
+/* L5/L6 六合榫 */
+const BURR={
+ '鑿':{x:120,y:56,w:44,h:276,lx:142,ly:84,out:'translateY(-420px)'},
+ '墨斗':{x:236,y:56,w:44,h:276,lx:258,ly:318,out:'translateY(420px)'},
+ '鋸':{x:52,y:106,w:296,h:44,lx:78,ly:135,out:'translateX(-440px)'},
+ '刨':{x:52,y:232,w:296,h:44,lx:322,ly:261,out:'translateX(440px)'},
+ '曲尺':{x:176,y:166,w:48,h:48},
+ '鑽':{x:182,y:172,w:36,h:36}};
+function stick(n,present,act,extra){const s=BURR[n];
+ if(!present)return `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6" fill="none" stroke="#c89a4a66" stroke-dasharray="6 5"/>`;
+ let body=`<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6" fill="url(#gW)" stroke="#2a180c" stroke-width="2"/><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6" fill="url(#grain)"/>`;
+ if(s.lx)body+=`<text x="${s.lx}" y="${s.ly}" text-anchor="middle" font-size="${n.length>1?15:19}" fill="#2a160a" ${s.w<s.h&&n.length>1?`writing-mode="tb"`:''}>${n}</text>`;
+ return `<g ${act?`class="sb" data-a="${act}"`:''} id="b_${n}" style="transition:transform .45s ease-in,opacity .45s">${body}${extra||''}</g>`;}
+function drawBurr(has,actPrefix,pushed){let h='';
+ for(const n of ['鑿','墨斗','鋸','刨'])h+=stick(n,has[n],actPrefix&&has[n]?actPrefix+n:null);
+ // center
+ if(has['曲尺']){const p=pushed;h+=`<g ${actPrefix?`class="sb" data-a="${actPrefix}曲尺"`:''} id="b_曲尺" style="transition:transform .45s,opacity .45s;transform-box:view-box;transform-origin:200px 190px">
+  <rect x="${p?182:176}" y="${p?172:166}" width="${p?36:48}" height="${p?36:48}" rx="5" fill="${p?'#4a2e18':'#a8743f'}" stroke="#2a180c" stroke-width="2"/>
+  <text x="200" y="${p?195:186}" text-anchor="middle" font-size="${p?11:12}" fill="#2a160a">曲尺</text>${p?'':'<text x="200" y="206" text-anchor="middle" font-size="14" fill="#5a2a0a">➘</text>'}</g>`;}
+ else h+=has['鑽']?`<g ${actPrefix?`class="sb" data-a="${actPrefix}鑽"`:''} id="b_鑽"><rect x="178" y="168" width="44" height="44" rx="5" fill="#d0a066" stroke="#2a180c" stroke-width="2"/><circle cx="200" cy="190" r="8" fill="none" stroke="#5a3010" stroke-width="2"/><text x="200" y="225" text-anchor="middle" font-size="12" fill="#f6e3a3">鑽</text></g>`
+  :`<rect x="178" y="168" width="44" height="44" rx="5" fill="none" stroke="#c89a4a66" stroke-dasharray="6 5"/>`;
+ return h;}
+function b5(){const o=S.l5.out;let h=frame()+`<g id="LG" style="transition:transform 1s,opacity 1s">`;
+ const has={};for(const n of PIECES)has[n]=!o[n];
+ if(S.won[5])for(const n of PIECES)has[n]=false;
+ h+=drawBurr(has,'l5:',S.l5.pushed);
+ h+=`<text x="200" y="368" text-anchor="middle" font-size="14" fill="#b89c78">點一根木頭試著把它抽出來</text>`;
+ if(S.won[5])h+=`<g transform="translate(200 190)"><circle r="40" fill="#00000055"/><path d="M-24 0 a10 10 0 1 0 0.1 0 M-14 0 h34 M14 0 v9 M20 0 v7" stroke="#e2b85c" stroke-width="4" fill="none"/></g>`;
+ h+='</g>';L.innerHTML=h;if(S.won[5])wonLook();}
+function act5(n){const o=S.l5,out=o.out;const rm=(t)=>{out[n]=1;msg(t);save();const e=document.getElementById('b_'+n);busy=true;
+  if(e){e.style.transform=BURR[n].out||'scale(.2)';e.style.opacity='0'}setTimeout(()=>{busy=false;build()},480)};
+ const need={'鑿':['曲尺推進去',()=>o.pushed,'鑿那根抽不動，好像被正中間那塊方頭的榫勾住了。'],
+  '刨':[0,()=>out['鑿'],'刨那根被左邊直立的「鑿」卡著，抽不出來。'],
+  '鋸':[0,()=>out['刨'],'鋸那根的榫口被下面的「刨」咬住了。'],
+  '墨斗':[0,()=>out['鋸'],'墨斗那根被上面橫著的「鋸」擋住了。']};
+ if(n==='曲尺'){if(!o.pushed){o.pushed=true;msg('你按著刻了小箭頭的方頭往裡一推──「喀」，它沉進去半寸，整團榫木好像鬆了一點。');save();build();return}
+  if(!out['鋸']){fail('曲尺已經推到底了，另一頭被上方的「鋸」壓著，拉不出來。');return}
+  rm('上面沒了鋸壓著，曲尺從另一頭整根滑了出來。中間露出一根短短的「鑽」。');return}
+ if(n==='鑽'){if(!out['墨斗']){fail('鑽被右邊的「墨斗」夾著，動不了。');return}
+  busy=true;msg('你輕輕一碰，「鑽」從中間裂成兩半──');save();setTimeout(()=>{win(5);give('key');},600);return}
+ const r=need[n];if(!r[1]()){fail(r[2]);return}
+ rm({'鑿':'鑿那根往上抽了出來。','刨':'刨那根橫著抽了出來。','鋸':'鋸那根往左滑了出來。','墨斗':'墨斗那根往下掉了出來。'}[n]);}
+function b6(){const st=S.l6;let h=frame()+`<g id="LG" style="transition:transform 1s,opacity 1s">`;
+ if(!st.sock){h+=drawBurr(st.in,null,false);
+  h+=`<text x="200" y="330" text-anchor="middle" font-size="13" fill="#b89c78">點下面的木頭，一根一根裝回去</text>`;
+  ['鋸','鑿','曲尺','刨','鑽','墨斗'].forEach((n,i)=>{const x=8+i*65;h+=st.in[n]?`<rect x="${x}" y="342" width="59" height="44" rx="9" fill="#2a1d14" stroke="#4a3424"/><text x="${x+29.5}" y="370" text-anchor="middle" font-size="15" fill="#5a4634">${n}</text>`:btn(x,342,59,44,n,'l6:'+n,15)});}
+ else{h+=`<rect x="70" y="40" width="260" height="300" rx="12" fill="url(#gD)"/><rect x="70" y="40" width="260" height="300" rx="12" fill="url(#grain)"/>`;
+  h+=`<g transform="translate(200 120) scale(.42) translate(-200 -192)">${drawBurr({鑿:1,墨斗:1,鋸:1,刨:1,曲尺:1},null,false)}</g>`;
+  h+=`<g class="sb" data-a="l6:key"><rect x="160" y="214" width="80" height="104" rx="14" fill="url(#gB)" stroke="#6b4a14" stroke-width="2"/><circle cx="200" cy="252" r="10" fill="#1a0f08"/><path d="M195 258 L192 290 L208 290 L205 258Z" fill="#1a0f08"/>
+  <g id="kturn" style="transition:transform 1s;transform-box:view-box;transform-origin:200px 266px;opacity:${st.turned?1:0}"><rect x="196" y="236" width="8" height="40" fill="#e2b85c"/><circle cx="200" cy="232" r="9" fill="none" stroke="#e2b85c" stroke-width="4"/></g></g>`;
+  h+=`<text x="200" y="370" text-anchor="middle" font-size="14" fill="#b89c78">榫木嵌進匣頂，底下露出了鑰匙孔</text>`;}
+ h+='</g>';L.innerHTML=h;}
+function act6(n){const st=S.l6;
+ if(n==='key'){if(!S.inv.includes('key')){msg('鑰匙孔。你需要一把鑰匙。');return}
+  busy=true;st.turned=true;take('key');save();const k=document.getElementById('kturn');k.style.opacity=1;
+  msg('鑰匙插進去，紅線垂在外面。你深吸一口氣，轉──');
+  setTimeout(()=>{k.style.transform='rotate(90deg)'},300);
+  setTimeout(()=>{msg('「喀噠。」<br>匣子最深處，一格你從沒發現過的薄抽屜，緩緩推了出來。');S.won[6]=1;save();renderTop()},1500);
+  setTimeout(()=>ending(),3000);return}
+ const miss=DEP6[n].filter(d=>!st.in[d]);
+ if(miss.length){fail(`「${n}」放不進去──位置被擋著，好像得先把「${miss.join('」「')}」裝好。`);return}
+ st.in[n]=1;const cnt=PIECES.filter(p=>st.in[p]).length;
+ msg(cnt<6?`「${n}」滑進了原位。（${cnt} / 6）`:'最後一根「鑿」從上方插進去，六根榫木「咔」地咬成一整顆。');save();build();
+ if(cnt===6){busy=true;setTimeout(()=>{msg('你把整顆六合榫嵌進匣頂的方孔，剛剛好。一片銅板滑開，露出一個小小的鑰匙孔。');st.sock=true;save();build()},1300)}}
+
+/* ---------- win / flow ---------- */
+function wonLook(){const g=document.getElementById('LG');if(g){g.style.opacity='.35'}}
+function win(n){S.won[n]=1;busy=false;msg(MEM[n]);save();wonLook();renderTop();}
+$('#next').onclick=()=>{if(!S.won[S.layer])return;S.layer++;newItem=null;build();renderInv();msg(INTRO[S.layer]);save();
+ const g=document.getElementById('LG');if(g){g.style.opacity='0';g.style.transform='translateY(30px)';requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.opacity='1';g.style.transform='none'}))}};
+
+$('#svg').addEventListener('click',e=>{if(busy||S.ended)return;const t=e.target.closest('[data-a]');if(!t)return;
+ if(S.won[S.layer]&&S.layer<6)return;const [l,a,b]=t.dataset.a.split(':');
+ ({l1:act1,l2:act2,l3:act3,l4:act4,l5:act5,l6:act6})[l](a,b);});
+
+/* ---------- hints ---------- */
+const HINTS={
+1:['蓋子上下各有一顆小銅釘。四條木條的暗槽，都要排成一直線、正對著銅釘。','有兩條會連動：推「夏荷」時「春燕」同方向跟著走；推「冬梅」時「秋菊」往反方向走。','先用「夏荷」、「冬梅」把它們對準中間，再單獨修正「春燕」、「秋菊」。頂到盡頭推不動，就先把被帶著走的那條往另一邊挪開。'],
+2:['蓋內刻著「指向吾名」。師傅的名字，是六種木頭裡的哪一種？','齒輪裝在甲軸和乙軸，搖柄轉一圈時指針走的距離不一樣。裝上去轉轉看，記下指針停在哪。','裝在乙軸一圈走半圈，指針只會停在「檜」「檀」。把齒輪拔下來（轉盤會彈回「檜」），改裝到甲軸（一圈走三分之一），順轉兩圈或逆轉一圈就會指到「柏」，再拉鎖桿。'],
+3:['點木塊可以轉動它。銅珠從左上的漏斗進來，要從右下角外的小洞出去。','路線是：往下一格 → 向右走過中間那一排 → 再往下到右下角。','左上：直槽直立；左中：彎槽接「上、右」；正中：直槽橫放；右中：彎槽接「左、下」；右下：直槽直立。然後按「傾斜木匣」。'],
+4:['三個環上的字，要在上方的銅框裡讀成一句話。答案藏在你拿到的詩箋裡。','點物品欄的「詩箋」仔細看：有三個字旁邊點了小小的墨點。','墨點在「木」「有」「心」：外環轉到「木」、中環轉到「有」、內環轉到「心」，再按中間的圓鈕。'],
+5:['每一根被擋住時，都會告訴你是誰擋住它。從沒被擋的那一根開始想。','正中間那塊方頭上刻著小箭頭──它不是用拉的，是用推的。','順序：推「曲尺」→ 抽「鑿」→ 抽「刨」→ 抽「鋸」→ 抽「墨斗」→ 拉出「曲尺」→ 最後碰中心的「鑽」。'],
+6:['字條上寫：「拆開的，要記得裝回去。」怎麼拆的，就倒過來裝。','最後拆的最先裝：中心的「鑽」一定第一個放；最先拆的「鑿」最後放。','順序：鑽 → 曲尺、墨斗（這兩根可以互換）→ 鋸 → 刨 → 鑿。裝好後點鑰匙孔。']};
+function showHint(){const n=S.layer;if(!n){return}const got=S.hints[n],hs=HINTS[n];
+ $('#hintCard').innerHTML=`<h2>${LN[n]}・提示</h2>${got?hs.slice(0,got).map((t,i)=>`<div class="hint"><b>${i+1}.</b> ${t}</div>`).join(''):'<p>想先自己試試也可以。需要的話，一次給一個提示。</p>'}
+ <div class="row">${got<3?`<button class="btn" id="hMore">${got?'再一個提示':'給我一個提示'}（剩 ${3-got}）</button>`:''}<button class="btn ghost" data-close>關閉</button></div>`;
+ $('#ovHint').classList.add('on');const m=$('#hMore');if(m)m.onclick=()=>{S.hints[n]++;S.hintsUsed++;save();showHint()};}
+$('#bHint').onclick=showHint;
+
+/* ---------- menu ---------- */
+$('#bMenu').onclick=()=>{$('#bReset').textContent='重新開始';$('#ovMenu').classList.add('on')};
+$('#bMenuClose').onclick=()=>$('#ovMenu').classList.remove('on');
+$('#bReset').onclick=()=>{const b=$('#bReset');if(b.textContent!=='確定？再按一次'){b.textContent='確定？再按一次';return}
+ S=fresh();save();$('#ovMenu').classList.remove('on');$('#msg').classList.remove('open');intro(0);};
+$('#bStoryAgain').onclick=()=>{$('#ovMenu').classList.remove('on');intro(0,true)};
+
+/* ---------- story ---------- */
+const PAGES=[
+ ['鹿港，冬至前三天','老街尾那間「柏記木作」，門板已經七天沒拆了。<br>屋裡還是一股柏木香，刨花堆在牆角，像師傅只是出門買個茶。'],
+ ['柏師傅','大家都叫他柏師傅。他常說自己這輩子最像柏木：硬、香、耐得住。<br>你跟著他學了六年，他從沒叫過你全名，只叫你「小禾」。'],
+ ['最後一課','師母把一只巴掌大的黑柿木小匣交到你手上。<br>「他做了三年，說是要給你的最後一課。」<br>匣子摸不到一條縫。底下壓著一張字條。']];
+function intro(p,replay){if(p>=PAGES.length){$('#ovStory').classList.remove('on');
+  if(!replay&&S.layer===0){S.layer=1;S.start=Date.now();build();renderInv();msg('師傅的字條收進了物品欄，點一下就能細看。');msg(INTRO[1]);save();}return}
+ const [t,b]=PAGES[p];$('#storyCard').innerHTML=`<h2>${t}</h2><p>${b}</p><div class="row"><span style="flex:1;font-size:13px;color:#8a7050;align-self:center">${p+1} / ${PAGES.length}</span><button class="btn" id="sNext">${p<PAGES.length-1?'繼續':(replay?'回到匣子':'打開匣子')}</button></div>`;
+ $('#ovStory').classList.add('on');$('#sNext').onclick=()=>intro(p+1,replay);}
+
+const LETTER=`小禾：
+
+能打開到這一格，你的手已經比我年輕時穩了。
+
+這匣子我做了三年，每一層都是我教過你的事：
+推刨要穩，算齒要細，
+看不見的地方要磨光，
+讀字要讀出心，
+拆的順序要記得，
+裝回去的時候，要比拆的時候更小心。
+
+鋪子交給你了。
+印胚的另一面，刻你自己的名字。
+木頭會記得每一個認真待它的人。
+
+　　　　　　　　　　　　——柏`;
+function sealHTML(n){const c=[...n];const cols=c.length<=2?[c]:[c.slice(0,2),c.slice(2)];return `<div>${cols.map(k=>`<span>${k.join('<br>')}</span>`).join('')}</div>`}
+function fmtTime(ms){const m=Math.round(ms/60000);return m<60?`${m} 分鐘`:`${Math.floor(m/60)} 小時 ${m%60} 分`}
+function ending(step){S.ended=true;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['qianjixia']){_gd['qianjixia']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}S.won[6]=1;save();renderTop();
+ if(!step){$('#storyCard').innerHTML=`<h2>最後一格</h2><p>薄抽屜裡鋪著一層刨花。刨花上躺著一塊方方正正的柏木印胚，一面已經刻好了「柏記」，另一面空白、磨得發亮。<br>印胚底下，壓著一封信。</p><div class="letter">${LETTER}</div><div class="row"><button class="btn" id="eNext">拿起刻刀</button></div>`;
+  $('#ovStory').classList.add('on');$('#eNext').onclick=()=>ending(1);return}
+ if(step===1){$('#storyCard').innerHTML=`<h2>在空白的那一面</h2><p>刻下你的名字（最多四個字）。</p><input id="nm" maxlength="4" value="${S.name||'小禾'}"><div class="row"><button class="btn" id="eCut">下刀</button></div>`;
+  $('#eCut').onclick=()=>{S.name=($('#nm').value||'小禾').trim().slice(0,4)||'小禾';S.endAt=S.endAt||Date.now();save();ending(2)};return}
+ const t=fmtTime((S.endAt||Date.now())-S.start);
+ $('#storyCard').innerHTML=`<h2>柏記</h2><div class="seal">${sealHTML('柏記')}${sealHTML(S.name)}</div>
+  <p>冬至那天早上，「柏記木作」的門板一片一片拆了下來。<br>你把千機匣擺在工作台最顯眼的地方，六層機關都裝回了原位──就像師傅還在一樣。<br>第一個客人進門時，你聞到滿屋子的柏木香。</p>
+  <p style="text-align:center;letter-spacing:4px;font-weight:bold">── 終 ──</p>
+  <div class="stats">開匣用時 ${t}・試錯 ${S.tries} 次・看了 ${S.hintsUsed} 個提示</div>
+  <div class="row"><button class="btn ghost" id="eReplay">從頭再玩</button><button class="btn" data-close>看看匣子</button></div>`;
+ $('#eReplay').onclick=()=>{S=fresh();save();$('#msg').classList.remove('open');intro(0)};}
+
+/* ---------- boot ---------- */
+window.__G={get S(){return S}};
+renderInv();renderMsg();
+if(S.layer===0)intro(0);else{build();if(S.ended)ending(2);}
+renderTop();
+})();
+</script>
+</body>
+</html>
