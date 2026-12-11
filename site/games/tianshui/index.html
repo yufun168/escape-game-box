@@ -743,7 +743,7 @@ function cover(kind){const c=$('#cover');c.classList.add('on');stopWalk();
 回郵局的路上，林伯把那頂舊郵差帽戴到你頭上：「明天開始，甜水鎮的信，就交給你了。」</div><p style="color:var(--gold);margin-top:14px">— 完 —</p><div class="stamps" style="max-width:320px;width:100%">${LIDS.map(l=>`<div class="stp on"><svg viewBox="0 0 30 40">${STAMP[l]}</svg></div>`).join('')}</div><p class="dim" style="text-align:center;margin-top:10px">用時 ${fmt(S.t)}・走了 ${S.steps} 步・試錯 ${S.tries} 次・看了 ${S.hints} 個提示・找到的貓 ${S.cats.length}/3</p><div class="row"><button class="pb" id="cBack">回到小鎮逛逛</button><button class="pb pri" id="cAgain">重新開始</button></div>`;
  $('#cBack').onclick=()=>{c.classList.remove('on');render(true)};
  $('#cAgain').onclick=()=>{S=fresh();hintLv={};sw=['R','R','R'];save();render(true);cover('intro')}}
-function ending(){S.done=1;SND.bell();setTimeout(()=>SND.whistle(),1400);save();render();say('沒有地址的信，終於送到了。');cover('end')}
+function ending(){S.done=1;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['tianshui']){_gd['tianshui']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}SND.bell();setTimeout(()=>SND.whistle(),1400);save();render();say('沒有地址的信，終於送到了。');cover('end')}
 /* ================= input ================= */
 const svg=$('#scr');
 svg.addEventListener('pointerdown',e=>{if($('#ov').classList.contains('on')||busy)return;const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());const x=Math.floor((p.x+cam[0])/TS),y=Math.floor((p.y+cam[1])/TS);if(x<0||y<0||x>=W()||y>=H())return;walkTo(x,y)});

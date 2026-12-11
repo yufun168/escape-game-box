@@ -545,7 +545,7 @@ const STORIES={
     ['林先生','每年七夕，我來吃一碗。'],
     ['','妳翻開帳本，在 2026 年那一頁寫下：'],
     ['帳本','「2026.7.7（七夕）　還清了。☾」']
-  ],done(){S.phase='ending';sfx('chime');}}
+  ],done(){S.phase='ending';try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['xiuyue']){_gd['xiuyue']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}sfx('chime');}}
 };
 function startStory(k){S.story=k;S.sp=0;save();showStory();}
 function showStory(){

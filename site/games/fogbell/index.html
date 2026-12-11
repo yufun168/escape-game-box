@@ -917,7 +917,7 @@ function ending(){
     t='「大廳的鐘，那晚根本沒有機芯。」\n你把修理吊牌放在林福面前。\n\n老管家沉默了很久，才開口：「三十年……老爺連一句解釋都不肯聽。」\n那晚他上鐘樓求情，沈鐸轉身要走——他伸手推了一把。\n\n懷錶停在 11:47。他知道屋裡每座鐘都快十三分鐘，大廳的鐘敲十二下，正好就是 11:47——他替自己編了一段天衣無縫的證詞。\n他只是不知道，那天下午他進城時，大廳那座鐘的機芯已經被拆走了。那一晚，它一聲也沒響過。\n\n之後他翻遍書房，只找到那封信，揉成一團丟進壁爐。其他的，他一樣也打不開。\n\n天亮了。蘇晚爬上鐘樓，把大鐘撥慢了十三分鐘。從今天起，霧鐘館的時間分秒不差。'}
   else if(s==='lin'){k='結局二';h='證據呢';t='你指向林福。\n\n老管家平靜地看著你：「證據呢，偵探先生？」\n你的推理有漏洞，他三言兩語就駁倒了。三天後，案子仍以意外結案。\n\n你知道是他——但知道和證明，是兩回事。'}
   else{k='結局三';h='霧未散';t=`你指向${name}。\n\n`+(s==='li'?'立言大笑：「酒館裡二十個人都看見我了。」他的不在場證明無懈可擊。':'蘇晚臉色蒼白：「我恨過他，可我沒有殺他。」她說的每一個時間，都對得上。')+'\n\n人群散去後，你注意到林福獨自站在窗邊，擦著一隻早已發亮的銀盃。\n真兇，仍在這棟房子裡。'}
-  if(good){S.done=true;chimes(6,.6,262)}else sfx('bad');
+  if(good){S.done=true;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['fogbell']){_gd['fogbell']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}chimes(6,.6,262)}else sfx('bad');
   const stars=good?(S.hints<=2?3:S.hints<=6?2:1):0;
   const st=`<div><b>${fmt(S.t)}</b>調查時間</div><div><b>${S.hints}</b>使用提示</div>${good?`<div><b>${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</b>評價</div>`:''}`;
   save();
