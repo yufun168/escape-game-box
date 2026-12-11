@@ -786,7 +786,7 @@ function perform(){const r=S.ctrl;busy=true;const ok=r.stops.every((s,i)=>s===ST
  MEL.forEach((n,i)=>{mbox(n,t+i*b,.18);r.stops.forEach((s,k)=>{if(!s)return;if(k===2){if(i%4===0)voice(2,n,t+i*b,b)}else if(k===4){if(i===0||i===15)voice(4,n,t+i*b,b)}else voice(k,n,t+i*b,b*.95)})});
  const dur=MEL.length*b*1000+600;say('音樂鐘轉起來了──');
  setTimeout(()=>{busy=false;r.crank=0;
-  if(ok){r.done=1;S.ended=true;S.v.ctrl='main';S.endT=Date.now();sfx('latch');setTimeout(()=>sfx('door'),300);say('最後一個「Do」落下，清晨五點整。整座城市的收音機一起響起天聲電台的台呼。大門「喀」地打開，天亮了。');save();render();setTimeout(showEnding,1600);}
+  if(ok){r.done=1;S.ended=true;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['tiansheng']){_gd['tiansheng']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}S.v.ctrl='main';S.endT=Date.now();sfx('latch');setTimeout(()=>sfx('door'),300);say('最後一個「Do」落下，清晨五點整。整座城市的收音機一起響起天聲電台的台呼。大門「喀」地打開，天亮了。');save();render();setTimeout(showEnding,1600);}
   else{S.tries++;sfx('buzz');shake();say('曲子唱完了，可是大門的電子鎖只閃了一下又暗下去。好像有哪裡和演奏卡不一樣（音栓？速度？）。');save();render();}},dur);}
 
 /* ================= map ================= */

@@ -417,7 +417,7 @@ function cover(kind){const c=$('#cover');c.classList.add('on');stopWalk();
 生日快樂，阿嬤。</div><p style="color:var(--lamp);margin-top:14px">— 完 —</p><p style="color:var(--dim);font-size:13px;text-align:center">用時 ${fmt(S.t)}・走了 ${S.steps} 步・試錯 ${S.tries} 次・看了 ${S.hints} 個提示</p><div class="row"><button class="pb" id="cBack">回到山谷看看</button><button class="pb pri" id="cAgain">重新開始</button></div>`;
  $('#cBack').onclick=()=>{c.classList.remove('on');render(true)};
  $('#cAgain').onclick=()=>{S=fresh();hintLv={};save();cover('intro')}}
-function ending(){S.done=1;save();render();say('五盞螢火燈掛在老樟樹上。');cover('end')}
+function ending(){S.done=1;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['hotaru']){_gd['hotaru']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}save();render();say('五盞螢火燈掛在老樟樹上。');cover('end')}
 
 /* ---------- input ---------- */
 const svg=$('#scr');

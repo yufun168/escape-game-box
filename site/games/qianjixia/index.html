@@ -422,7 +422,7 @@ const LETTER=`小禾：
 　　　　　　　　　　　　——柏`;
 function sealHTML(n){const c=[...n];const cols=c.length<=2?[c]:[c.slice(0,2),c.slice(2)];return `<div>${cols.map(k=>`<span>${k.join('<br>')}</span>`).join('')}</div>`}
 function fmtTime(ms){const m=Math.round(ms/60000);return m<60?`${m} 分鐘`:`${Math.floor(m/60)} 小時 ${m%60} 分`}
-function ending(step){S.ended=true;S.won[6]=1;save();renderTop();
+function ending(step){S.ended=true;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['qianjixia']){_gd['qianjixia']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}S.won[6]=1;save();renderTop();
  if(!step){$('#storyCard').innerHTML=`<h2>最後一格</h2><p>薄抽屜裡鋪著一層刨花。刨花上躺著一塊方方正正的柏木印胚，一面已經刻好了「柏記」，另一面空白、磨得發亮。<br>印胚底下，壓著一封信。</p><div class="letter">${LETTER}</div><div class="row"><button class="btn" id="eNext">拿起刻刀</button></div>`;
   $('#ovStory').classList.add('on');$('#eNext').onclick=()=>ending(1);return}
  if(step===1){$('#storyCard').innerHTML=`<h2>在空白的那一面</h2><p>刻下你的名字（最多四個字）。</p><input id="nm" maxlength="4" value="${S.name||'小禾'}"><div class="row"><button class="btn" id="eCut">下刀</button></div>`;
