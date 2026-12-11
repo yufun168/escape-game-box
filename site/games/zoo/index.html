@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>晨光動物園：九點開門</title>
+<meta name="claude:search" content="俯視角地圖探索解謎遊戲：1994 年愚人節清晨，晨光動物園的柵門在雷雨夜全開了。扮演實習飼育員小禾，在九點開園前把企鵝、小鴨、小象、河馬、草原動物、小貓熊、鸚鵡和海獅一一安頓好，最後從愛學人的猴子阿皮手上拿回鑰匙圈。有任務日誌、導航箭頭、小地圖、點擊移動、冰上滑行和鏡像追逐等謎題。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 清晨的動物園，有點手忙腳亂但很溫暖
+   IDEA: 晨霧就是進度條；每安頓一區動物，霧就散一點、太陽亮一點、鳥叫多一點
+   PICTURE: 俯視角清晨動物園，奶油色步道、嫩綠草地、暖橘晨光
+   COLOUR and TYPE: 森林綠 #183024、晨光金 #ffd36b、桃粉 #ff8fab、薄荷 #7fe0c0；Noto Serif TC 標題、Noto Sans TC 內文
+   LAYOUT: 頂列 48px、地圖撐滿（依螢幕比例調整可視格數）、對話條 108px、道具列 66px */
+:root{color-scheme:dark;--bg:#183024;--ink:#f6f1e0;--dim:#b9cdb8;--gold:#ffd36b;--pink:#ff8fab;--cyan:#7fe0c0;--panel:#20402f;--line:#3d6a50;--fs:15.5px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0c1a12;color:var(--ink);font:var(--fs)/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+body.big{--fs:17.5px}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:relative;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+#top{height:48px;flex:none;display:flex;align-items:center;gap:5px;padding:0 6px 0 10px;background:#1c3a2a;border-bottom:1px solid var(--line)}
+#top h1{font:900 16px/1.1 "Noto Serif TC",serif;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.05em}
+#top h1 small{display:block;font:500 11.5px/1.35 "Noto Sans TC";color:var(--dim);letter-spacing:0}
+#top h1 small b{color:var(--gold);font-weight:700}
+.tb{height:38px;min-width:44px;padding:0 9px;border-radius:19px;border:1px solid var(--line);background:#24503a;font-size:14px;flex:none;position:relative}
+.tb .dot{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--pink);display:none}
+.tb.new .dot{display:block}
+.tb:focus-visible,.pb:focus-visible,.it:focus-visible,.tab:focus-visible,.qgo:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#stage{position:relative;flex:1;min-height:0;background:#0c1a12;overflow:hidden;touch-action:none}
+#scr{display:block;width:100%;height:100%}
+#world,#me,#plg{transition:transform .13s linear}
+#app.run #world,#app.run #me,#app.run #plg{transition-duration:.085s}
+#app.fast #world,#app.fast #me,#app.fast #plg{transition:none}
+.notr #world,.notr #me,.notr #plg{transition:none!important}
+/* Sprite rule: CSS animations only on INNER <g> elements that have no transform attribute.
+   An animated transform replaces the SVG transform attribute and makes sprites jump. */
+.bob{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.breathe{animation:breathe 3s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes breathe{50%{transform:scaleY(1.03)}}
+.spin{animation:spin 14s linear infinite;transform-box:fill-box;transform-origin:50% 50%}
+.spinf{animation:spin 3s linear infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.unspin{animation:spin 14s linear infinite reverse;transform-box:fill-box;transform-origin:50% 50%}
+.tw{animation:tw 1.6s ease-in-out infinite}
+.tw2{animation:tw 1.6s ease-in-out .8s infinite}
+@keyframes tw{50%{opacity:.35}}
+.float{animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-2px)}}
+.shim{animation:shim 3s ease-in-out infinite}
+@keyframes shim{0%,100%{opacity:.12}50%{opacity:.5}}
+.spray{animation:spray 1.2s ease-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes spray{0%{transform:scaleY(.6);opacity:.9}100%{transform:scaleY(1.1);opacity:.4}}
+.pulse{animation:pulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes pulse{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.6);opacity:0}}
+.flap{animation:flap .35s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flap{50%{transform:scaleY(-.5)}}
+.batfly{animation:batfly 9s linear infinite}
+@keyframes batfly{0%{transform:translate(0,0)}25%{transform:translate(30px,-14px)}50%{transform:translate(60px,4px)}75%{transform:translate(28px,12px)}100%{transform:translate(0,0)}}
+.ride{animation:ride 7s linear infinite}
+.walk .lg1{animation:leg .26s linear infinite}.walk .lg2{animation:leg .26s linear infinite reverse}
+@keyframes leg{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.dotp{animation:dotp 1s ease-in-out infinite}
+@keyframes dotp{50%{opacity:.4}}
+@keyframes burst{0%{transform:translate(0,0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+@keyframes rocket{0%{transform:translateY(var(--dy));opacity:1}90%{opacity:1}100%{transform:translateY(0);opacity:0}}
+@keyframes fade{0%{opacity:0}35%,65%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.drift,.bob,.breathe,.spin,.spinf,.unspin,.tw,.tw2,.float,.shim,.spray,.pulse,.flap,.batfly,.walk .lg1,.walk .lg2,.dotp{animation:none}#world,#me{transition:none}}
+/* nav arrow + minimap */
+#nav{position:absolute;z-index:6;display:none;align-items:center;gap:4px;pointer-events:none;font:700 12.5px/1.2 "Noto Sans TC";color:#1a1206;background:var(--gold);border-radius:14px;padding:4px 9px 4px 5px;box-shadow:0 2px 10px #0008;white-space:nowrap;transform:translate(-50%,-50%)}
+#nav.on{display:flex}
+#nav i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#1a1206;color:var(--gold);font-style:normal;text-align:center;line-height:18px;font-size:12px}
+#mini{position:absolute;right:8px;top:8px;z-index:6;width:86px;border-radius:10px;border:1px solid #ffffff40;background:#10241ad9;padding:3px;display:none}
+#mini.on{display:block}
+#mini svg{display:block;width:100%;height:auto;border-radius:7px}
+#mini span{display:block;text-align:center;font-size:10.5px;color:var(--dim);line-height:1.3}
+#toast{position:absolute;left:50%;top:10px;z-index:7;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:max-content;max-width:72%}
+.ts{background:#13291dee;border:1px solid var(--gold);color:var(--ink);border-radius:16px;padding:6px 12px;font-size:13.5px;line-height:1.4;box-shadow:0 4px 14px #000a;animation:tin .25s ease-out,tout .4s ease-in 2.6s forwards;text-align:center}
+.ts b{color:var(--gold)}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+@keyframes tout{to{opacity:0;transform:translateY(-6px)}}
+#pad{position:absolute;left:8px;bottom:8px;z-index:6;width:138px;height:138px;display:none;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);opacity:.72}
+#pad.on{display:grid}
+#pad button{border:1px solid #ffffff3a;background:#10241acc;border-radius:10px;font-size:16px}
+#pad .c{border-radius:50%;font-size:12px}
+/* dialogue */
+#msg{position:relative;height:108px;flex:none;padding:9px 14px 20px;background:#1c3a2a;border-top:1px solid var(--line);line-height:1.62;overflow:hidden;cursor:pointer}
+#who{display:none;font:700 12.5px/1 "Noto Sans TC";color:#1a1206;background:var(--gold);border-radius:9px;padding:4px 9px;margin:0 7px 0 0;vertical-align:2px}
+#who.on{display:inline-block}
+#msgT{margin:0;display:inline}
+#nxt{position:absolute;right:10px;bottom:6px;font-size:12.5px;color:var(--gold);display:none;animation:dotp 1s ease-in-out infinite}
+#msg.more #nxt{display:block}
+#msg.more{box-shadow:inset 0 -3px 0 var(--gold)}
+/* inventory */
+#inv{height:66px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px calc(env(safe-area-inset-bottom) * .5);background:#152c20;border-top:1px solid var(--line)}
+#items{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;align-items:center;height:100%}
+#items::-webkit-scrollbar{display:none}
+#items .empty{color:var(--dim);font-size:13px;padding-left:4px}
+.it{flex:none;width:52px;height:52px;border-radius:11px;border:1px solid var(--line);background:#24503a;padding:4px;display:flex;align-items:center;justify-content:center;position:relative}
+.it svg{width:38px;height:38px}
+.it.new::after{content:"";position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--pink)}
+#star{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;height:52px;border-radius:12px;border:1px solid #6b8a4a;background:linear-gradient(#3d7a5a,#24503a);font-size:11px;line-height:1.2;color:var(--gold);padding:0}
+#star b{font:900 18px "Noto Serif TC";color:#fff4cf}
+/* panels */
+#ov{position:absolute;inset:48px 0 0 0;z-index:30;background:#081610e8;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px 10px 24px}
+#ov.on{display:flex}
+.pn{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 16px;position:relative}
+.pn h2{font:900 19px/1.3 "Noto Serif TC",serif;margin:0 0 8px;padding-right:40px}
+.pn h3{font:700 15px/1.3 "Noto Serif TC",serif;margin:14px 0 6px;color:var(--gold)}
+.pn p{margin:6px 0}
+.x{position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#2a5a40;font-size:18px;line-height:1}
+.pb{min-height:46px;padding:0 18px;border-radius:23px;border:1px solid var(--line);background:#2a5a40;font-size:15px}
+.pb.pri{background:var(--gold);color:#2a1a06;border-color:var(--gold);font-weight:700}
+.pb:disabled{opacity:.45}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row.c{justify-content:center}
+.dim{color:var(--dim);font-size:13.5px}
+.note{background:#f4ecd8;color:#2f2618;border-radius:6px;padding:12px 14px;font:600 15px/1.85 "Noto Serif TC",serif;white-space:pre-line;box-shadow:inset 0 0 0 1px #d6c79f}
+.tabs{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.tab{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:#24503a;font-size:14px}
+.tab.on{background:var(--pink);border-color:var(--pink);color:#2a0a1a;font-weight:700}
+/* quest log */
+.q{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.q:last-child{border-bottom:0}
+.q .ic{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#2a5a40;font-size:15px;margin-top:2px}
+.q.ok .ic{background:#3d7a4a;color:#bff5b0}
+.q.tr{background:#2d5e44;border-radius:10px;border-bottom-color:transparent}
+.q div{flex:1;font-size:14.5px;line-height:1.5}
+.q b{font-weight:700}
+.q small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.q.ok b{color:var(--dim);text-decoration:line-through}
+.qgo{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-size:13.5px;font-weight:700;align-self:center}
+.clue{background:#1c3a2a;border-left:3px solid var(--gold);padding:8px 10px;margin:7px 0;border-radius:4px;font-size:14px}
+.clue b{color:var(--gold);font-weight:700}
+.yr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14.5px;margin-top:6px}
+.yr span:nth-child(even){color:var(--gold);font-weight:700;text-align:right}
+.hint{background:#1c3a2a;border-left:3px solid var(--gold);padding:8px 10px;margin:8px 0;border-radius:4px}
+#mm{width:100%;height:auto;display:block;border-radius:10px;background:#10241a;touch-action:manipulation}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--dim);margin-top:6px}
+/* puzzles */
+.drift{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(90px,-20px)}}
+@keyframes conf{to{transform:translateY(var(--dy)) rotate(540deg)}}
+.diet{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.drow{display:grid;grid-template-columns:86px 1fr 1fr;gap:6px;align-items:center}
+.dn{display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:1.1}
+.dsel{padding:0 8px;font-size:14.5px}
+.jugs{display:flex;gap:14px;justify-content:center;margin:10px 0;align-items:flex-end}
+.jug{display:flex;flex-direction:column;align-items:center;gap:6px;width:46%}
+.jug .pb{width:100%;min-height:42px;font-size:14px;padding:0 6px}
+.jb{width:64px;border:3px solid #cfe0d0;border-top:0;border-radius:0 0 12px 12px;position:relative;display:flex;align-items:flex-end;overflow:hidden;background:#10241a}
+.jb i{display:block;width:100%;background:linear-gradient(#fffaf0,#f2e6c8);transition:height .3s}
+.jb span{position:absolute;inset:auto 0 4px;text-align:center;font:900 18px "Noto Serif TC";color:#2a3a30;mix-blend-mode:normal;text-shadow:0 0 4px #fff}
+.pipes{position:relative;padding:0 46px;margin:8px 0}
+.pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;max-width:330px;margin:0 auto}
+.pp{aspect-ratio:1;border:0;padding:0;background:none;border-radius:6px}
+.pp svg{width:100%;height:100%;display:block}
+.psrc,.pdst{position:absolute;font-size:11.5px;font-weight:700;color:#4ab0e8;transform:translateY(-50%);width:46px;text-align:center;line-height:1.2}
+.psrc{left:0}.pdst{right:0}
+.lock{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial .pb{min-height:40px;padding:0 12px}
+.dial b{font:900 26px "Noto Serif TC";width:48px;height:52px;display:flex;align-items:center;justify-content:center;background:#f4ecd8;color:#2f2618;border-radius:8px}
+.wbd{background:#fff;color:#22304a;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:14px;border:2px solid #b8b8c0}
+.wbg{display:grid;grid-template-columns:1fr auto;gap:2px 14px;margin:6px 0;font-size:15px}
+.wbg span:nth-child(even){font:900 18px monospace;letter-spacing:.15em;color:#2a5aa8}
+.poster{background:#ffd36b;color:#5a3a10;border-radius:8px;padding:10px;margin:8px 0;text-align:center;font-size:13px}
+.pgrid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.pgrid4 svg{width:100%;border-radius:6px}
+.wseq{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:34px;margin:8px 0}
+.wseq span{background:#2a5a40;border-radius:14px;padding:4px 10px;font-size:13.5px}
+details{margin-top:10px}
+.anis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.anis div{background:#1c3a2a;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;font-size:14px}
+.anis div span{color:var(--dim);font-size:12.5px}
+.anis div.ok span{color:var(--gold)}
+.pins{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.pins i{width:40px;height:40px;border-radius:50%;background:#24503a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;filter:grayscale(1) opacity(.35)}
+.pins i.on{filter:none;background:#3b3070;color:var(--gold);box-shadow:0 0 10px #ffd36b66}
+.st{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.st li{padding:3px 0;color:var(--dim)}
+.st li.ok{color:var(--gold)}
+.st li.ok::before{content:"✓ "}.st li:not(.ok)::before{content:"○ "}
+/* cover */
+#cover{position:absolute;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:flex-start;overflow:auto;padding:22px 18px 30px;background:radial-gradient(ellipse at 50% 120%,#c87a3a 0%,#2f5a3a 45%,#0e2016 100%)}
+#cover.on{display:flex}
+#cover>*{flex:none}
+#cover h1{font:900 clamp(30px,9vw,42px)/1.15 "Noto Serif TC",serif;margin:12px 0 4px;letter-spacing:.08em;text-align:center;text-shadow:0 0 18px #ffd36b66}
+#cover .sub{color:var(--gold);margin:0 0 12px;letter-spacing:.14em;text-align:center}
+#cover .txt{max-width:420px;font-size:15.5px;line-height:1.9;white-space:pre-line}
+#cover .art{width:100%;max-width:400px;height:auto;border-radius:14px;margin:6px 0 10px}
+#cover .row{justify-content:center}
+@media (min-width:600px){#app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top"><h1>晨光動物園<small><span id="where">正門廣場</span>・<b id="clock">06:00</b></small></h1>
+    <button class="tb" id="bQuest" aria-label="任務">任務<span class="dot"></span></button>
+    <button class="tb" id="bMap" aria-label="地圖">地圖</button>
+    <button class="tb" id="bHint" aria-label="提示">提示</button>
+    <button class="tb" id="bMenu" aria-label="選單">☰</button></div>
+  <div id="stage">
+    <svg id="scr" viewBox="0 0 352 600" preserveAspectRatio="xMidYMid slice" aria-label="遊戲地圖">
+      <defs id="defs"></defs>
+      <g id="world"><g id="tiles" shape-rendering="crispEdges"></g><g id="under"></g><g id="path"></g><g id="objs"></g><g id="fol"></g><g id="me"></g><g id="over"></g><g id="night" pointer-events="none"></g><g id="marks" pointer-events="none"></g></g>
+      <g id="fx" pointer-events="none"></g>
+    </svg>
+    <div id="nav"><i>➤</i><span id="navT"></span></div>
+    <div id="mini" role="button" aria-label="打開地圖"></div>
+    <div id="toast"></div>
+    <div id="pad"><span></span><button data-d="u" aria-label="上">▲</button><span></span>
+      <button data-d="l" aria-label="左">◀</button><button class="c" data-d="x" aria-label="調查">調查</button><button data-d="r" aria-label="右">▶</button>
+      <span></span><button data-d="d" aria-label="下">▼</button><span></span></div>
+  </div>
+  <div id="msg" role="button" aria-live="polite"><span id="who"></span><p id="msgT"></p><span id="nxt">點一下繼續 ▼</span></div>
+  <div id="inv"><button id="star" aria-label="動物進度"><b id="starN">0/8</b>已安頓</button><div id="items"></div></div>
+  <div id="ov"></div>
+  <div id="cover"></div>
+</div>
+<script>
+{
+// ---- maps (generated) ----
+function genZoo(){const W=30,H=44;const g=Array.from({length:H},()=>Array(W).fill(','));
+ const set=(x,y,c)=>{if(x>=0&&y>=0&&x<W&&y<H)g[y][x]=c};
+ const rect=(x0,y0,x1,y1,c)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,c)};
+ for(let x=0;x<W;x++){set(x,0,'T');set(x,H-1,'T')}for(let y=0;y<H;y++){set(0,y,'T');set(W-1,y,'T')}
+ // roads & lanes
+ rect(1,10,28,11,'.');rect(1,20,28,21,'.');rect(1,31,28,32,'.');
+ rect(9,10,10,35,'.');rect(19,10,20,35,'.');
+ rect(6,36,23,41,':');rect(14,33,15,35,'.');rect(4,33,4,35,'.');
+ // NORTH-WEST: aviary
+ rect(1,1,8,9,',');rect(2,2,7,6,'H');set(5,7,'.');rect(2,8,8,9,'.');
+ // NORTH-CENTER: bamboo grove
+ rect(11,1,18,9,'g');
+ for(const[x,y]of[[11,1],[12,1],[17,1],[18,1],[11,4],[11,5],[13,3],[14,3],[16,3],[16,5],[17,5],[13,6],[13,7],[15,7],[16,7],[18,7],[18,8],[11,8],[12,8]])set(x,y,'b');
+ for(const[x,y]of[[12,2],[15,2],[18,4],[14,5],[11,7]])set(x,y,'K');
+ // NORTH-EAST: sea lion pool
+ rect(21,1,28,9,':');rect(22,2,27,5,'~');rect(21,1,28,1,'|');
+ // MIDDLE-WEST: penguin house
+ rect(1,12,8,19,',');rect(2,13,7,17,'H');set(4,17,'D');rect(2,18,8,19,'.');
+ // MIDDLE-CENTER: monkey island + moat
+ rect(11,12,18,19,'~');rect(13,13,16,17,'m');set(14,17,'D');rect(14,18,14,19,'Z');
+ // MIDDLE-EAST: savanna
+ rect(21,12,28,19,'S');
+ // SOUTH-WEST: duck pond
+ rect(1,22,8,30,',');rect(2,23,6,28,'~');rect(7,24,7,27,'~');rect(2,29,8,30,'.');rect(8,22,8,28,'.');
+ // SOUTH-CENTER: elephant yard
+ rect(11,22,18,29,'E');rect(12,22,17,24,'H');rect(11,30,18,30,'.');
+ // SOUTH-EAST: hippo pool
+ rect(21,22,28,29,'P');rect(22,23,27,28,'W');rect(21,30,28,30,'.');
+ // SOUTH ROW buildings
+ rect(1,33,8,35,',');rect(2,33,7,35,'H');set(4,35,'D');rect(4,33,4,34,'H');
+ rect(11,33,13,35,'H');                        // tool shed
+ rect(22,33,27,35,'H');                        // clinic
+ rect(16,33,18,35,',');rect(24,36,26,41,',');rect(1,36,5,41,',');rect(26,33,28,35,',');rect(28,36,28,41,',');
+ rect(20,38,21,39,'H');                        // guard booth
+ rect(12,42,17,42,'G');                        // main gate
+ // trees & flowers
+ for(const[x,y]of[[1,36],[3,40],[5,37],[26,37],[27,40],[24,38],[16,34],[18,33],[28,34],[1,33],[8,33],[26,33],[1,22],[1,29],[1,12],[8,12],[8,1],[1,1],[28,22],[21,9],[28,9],[1,18],[8,16],[1,26],[2,36]])set(x,y,'T');
+ for(const[x,y]of[[6,36],[23,36],[6,41],[23,41],[13,38],[16,38],[11,36],[18,36]])set(x,y,'f');
+ return g.map(r=>r.join(''))}
+const MAPS={zoo:genZoo(),
+staff:[
+"#############",
+"#BB...#..CCK#",
+"#.....#.....#",
+"#.....#.....#",
+"#...........#",
+"#...........#",
+"######e######"],
+penguin:[
+"#############",
+"#iiiiiiiiioi#",
+"#iiiiiiiiiii#",
+"#iiiocioiiii#",
+"#iiiiiiooiic#",
+"#iiiiiiiiioi#",
+"#ioioiiiiiii#",
+"#oiiiiiioiii#",
+"#iiciiioiiio#",
+"#iioiiiii.ii#",
+"#...........#",
+"#...........#",
+"######e######"],
+monkey:[
+"###########",
+"#....o....#",
+"#.........#",
+"#...o.....#",
+"#..o.o....#",
+"#..oo....o#",
+"#.o.o...o.#",
+"#....o....#",
+"#.....o...#",
+"#####e#####"]};
+// ---------- art ----------
+const TS=32;
+const R=(x,y,w,h,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
+const C=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
+const E=(x,y,rx,ry,f,o='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${o}/>`;
+const TX=(x,y,t,sz,fill,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" fill="${fill}" font-family="Noto Serif TC,serif" font-weight="900" ${o}>${t}</text>`;
+const sym=(id,body)=>`<symbol id="t-${id}" viewBox="0 0 32 32">${body}</symbol>`;
+const tuft=(x,y,c='#5f8f4a')=>`<path d="M${x} ${y}l1.3 -3.6M${x+2.8} ${y}l-.3 -3.4M${x+1.4} ${y}l.2 -4.2" stroke="${c}" stroke-width="1.1" stroke-linecap="round"/>`;
+const grassT=v=>R(0,0,32,32,['#7fae5e','#83b262','#7aa859'][v])+[[5,10],[21,7],[13,23],[26,26],[8,29],[24,16]].filter((p,i)=>(i+v)%2==0).map(([x,y])=>tuft(x,y)).join('');
+const SYMS=[
+ sym('g0',grassT(0)),sym('g1',grassT(1)),sym('g2',grassT(2)),
+ sym('pa',R(0,0,32,32,'#d9c7a3')+`<path d="M3 7h3M18 4h4M10 15h3M24 20h3M6 25h4M19 28h3" stroke="#c4b08a" stroke-width="1.6" stroke-linecap="round"/>`),
+ sym('pz',R(0,0,32,32,'#e3d6bd')+`<path d="M0 0h32v32H0z" fill="none" stroke="#d2c3a6" stroke-width="1.4"/><path d="M0 16h32M16 0v16M8 16v16M24 16v16" stroke="#d6c8ab" stroke-width="1"/>`),
+ sym('tr',grassT(1)+E(16,27,12,4,'#00000030')+R(14,19,4,9,'#7a5232')+C(16,13,11,'#3f7a3a')+C(11,10,6,'#4e8c44')+C(20,9,6,'#57964a')+C(15,7,4,'#69a856')),
+ sym('wa',R(0,0,32,32,'#5aa6c8')+`<path d="M4 10q4 -3 8 0t8 0M14 22q4 -3 8 0t8 0" stroke="#8cd0ea" stroke-width="1.4" fill="none"/>`),
+ sym('fe',R(0,0,32,32,'#e3d6bd')+R(0,14,32,4,'#8a6a44')+R(0,9,32,2,'#a8845a')+[3,13,23].map(x=>R(x,6,4,18,'#9a7a50')).join('')),
+ sym('sa',R(0,0,32,32,'#cfbf7a')+tuft(5,12,'#a89a50')+tuft(20,25,'#a89a50')+C(25,8,1.2,'#b8a868')),
+ sym('ey',R(0,0,32,32,'#c4a27a')+C(8,9,1.6,'#b08e66')+C(22,21,2,'#b08e66')+C(26,6,1,'#b08e66')),
+ sym('pr',R(0,0,32,32,'#b9b4a8')+`<path d="M0 16h32M16 0v16M8 16v16M24 16v16" stroke="#a29d90" stroke-width="1.2"/>`),
+ sym('pd',R(0,0,32,32,'#9a8f78')+`<path d="M5 9l6 2l4 -3M18 22l5 -2l5 3" stroke="#7d735e" stroke-width="1.2" fill="none"/>`),
+ sym('pf',R(0,0,32,32,'#4f9fc4')+`<path d="M4 10q4 -3 8 0t8 0M14 22q4 -3 8 0t8 0" stroke="#86cbe6" stroke-width="1.4" fill="none"/>`),
+ sym('bg',R(0,0,32,32,'#8aa86a')+C(7,24,1.4,'#c9b27a')+`<path d="M18 8l6 -3M20 14l5 2" stroke="#a7c27a" stroke-width="1.4" stroke-linecap="round"/>`),
+ sym('bb',R(0,0,32,32,'#8aa86a')+E(16,28,12,3.5,'#00000030')+[[8,'#5a9a4a'],[14,'#6aaa52'],[20,'#4e8c44'],[25,'#62a04e']].map(([x,c])=>R(x-2,2,4,27,c,'rx="2"')+`<path d="M${x-2} 10h4M${x-2} 19h4" stroke="#3d7034" stroke-width="1"/>`).join('')+`<path d="M8 5l-6 -2M14 8l6 -4M20 4l-5 -3M25 9l6 -1" stroke="#6fb85a" stroke-width="2.2" stroke-linecap="round"/>`),
+ sym('kt',R(0,0,32,32,'#8aa86a')+E(16,28,13,4,'#00000035')+R(13,16,6,13,'#6a4628')+C(16,11,13,'#2f6a34')+C(9,9,7,'#3d7d3c')+C(23,8,7,'#3a7838')+C(16,4,6,'#4b8c46')),
+ sym('mo',R(0,0,32,32,'#4f93b0')+`<path d="M4 12q4 -3 8 0t8 0M12 24q4 -3 8 0t8 0" stroke="#7cc0da" stroke-width="1.3" fill="none"/>`),
+ sym('mi',R(0,0,32,32,'#a59a86')+C(8,9,3,'#8d826e')+C(22,22,4,'#8d826e')+tuft(18,10,'#6f8f4a')),
+ sym('zu',R(0,0,32,32,'#4f93b0')+R(13,0,6,32,'#6a4a2a','opacity=".25"')),
+ sym('zd',R(0,0,32,32,'#4f93b0')+R(5,0,22,32,'#9a7048')+`<path d="M5 6h22M5 14h22M5 22h22M5 30h22" stroke="#6e4c2c" stroke-width="1.6"/>`+R(3,0,2,32,'#5a3a1e')+R(27,0,2,32,'#5a3a1e')),
+ sym('hb',R(0,0,32,32,'#7a6a5a')),
+ sym('gt',R(0,0,32,32,'#e3d6bd')),
+ sym('fl',grassT(0)+E(16,17,13,11,'#6a4a2e')+[[9,13,'#ff8fab'],[15,10,'#ffd36b'],[21,14,'#9ad7ff'],[12,20,'#ffd36b'],[19,21,'#ff8fab'],[24,19,'#fff']].map(([x,y,c])=>C(x,y,2.6,c)+C(x,y,1,'#fff6d0')).join('')),
+];
+const ISYMS=[
+ sym('sw',R(0,0,32,32,'#a67c52')+R(0,24,32,8,'#7a5634')+`<path d="M0 8h32M0 16h32M10 0v8M22 8v8" stroke="#8e6842" stroke-width="1.2"/>`),
+ sym('sf',R(0,0,32,32,'#e6d2a8')+`<path d="M0 0h32M0 16h32M16 0v16M8 16v16M24 16v16" stroke="#d4bd90" stroke-width="1.2"/>`),
+ sym('sx',R(0,0,32,32,'#e6d2a8')+R(4,22,24,10,'#b8945e')),
+ sym('iw',R(0,0,32,32,'#8fb8d0')+R(0,24,32,8,'#6d9ab6')+`<path d="M0 8h32M0 16h32M8 0v8M20 8v8M12 16v8" stroke="#a8cce0" stroke-width="1.2"/>`),
+ sym('ic',R(0,0,32,32,'#cdeefa')+`<path d="M4 6l8 -3M18 26l9 -4M20 8l5 3" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/><path d="M0 0h32v32H0z" fill="none" stroke="#b5e0f2" stroke-width=".8"/>`),
+ sym('io',R(0,0,32,32,'#cdeefa')+E(16,26,12,4,'#00000022')+`<path d="M4 26q2 -16 12 -20q10 4 12 20z" fill="#8a9aa8"/><path d="M9 20q5 -10 9 -12" stroke="#b4c2cc" stroke-width="2" fill="none"/><path d="M6 26q10 -3 20 0" stroke="#ffffff" stroke-width="2.2" fill="none"/>`),
+ sym('is',R(0,0,32,32,'#f4f8fb')+C(8,10,1.4,'#dbe6ee')+C(22,20,1.6,'#dbe6ee')+C(26,8,1,'#dbe6ee')),
+ sym('ix',R(0,0,32,32,'#f4f8fb')+R(4,22,24,10,'#9ab6c8')),
+ sym('mw',R(0,0,32,32,'#4f93b0')+`<path d="M4 12q4 -3 8 0t8 0M12 24q4 -3 8 0t8 0" stroke="#7cc0da" stroke-width="1.3" fill="none"/>`),
+ sym('mg',R(0,0,32,32,'#b8a98c')+C(8,9,1.6,'#a3957a')+C(22,22,2,'#a3957a')+tuft(18,10,'#7f9a52')),
+ sym('mr',R(0,0,32,32,'#b8a98c')+E(16,27,13,4,'#00000030')+`<path d="M3 27q1 -15 13 -20q12 5 13 20z" fill="#857a68"/><path d="M8 20q5 -9 9 -10" stroke="#a89c86" stroke-width="2" fill="none"/>`),
+ sym('mx',R(0,0,32,32,'#4f93b0')+R(6,0,20,32,'#9a7048')+`<path d="M6 8h20M6 16h20M6 24h20" stroke="#6e4c2c" stroke-width="1.6"/>`),
+];
+function symFor(c,x,y){const m=S.map;
+ if(m==='staff')return{'#':'sw','e':'sx'}[c]||'sf';
+ if(m==='penguin')return{'#':'iw','e':'ix','i':'ic','o':'io'}[c]||'is';
+ if(m==='monkey')return{'#':'mw','e':'mx','o':'mr'}[c]||'mg';
+ switch(c){case',':return'g'+((x*7+y*13)%3);case'.':return'pa';case':':return'pz';case'T':return'tr';case'~':return(x>=11&&x<=18&&y>=12&&y<=19)?'mo':'wa';
+  case'|':return'fe';case'S':return'sa';case'E':return'ey';case'P':return'pr';case'W':return S.ready.includes('hippo')?'pf':'pd';case'g':return'bg';case'b':return'bb';case'K':return'kt';
+  case'm':case'D':return(x>=13&&x<=16&&y>=13&&y<=17)?'mi':'hb';case'Z':return S.f.bridge?'zd':'zu';case'H':return'hb';case'G':return'gt';case'f':return'fl'}
+ return'g0'}
+// ---- people ----
+function person(X,Y,o={}){const sk=o.skin||'#efc8a2',sc=o.kid?.8:1,legs=o.legs||'#2e3352';
+ const hair=o.old?'#dcd8d0':(o.hair||'#2b1d14');let hat='';
+ if(o.hat==='cap')hat=`<path d="M9.5 9q6.5 -8 13 0z" fill="${o.capC||'#c8453a'}"/><rect x="8" y="8" width="16" height="2.4" rx="1" fill="${o.capC||'#c8453a'}"/>`;
+ else if(o.hat==='driver')hat='<path d="M9 9q7 -7 14 0z" fill="#2f4a7a"/><rect x="9" y="8" width="16" height="2.5" rx="1" fill="#1f3358"/><circle cx="16" cy="6" r="1" fill="#ffd36b"/>';
+ 
+ else if(o.hat==='helmet')hat='<path d="M9.5 9q6.5 -9 13 0z" fill="#ffd36b"/><rect x="8.5" y="8" width="15" height="2.4" rx="1" fill="#e0b040"/>';
+ else if(o.hat==='bun')hat=`<circle cx="16" cy="3.5" r="3.4" fill="${hair}"/>`;
+ 
+ const face=o.hat==='ghost'?`<path d="M8 28q0 -24 8 -24q8 0 8 24l-2.7 -3l-2.7 3l-2.6 -3l-2.7 3l-2.6 -3z" fill="#eef0ff" opacity=".95"/><ellipse cx="13.4" cy="12" rx="1.5" ry="2.2" fill="#222"/><ellipse cx="18.6" cy="12" rx="1.5" ry="2.2" fill="#222"/><ellipse cx="16" cy="17" rx="2" ry="1.3" fill="#333"/>`:
+ `<rect x="12" y="22" width="3.4" height="7.5" rx="1" fill="${legs}"/><rect x="16.6" y="22" width="3.4" height="7.5" rx="1" fill="${legs}"/>
+ <path d="M9.5 24q0 -10 6.5 -10q6.5 0 6.5 10z" fill="${o.body||'#7a6a8a'}"/>${o.apron?`<path d="M12 16h8v9h-8z" fill="${o.apron}"/>`:''}${o.dots?`<circle cx="13" cy="19" r="1.3" fill="${o.dots}"/><circle cx="18" cy="21" r="1.3" fill="${o.dots}"/><circle cx="17" cy="17" r="1.1" fill="${o.dots}"/>`:''}
+ <path d="M10 16q-2 4 -1.5 8M22 16q2 4 1.5 8" stroke="${o.body||'#7a6a8a'}" stroke-width="3" stroke-linecap="round" fill="none"/>
+ <circle cx="16" cy="10" r="6.2" fill="${sk}"/>
+ <path d="M9.8 9.5q.5 -7.5 6.2 -7q5.7 -.5 6.2 7q-2.5 -3.5 -6.2 -3.5q-3.7 0 -6.2 3.5z" fill="${hair}"/>${o.long?`<path d="M9.8 9.5q-1.5 6 0 9M22.2 9.5q1.5 6 0 9" stroke="${hair}" stroke-width="2.6" fill="none"/>`:''}
+ <circle cx="13.6" cy="10.6" r=".95" fill="#2a1a10"/><circle cx="18.4" cy="10.6" r=".95" fill="#2a1a10"/>${o.glasses?'<circle cx="13.6" cy="10.6" r="2.2" fill="none" stroke="#333" stroke-width=".8"/><circle cx="18.4" cy="10.6" r="2.2" fill="none" stroke="#333" stroke-width=".8"/>':''}
+ ${o.nose?C(16,12.4,1.8,'#e8323a'):''}${o.sad?'<path d="M14.5 14.4q1.5 -1 3 0" stroke="#a0604a" stroke-width=".8" fill="none"/>':'<path d="M14.5 13.4q1.5 1 3 0" stroke="#a0604a" stroke-width=".8" fill="none"/>'}${o.tear?'<path d="M19.6 12q.8 1.6 0 2.4q-.8 -.8 0 -2.4z" fill="#8fd0ff"/>':''}`;
+ return`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29.5" rx="${o.kid?6:8}" ry="2.3" fill="#00000066"/><g transform="translate(${16-16*sc},${32-32*sc}) scale(${sc})"><g class="breathe">${face}${hat}${o.extra||''}</g></g></g>`}
+// player: 小禾 (khaki keeper uniform, green cap, bucket bag)
+function heroSvg(f){const back=f==='u';const side=f==='l'||f==='r';
+ const flip=f==='l'?'transform="translate(32,0) scale(-1,1)"':'';
+ return`<ellipse cx="16" cy="29.5" rx="7.5" ry="2.3" fill="#00000055"/><g ${flip}>
+ <g class="lg1"><rect x="${side?14:12}" y="22" width="3.4" height="7.5" rx="1.2" fill="#5a4a32"/></g><g class="lg2"><rect x="${side?15.5:16.6}" y="22" width="3.4" height="7.5" rx="1.2" fill="#5a4a32"/></g>
+ ${back?'<rect x="10" y="14" width="12" height="10" rx="3" fill="#3d7a5a"/>':''}
+ <path d="M9.5 24q0 -10 6.5 -10q6.5 0 6.5 10z" fill="#c8b07a"/>${!back&&!side?'<path d="M16 15v9" stroke="#9a8250"/><rect x="17.5" y="17" width="3" height="2.4" rx=".5" fill="#3d7a5a"/>':''}${side?'<rect x="8" y="15" width="5" height="8" rx="2" fill="#3d7a5a"/>':''}
+ <circle cx="16" cy="10" r="6.3" fill="#f2cca8"/>
+ ${back?'<path d="M9.6 11q0 -8 6.4 -8q6.4 0 6.4 8q-1 2 -6.4 2q-5.4 0 -6.4 -2z" fill="#3a2418"/>':`<path d="M9.6 10q.4 -7 6.4 -7q6 0 6.4 7q-2 -3 -6.4 -3q-4.4 0 -6.4 3z" fill="#3a2418"/>`}
+ <path d="M9 8.5q7 -9 14 0z" fill="#3d8a5a"/>${back?'':`<path d="M${side?20:9} 8.5h${side?7:14}" stroke="#2f6a46" stroke-width="2.2" stroke-linecap="round"/>`}
+ ${!back?(side?C(19,10.8,.95,'#2a1a10'):C(13.6,10.8,.95,'#2a1a10')+C(18.4,10.8,.95,'#2a1a10')+'<path d="M14.6 13.4q1.4 1 2.8 0" stroke="#a0604a" stroke-width=".8" fill="none"/>'):''}
+ </g>`}
+// ---- animals (all drawn in a 32x32 cell at X,Y; animated parts only on inner <g> without transform attr) ----
+const SH=(cx,cy,rx,ry=3)=>E(cx,cy,rx,ry,'#00000033');
+function A_elephant(X,Y,baby){const s=baby?.62:1;return`<g transform="translate(${X},${Y})"><g transform="translate(${baby?6:-14},${baby?12:-14}) scale(${s})">${SH(30,58,26,5)}<g class="breathe">
+ <rect x="10" y="36" width="9" height="20" rx="3" fill="#8e8e9a"/><rect x="40" y="36" width="9" height="20" rx="3" fill="#8e8e9a"/>
+ <ellipse cx="30" cy="34" rx="24" ry="17" fill="#a3a3b0"/><rect x="16" y="40" width="9" height="17" rx="3" fill="#9a9aa6"/><rect x="34" y="40" width="9" height="17" rx="3" fill="#9a9aa6"/>
+ <ellipse cx="54" cy="24" rx="11" ry="12" fill="#a3a3b0"/><ellipse cx="47" cy="24" rx="7" ry="10" fill="#8e8e9a"/>
+ <path d="M62 27q6 8 2 18q-1 3 2 4" stroke="#a3a3b0" stroke-width="5.5" fill="none" stroke-linecap="round"/>${baby?'':'<path d="M61 31q4 3 6 1" stroke="#f4f0e4" stroke-width="2.4" fill="none" stroke-linecap="round"/>'}
+ ${C(57,20,1.5,'#222')}<path d="M8 30q-5 3 -4 9" stroke="#8e8e9a" stroke-width="2" fill="none"/>${baby?'<path d="M50 12q4 -4 8 0" stroke="#ff8fab" stroke-width="2.2" fill="none"/>':''}</g></g></g>`}
+function A_hippo(X,Y,happy){return`<g transform="translate(${X-10},${Y-4})">${SH(26,34,22,4)}<g class="breathe"><rect x="10" y="26" width="7" height="9" rx="2" fill="#7a6a80"/><rect x="34" y="26" width="7" height="9" rx="2" fill="#7a6a80"/>
+ <ellipse cx="24" cy="22" rx="20" ry="12" fill="#9a88a0"/><ellipse cx="44" cy="20" rx="10" ry="9" fill="#a896ae"/><ellipse cx="48" cy="24" rx="7" ry="5" fill="#c4a8b8"/>
+ ${C(42,14,2.4,'#9a88a0')}${C(48,14,2.4,'#9a88a0')}${C(43,17,1.2,'#222')}${C(49,17,1.2,'#222')}${C(47,24,.9,'#6a4a5a')}${C(51,24,.9,'#6a4a5a')}
+ ${happy?'<path d="M44 27q4 3 8 0" stroke="#6a4a5a" stroke-width="1.2" fill="none"/>':'<path d="M44 28q4 -2 8 0" stroke="#6a4a5a" stroke-width="1.2" fill="none"/>'}</g></g>`}
+function A_giraffe(X,Y,hat){return`<g transform="translate(${X},${Y-36})">${SH(16,66,12,3)}<g class="breathe">
+ <rect x="7" y="48" width="3.4" height="18" fill="#d8a85a"/><rect x="21" y="48" width="3.4" height="18" fill="#d8a85a"/>
+ <ellipse cx="16" cy="46" rx="12" ry="8" fill="#e8b866"/><path d="M20 42l6 -32" stroke="#e8b866" stroke-width="7" stroke-linecap="round"/>
+ ${[[12,44],[18,47],[9,48],[23,40],[25,30],[26,20]].map(([x,y])=>C(x,y,2.2,'#b07a3a')).join('')}
+ <ellipse cx="29" cy="9" rx="7" ry="4.5" fill="#e8b866"/><path d="M25 5v-5M29 5v-5" stroke="#b07a3a" stroke-width="1.6"/>${C(25,0,1.4,'#7a4a22')}${C(29,0,1.4,'#7a4a22')}${C(30,8,1,'#222')}
+ ${hat?'<g><ellipse cx="27" cy="3" rx="8" ry="2.5" fill="#e8d27a"/><path d="M22 3q5 -7 10 0z" fill="#e8d27a"/><path d="M22 2.5h10" stroke="#c84a3a" stroke-width="1.4"/></g>':''}</g></g>`}
+function A_zebra(X,Y){return`<g transform="translate(${X-4},${Y})">${SH(20,30,14,3)}<g class="breathe"><rect x="9" y="20" width="3" height="10" fill="#eee"/><rect x="27" y="20" width="3" height="10" fill="#eee"/>
+ <ellipse cx="19" cy="17" rx="13" ry="7" fill="#f4f4f4"/>${[10,15,20,25].map(x=>`<path d="M${x} 11v12" stroke="#222" stroke-width="2"/>`).join('')}
+ <path d="M30 14l6 -8" stroke="#f4f4f4" stroke-width="6" stroke-linecap="round"/><ellipse cx="37" cy="7" rx="5" ry="3.5" fill="#f4f4f4"/><path d="M31 9l4 -6M33 12l4 -5" stroke="#222" stroke-width="1.4"/>${C(37,6,.9,'#222')}</g></g>`}
+function A_rhino(X,Y){return`<g transform="translate(${X-8},${Y})">${SH(22,30,18,3)}<g class="breathe"><rect x="9" y="20" width="6" height="10" rx="2" fill="#8a8a80"/><rect x="29" y="20" width="6" height="10" rx="2" fill="#8a8a80"/>
+ <ellipse cx="22" cy="16" rx="17" ry="10" fill="#a0a094"/><ellipse cx="41" cy="18" rx="8" ry="6.5" fill="#a0a094"/><path d="M45 13l5 -7l-1 9z" fill="#e8e2cc"/><path d="M41 12l2 -4l1 5z" fill="#e8e2cc"/>${C(40,16,1,'#222')}${C(36,10,2,'#8a8a80')}</g></g>`}
+function A_ostrich(X,Y){return`<g transform="translate(${X},${Y-12})">${SH(16,42,9,2.5)}<g class="breathe"><path d="M13 28v14M19 28v14" stroke="#e0a080" stroke-width="2"/>
+ <ellipse cx="16" cy="25" rx="11" ry="7" fill="#3a3030"/><path d="M8 22q-4 -2 -5 2M24 22q5 -3 6 1" stroke="#f4f0e8" stroke-width="3" stroke-linecap="round" fill="none"/>
+ <path d="M20 20q2 -10 0 -15" stroke="#e8b8a0" stroke-width="3" fill="none"/>${C(20,4,3.4,'#e8b8a0')}${C(21,3,.9,'#222')}<path d="M23 5l4 1l-4 1z" fill="#d8904a"/></g></g>`}
+function A_penguin(X,Y,kid){const s=kid?.7:1;return`<g transform="translate(${X+16-16*s},${Y+32-32*s}) scale(${s})">${SH(16,29.5,8,2.2)}<g class="breathe">
+ <ellipse cx="16" cy="18" rx="9" ry="11" fill="${kid?'#7a7f8a':'#26303e'}"/><ellipse cx="16" cy="20" rx="6.3" ry="8.5" fill="${kid?'#d8dde4':'#fbfbf6'}"/>
+ ${C(13.5,12,1.1,'#111')}${C(18.5,12,1.1,'#111')}<path d="M14.5 14.5l1.5 2l1.5 -2z" fill="#f0a030"/>${kid?'':'<path d="M9 10q3 -4 5 -1M23 10q-3 -4 -5 -1" stroke="#f3d060" stroke-width="1.4" fill="none"/>'}
+ <path d="M7 17q-3 5 0 8M25 17q3 5 0 8" stroke="${kid?'#6a6f7a':'#26303e'}" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M12 29h3M17 29h3" stroke="#f0a030" stroke-width="2.4" stroke-linecap="round"/></g></g>`}
+function A_duck(X,Y,kid){const s=kid?.55:1;return`<g transform="translate(${X+16-16*s},${Y+30-30*s}) scale(${s})">${SH(16,28,9,2.2)}<g class="${kid?'bob':'breathe'}">
+ <ellipse cx="15" cy="21" rx="10" ry="7" fill="${kid?'#ffd84a':'#f4f2ea'}"/>${C(21,13,5.5,kid?'#ffd84a':'#2f7a4a')}${kid?'':'<path d="M17 16.5h8" stroke="#fff" stroke-width="1.2"/>'}
+ <path d="M25 12.5l5 1.5l-5 1.5z" fill="#f09a30"/>${C(22,11.5,1,'#111')}<path d="M8 19q5 -3 9 1" stroke="${kid?'#f0c030':'#c8c0b0'}" stroke-width="1.6" fill="none"/></g></g>`}
+function A_redpanda(X,Y){return`<g transform="translate(${X},${Y})">${SH(16,29,9,2.4)}<g class="breathe">
+ <path d="M24 24q8 -2 6 -12" stroke="#c4581e" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M27 20l3 -1M28 16l3 0" stroke="#f4e0c0" stroke-width="1.6"/>
+ <ellipse cx="16" cy="22" rx="9" ry="7" fill="#c4581e"/><rect x="10" y="25" width="4" height="5" rx="1.5" fill="#3a1e12"/><rect x="18" y="25" width="4" height="5" rx="1.5" fill="#3a1e12"/>
+ ${C(16,12,7,'#d8682a')}${C(10.5,6.5,2.6,'#d8682a')}${C(21.5,6.5,2.6,'#d8682a')}${C(10.5,6.5,1.2,'#f4e0c0')}${C(21.5,6.5,1.2,'#f4e0c0')}
+ <path d="M10 12q2 -2 4 0M18 12q2 -2 4 0" stroke="#fff6e8" stroke-width="2.4" fill="none"/>${C(13,12.5,1,'#111')}${C(19,12.5,1,'#111')}<ellipse cx="16" cy="15.5" rx="3" ry="2" fill="#fff6e8"/>${C(16,14.6,.9,'#111')}</g></g>`}
+function A_peacock(X,Y){return`<g transform="translate(${X},${Y})">${SH(16,29,9,2.2)}<g class="breathe"><path d="M4 26q4 -14 12 -12q8 -2 12 12z" fill="#2f8a7a"/>${[8,12,16,20,24].map(x=>C(x,22,1.6,'#e8c040')).join('')}
+ <ellipse cx="16" cy="20" rx="5" ry="6" fill="#2a5aa8"/><path d="M17 15q2 -6 0 -9" stroke="#2a5aa8" stroke-width="2.6" fill="none"/>${C(17,6,2.6,'#2a5aa8')}<path d="M16 3l-1 -3M18 3l1 -3" stroke="#2a5aa8"/>${C(18,5.6,.7,'#fff')}</g></g>`}
+function A_muntjac(X,Y){return`<g transform="translate(${X},${Y})">${SH(16,29,10,2.4)}<g class="breathe"><path d="M9 20v9M22 20v9" stroke="#8a5a32" stroke-width="2.2"/><ellipse cx="15" cy="18" rx="10" ry="5.5" fill="#a86a3a"/>
+ <path d="M24 16l3 -6" stroke="#a86a3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="28" cy="9" rx="4" ry="2.8" fill="#a86a3a"/><path d="M26 6l-1 -4M28 6l1 -4" stroke="#5a3a1a" stroke-width="1.2"/>${C(28.5,8.4,.8,'#111')}</g></g>`}
+function A_parrot(X,Y,col,dx=0,dy=0){const[c1,c2]=col;return`<g transform="translate(${X+dx},${Y+dy})"><g class="breathe"><path d="M14 22l-3 8M17 22l1 8" stroke="${c2}" stroke-width="2.4" stroke-linecap="round"/>
+ <ellipse cx="15" cy="16" rx="5.5" ry="7.5" fill="${c1}"/><path d="M11 14q-2 6 2 9" stroke="${c2}" stroke-width="2.4" fill="none"/>${C(16,8,4.3,c1)}${C(17.5,7.4,1.5,'#fff')}${C(17.8,7.4,.7,'#111')}<path d="M20 8q3 1 1 4l-2 -1z" fill="#3a3030"/></g></g>`}
+function A_sealion(X,Y,pose){return`<g transform="translate(${X-6},${Y})">${SH(22,29,15,3)}<g class="breathe"><path d="M4 27q6 -10 18 -10q12 0 16 10z" fill="#5a4a40"/>
+ <path d="M30 20q2 -12 -2 -16" stroke="#6a584c" stroke-width="9" fill="none" stroke-linecap="round"/>${C(27,4,5.5,'#6a584c')}${C(25.5,2.6,1,'#111')}<ellipse cx="31" cy="5.6" rx="3.4" ry="2.2" fill="#7a685c"/>${C(32.6,4.8,.9,'#222')}
+ <path d="M8 26q-4 1 -5 4M34 26q4 2 5 4" stroke="#4a3a32" stroke-width="3" stroke-linecap="round" fill="none"/>${pose==='ball'?C(33,-4,4.5,'#e84a3a')+'<path d="M29 -4h8" stroke="#fff" stroke-width="1.2"/>':''}</g></g>`}
+function A_monkey(X,Y,keys){return`<g transform="translate(${X},${Y})">${SH(16,29,8,2.2)}<g class="breathe">
+ <path d="M22 24q8 0 7 -10" stroke="#8a6a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="16" cy="21" rx="7.5" ry="7" fill="#9a7a58"/>
+ <path d="M10 22q-3 3 -1 7M22 22q3 3 1 7" stroke="#8a6a4a" stroke-width="3" stroke-linecap="round" fill="none"/>
+ ${C(16,11,7,'#9a7a58')}<ellipse cx="16" cy="12.5" rx="5" ry="4.6" fill="#e8a890"/>${C(9.4,11,2.2,'#e8a890')}${C(22.6,11,2.2,'#e8a890')}${C(14,11.5,.9,'#111')}${C(18,11.5,.9,'#111')}<path d="M14.5 14.8q1.5 1.2 3 0" stroke="#7a4a3a" stroke-width=".8" fill="none"/>
+ ${keys?`<g>${C(24,25,3.4,'none','stroke="#e8c040" stroke-width="1.6"')}<path d="M26 27l3 3M25 28l1 4" stroke="#c8a030" stroke-width="1.6"/></g>`:''}</g></g>`}
+// ---- small items for inventory ----
+const ITEM_SVG={
+ radio:'<rect x="12" y="10" width="16" height="24" rx="3" fill="#3a4a3a"/><rect x="15" y="14" width="10" height="7" rx="1" fill="#9ad08a"/><path d="M24 10v-6" stroke="#222" stroke-width="2"/><circle cx="17" cy="27" r="1.6" fill="#ddd"/><circle cx="23" cy="27" r="1.6" fill="#ddd"/>',
+ book:'<rect x="8" y="6" width="24" height="28" rx="2" fill="#3d7a5a"/><rect x="11" y="6" width="3" height="28" fill="#2f5a44"/><rect x="17" y="12" width="12" height="6" rx="1" fill="#f4ecd8"/><path d="M22 26q2 -3 4 0q-2 3 -4 0z" fill="#f4ecd8"/>',
+ milk:'<rect x="10" y="10" width="20" height="24" rx="3" fill="#f4f0e4"/><rect x="10" y="10" width="20" height="7" rx="2" fill="#5ab0d8"/><text x="20" y="29" text-anchor="middle" font-size="8" fill="#3a6a8a" font-weight="900">奶</text>',
+ hat:'<ellipse cx="20" cy="24" rx="16" ry="5" fill="#e8d27a"/><path d="M10 24q10 -18 20 0z" fill="#e8d27a"/><path d="M11 22h18" stroke="#c84a3a" stroke-width="2.4"/>',
+ ladder:'<path d="M12 4v32M28 4v32" stroke="#b8864a" stroke-width="3"/><path d="M12 10h16M12 18h16M12 26h16M12 34h16" stroke="#9a6a34" stroke-width="2.4"/>',
+ seed:'<path d="M10 14h20l-2 20h-16z" fill="#c8a060"/><path d="M10 14q10 -6 20 0" fill="#a8803e"/>'+[[15,22],[20,25],[25,21],[18,30],[23,30]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.4" fill="#3a3020"/>`).join(''),
+ whistle:'<rect x="8" y="16" width="20" height="10" rx="5" fill="#d8d8e0"/><rect x="26" y="18" width="8" height="5" rx="1" fill="#b8b8c4"/><circle cx="14" cy="21" r="2.6" fill="#888"/><path d="M8 20q-4 -6 2 -10" stroke="#e84a3a" stroke-width="1.6" fill="none"/>',
+ keys:'<circle cx="16" cy="16" r="8" fill="none" stroke="#e8c040" stroke-width="2.6"/><path d="M20 22l10 10M24 26l-3 3M27 29l-2 2" stroke="#c8a030" stroke-width="2.6"/><path d="M12 22l-4 12M10 28l3 1" stroke="#b8b8c4" stroke-width="2.4"/>',
+ card:'<rect x="6" y="9" width="28" height="22" rx="2" fill="#f4ecd8"/><g transform="translate(20,20)"><ellipse cx="0" cy="3" rx="5" ry="4" fill="#7a4a2a"/>'+[[-5,-3],[-2.4,-5.6],[1,-6],[4,-4.4],[6,-1]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#7a4a2a"/>`).join('')+'</g>',
+};
+function itemSvg(id){return`<svg viewBox="0 0 40 40">${ITEM_SVG[id]||''}</svg>`}
+function bldArt(x,y,w,h,o){const X=x*TS,Y=y*TS,Wp=w*TS,Hp=h*TS,RH=Hp-30;let s=R(X+2,Y+Hp-2,Wp-4,6,'#00000055','rx="2"');
+ s+=R(X,Y+RH-4,Wp,Hp-RH+4,o.wall);
+ for(let i=0;i<w;i++){if(o.door===i)continue;const wx=X+i*32+9;s+=R(wx,Y+Hp-23,14,12,o.lit?'#ffe9a8':(o.win||'#2a3050'),'rx="2"')+`<path d="M${wx+7} ${Y+Hp-23}v12M${wx} ${Y+Hp-17}h14" stroke="${o.frame||'#d8d0e8'}" stroke-width="1.2"/>`}
+ if(o.door!=null){const dx=X+o.door*32+7;s+=R(dx-1,Y+Hp-27,20,27,o.frame||'#d8d0e8','rx="2"')+R(dx+1,Y+Hp-25,16,25,o.doorC||'#4a2a20')+C(dx+13,Y+Hp-12,1.2,'#ffd36b')}
+ s+=R(X-3,Y+1,Wp+6,RH,o.roof,'rx="3"');
+ if(o.pattern)s+=o.pattern(X-3,Y+1,Wp+6,RH);
+ s+=R(X-3,Y+1,Wp+6,3,'#ffffff26')+R(X-3,Y+RH-3,Wp+6,4,'#00000050');
+ if(o.awn){s+=Array.from({length:Wp/8},(_,i)=>R(X+i*8,Y+RH-3,8,8,i%2?o.awn:'#f4ecd8')).join('')}
+ if(o.sign){const sw=o.sign.length*13+14,sx=X+Wp/2-sw/2,sy=Y+RH-22;s+=R(sx,sy,sw,18,o.signBg||'#f4ecd8','rx="3" stroke="'+(o.signLine||'#2a1a10')+'" stroke-width="1.2"')+TX(sx+sw/2,sy+13.5,o.sign,12,o.signC||'#2a1a10')}
+ return s+(o.extra||'')}
+function drawTiles(){let s='';const w=W(),h=H();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)s+=`<use href="#t-${symFor(tile(x,y),x,y)}" x="${x*TS}" y="${y*TS}" width="32" height="32"/>`;
+ $('#tiles').innerHTML=s}
+// ---- trails in the bamboo grove ----
+const TRAILS={
+ panda:[[14,9],[14,8],[14,7],[14,6],[15,6],[15,5],[15,4],[16,4],[17,4],[17,3],[17,2],[16,2]],
+ munt:[[14,9],[14,8],[14,7],[14,6],[15,6],[15,5],[15,4],[14,4],[13,4],[12,4],[12,3]],
+ peacock:[[14,9],[15,9],[16,9],[17,9],[17,8],[17,7],[17,6],[18,6],[18,5]]};
+const TREES={'15,2':'panda','12,2':'munt','18,4':'peacock','14,5':'none','11,7':'none'};
+function printArt(kind,col){if(kind==='panda')return`<g fill="${col}"><ellipse cx="0" cy="2" rx="3.2" ry="2.6"/>${[[-3.6,-1.6],[-2,-3.6],[0,-4.3],[2,-3.6],[3.6,-1.6]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1"/>`).join('')}</g>`;
+ if(kind==='munt')return`<g fill="${col}"><path d="M-2.6 -3.6q-1.6 3 0 6.6l1.4 -.2q.4 -3.4 -.2 -6.4zM2.6 -3.6q1.6 3 0 6.6l-1.4 -.2q-.4 -3.4 .2 -6.4z"/></g>`;
+ return`<g stroke="${col}" stroke-width="1.2" stroke-linecap="round" fill="none"><path d="M0 3v-4M0 -1l-3 -3.4M0 -1l3 -3.4M0 3l0 1.6"/></g>`}
+function trailsArt(){let s='';const shared={};for(const k in TRAILS)for(const[x,y]of TRAILS[k]){const kk=x+','+y;shared[kk]=(shared[kk]||0)+1}
+ const off={panda:-6,munt:6,peacock:0};
+ for(const k in TRAILS){const t=TRAILS[k];t.forEach(([x,y],i)=>{if(i===0)return;const[px,py]=t[i-1];const ang=Math.atan2(y-py,x-px)*180/Math.PI+90;const o=shared[x+','+y]>1?off[k]:0;
+  const ox=(y!==py?o:0),oy=(x!==px?o:0);
+  s+=`<g transform="translate(${x*TS+16+ox},${y*TS+16+oy}) rotate(${ang})" opacity=".8"><g transform="translate(-3,-5)">${printArt(k,'#5a3e22')}</g><g transform="translate(3,6)">${printArt(k,'#5a3e22')}</g></g>`})}
+ s+=`<ellipse cx="${14*TS+16}" cy="${9*TS+24}" rx="20" ry="7" fill="#6a4a2a" opacity=".55"/>`;
+ return s}
+// ---- buildings & set dressing ----
+function aviaryArt(){const X=2*TS,Y=2*TS,Wp=6*TS,Hp=5*TS;let s=R(X+2,Y+Hp-4,Wp-4,8,'#00000033','rx="3"');
+ s+=`<path d="M${X} ${Y+Hp}V${Y+60}Q${X+Wp/2} ${Y-30} ${X+Wp} ${Y+60}V${Y+Hp}z" fill="#cfe3d8" fill-opacity=".55" stroke="#5a7a6a" stroke-width="3"/>`;
+ for(let i=1;i<6;i++)s+=`<path d="M${X+i*Wp/6} ${Y+Hp}V${Y+60-(Math.sin(i/6*Math.PI)*70)}" stroke="#5a7a6a" stroke-width="1.4" opacity=".7"/>`;
+ s+=`<path d="M${X} ${Y+100}H${X+Wp}M${X} ${Y+60}Q${X+Wp/2} ${Y+10} ${X+Wp} ${Y+60}" stroke="#5a7a6a" stroke-width="1.4" fill="none" opacity=".7"/>`;
+ s+=R(X+40,Y+92,24,40,'#7a9a6a','opacity=".5"')+C(X+52,Y+86,14,'#5a8a4a','opacity=".6"')+C(X+140,Y+96,16,'#5a8a4a','opacity=".6"');
+ const dx=5*TS;s+=R(dx+4,Y+Hp-30,24,30,ready('parrot')?'#7a5a3a':'#2a2a2a','opacity=".85"')+R(dx+4,Y+Hp-30,24,30,'none','stroke="#5a7a6a" stroke-width="2"');
+ s+=R(X+Wp/2-36,Y+Hp-58,72,18,'#f4ecd8','rx="3" stroke="#3d5a4a" stroke-width="1.4"')+TX(X+Wp/2,Y+Hp-44,'鳥　園',12,'#2f5a44');
+ return s}
+function bldArtAll(){let s='';
+ s+=aviaryArt();
+ s+=bldArt(2,13,6,5,{wall:'#bfe0ee',roof:'#e8f6fc',door:2,doorC:'#5a8aa8',frame:'#fff',sign:'企鵝館',signBg:'#2f6a8a',signC:'#fff',pattern:(x,y,w,h)=>`<path d="M${x+10} ${y+h-10}l14 -18l14 18M${x+w-50} ${y+h-10}l18 -26l18 26" fill="#ffffff" opacity=".8"/>`});
+ s+=bldArt(2,33,6,3,{wall:'#d8c49a',roof:'#8a5a3a',door:2,sign:'飼育員休息室',signBg:'#f4ecd8'});
+ s+=bldArt(11,33,3,3,{wall:'#a07a50',roof:'#6a8a4a',sign:'工具間',signBg:'#f4ecd8',extra:`<path d="M${11*TS+70} ${33*TS+60}v34M${11*TS+78} ${33*TS+60}v34M${11*TS+70} ${33*TS+68}h8M${11*TS+70} ${33*TS+80}h8" stroke="#b8864a" stroke-width="2"/>`});
+ s+=bldArt(22,33,4,3,{wall:'#f4f4f0',roof:'#d8e6ee',sign:'醫務室',signBg:'#fff',signC:'#c8453a',extra:R(25*TS+4,33*TS+10,20,20,'#fff','rx="3"')+R(25*TS+11,33*TS+13,6,14,'#e84a3a')+R(25*TS+7,33*TS+17,14,6,'#e84a3a')});
+ s+=bldArt(20,38,2,2,{wall:'#4a6a8a',roof:'#e8e0d0',sign:'警衛',signBg:'#2f4a6a',signC:'#fff'});
+ s+=elephantHouse();return s}
+function elephantHouse(){const X=12*TS,Y=22*TS,Wp=6*TS,Hp=3*TS;let s=R(X+2,Y+Hp-2,Wp-4,6,'#00000033');
+ s+=R(X,Y+30,Wp,Hp-30,'#c8a878')+`<path d="M${X-4} ${Y+34}L${X+Wp/2} ${Y-6}L${X+Wp+4} ${Y+34}z" fill="#a85a3a"/>`+R(X+Wp/2-22,Y+Hp-44,44,44,'#5a3a22','rx="20"')+R(X+Wp/2-18,Y+Hp-40,36,40,'#3a2414','rx="17"');
+ s+=R(X+Wp/2-34,Y+14,68,18,'#f4ecd8','rx="3" stroke="#5a3a22" stroke-width="1.4"')+TX(X+Wp/2,Y+28,'大象之家',12,'#5a3a22');
+ // fence around yard
+ s+=`<path d="M${11*TS+4} ${25*TS}V${30*TS-6}H${19*TS-4}V${25*TS}" stroke="#8a6a44" stroke-width="4" fill="none"/>`;
+ for(let x=11;x<=18;x++)s+=R(x*TS+2,30*TS-14,4,12,'#9a7a50');
+ return s}
+function gateArt(){const x0=11*TS+16,x1=18*TS+16,y=42*TS;let s=R(x0-10,y-44,16,76,'#3d7a5a')+R(x1-6,y-44,16,76,'#3d7a5a');
+ s+=`<path d="M${x0-12} ${y-36}Q${(x0+x1)/2} ${y-80} ${x1+12} ${y-36}" stroke="#2f5a44" stroke-width="22" fill="none"/><path d="M${x0-12} ${y-36}Q${(x0+x1)/2} ${y-80} ${x1+12} ${y-36}" stroke="#f3d28a" stroke-width="2" fill="none" stroke-dasharray="3 6"/>`;
+ s+=TX((x0+x1)/2,y-50,'晨 光 動 物 園',14,'#fff6d8');
+ const open=S.done;for(let i=0;i<6;i++){const gx=12*TS+i*TS;s+=open?R(gx+(i<3?-((i+1)*8):((6-i)*8)),y+2,6,28,'#4a5a4a'):`<g>${R(gx,y+4,32,26,'none','stroke="#4a5a4a" stroke-width="2"')}<path d="M${gx+8} ${y+4}v26M${gx+16} ${y+4}v26M${gx+24} ${y+4}v26" stroke="#4a5a4a" stroke-width="2"/></g>`}
+ if(!open)s+=R(15*TS-10,y+10,20,16,'#c8a030','rx="3"')+C(15*TS,y+16,2.4,'#5a4010');
+ return`<g>${s}</g>`}
+function seaArt(){let s='';const X=21*TS,Y=6*TS;
+ // stage edge and bleachers
+ s+=R(22*TS,6*TS-3,6*TS,6,'#b8b0a0');for(let i=0;i<3;i++)s+=R(21*TS+4,7*TS+8+i*12,10,8,'#5aa0c8','rx="2"');
+ // whiteboard
+ s+=`<g transform="translate(${21*TS+2},${8*TS-14})">${R(0,0,28,22,'#fff','stroke="#6a6a6a" stroke-width="1.4" rx="2"')}<path d="M4 6h8M4 11h14M4 16h10" stroke="#3a6aa8" stroke-width="1.4"/><path d="M6 22v8M22 22v8" stroke="#6a6a6a" stroke-width="1.6"/></g>`;
+ // poster
+ s+=`<g transform="translate(${28*TS+2},${7*TS-18})">${R(0,0,26,34,'#ffd36b','stroke="#a86a1a" rx="2"')}${C(13,13,7,'#5a4a40')}${C(13,4,3,'#e84a3a')}${TX(13,30,'秀',8,'#a86a1a')}</g>`;
+ s+=R(23*TS,1*TS+6,4*TS,14,'#2f6a8a','rx="3"')+TX(25*TS,1*TS+17,'海獅劇場',11,'#fff');
+ return s}
+function hippoArt(){let s='';const X=22*TS,Y=23*TS;s+=R(21*TS+4,22*TS+6,7*TS-8,14,'#2f6a8a','rx="3"')+TX(24.5*TS,22*TS+17,'河馬池',11,'#fff');
+ // pump box & pipe
+ s+=`<path d="M${22*TS+16} ${30*TS}V${28*TS+20}" stroke="#7a8a9a" stroke-width="6"/>`;
+ return s}
+function savannaArt(){let s=`<path d="M${21*TS} ${12*TS}V${20*TS}" stroke="#8a6a44" stroke-width="4"/>`;for(let y=12;y<20;y++)s+=R(21*TS-3,y*TS+4,6,24,'#9a7a50','rx="1"');
+ const tc=[['#e84a3a',23,19],['#f3c030',25,19],['#3a7ad8',22,13],['#4aa85a',27,19]];
+ for(const[c,x,y]of tc){s+=R(x*TS+3,y*TS+12,26,12,c,'rx="3" stroke="#00000055"')+(ready('savanna')?R(x*TS+6,y*TS+10,20,5,'#a8c860','rx="2"'):'')}
+ s+=R(22*TS+8,12*TS+4,14,22,'#9a7a50')+`<path d="M${22*TS+4} ${12*TS+4}h22" stroke="#7a5a32" stroke-width="3"/>`;
+ s+=`<g transform="translate(${26*TS},${14*TS})">${C(0,0,22,'#6a9a3a')}${C(-10,-6,12,'#7aaa48')}${R(-3,10,6,16,'#7a5232')}</g>`;
+ s+=R(24*TS,12*TS+2,3*TS,14,'#2f6a8a','rx="3"')+TX(25.5*TS,12*TS+13,'非洲草原',11,'#fff');
+ return s}
+function pondArt(){let s=R(2*TS,22*TS+8,3*TS,14,'#2f6a8a','rx="3"')+TX(3.5*TS,22*TS+19,'鴨鴨池',11,'#fff');
+ s+=E(4*TS,25*TS,18,6,'#8cd0ea','opacity=".5"')+`<path d="M${2*TS+10} ${28*TS+20}q6 -16 4 -26M${2*TS+18} ${28*TS+22}q2 -14 6 -22" stroke="#5a8a3a" stroke-width="2" fill="none"/>`;
+ return s}
+function moatArt(){let s=R(12*TS,19*TS+4,0,0,'none');
+ s+=`<g transform="translate(${14*TS+16},${15*TS+8})">${C(0,0,26,'#9a8f78')}${C(-12,-8,12,'#8a7f68')}${R(-4,-26,8,26,'#7a5232')}${C(0,-30,16,'#4e8c44')}${C(-11,-26,9,'#5a9a4a')}${C(11,-28,9,'#5a9a4a')}</g>`;
+ s+=R(11*TS+4,12*TS+4,3*TS,14,'#2f6a8a','rx="3"')+TX(12.5*TS,12*TS+15,'猴山',11,'#fff');
+ if(!S.f.bridge)s+=R(14*TS+4,17*TS+18,24,14,'#9a7048','rx="2"')+`<path d="M${14*TS+6} ${17*TS+20}l-6 -14M${14*TS+26} ${17*TS+20}l6 -14" stroke="#5a3a1e" stroke-width="2"/>`;
+ return s}
+function drawUnder(){const u=$('#under'),o=$('#over');if(S.map!=='zoo'){u.innerHTML=interiorUnder();o.innerHTML='';return}
+ let s=trailsArt()+bldArtAll()+seaArt()+hippoArt()+savannaArt()+pondArt()+moatArt();
+ u.innerHTML=s+gateArt();o.innerHTML=''}
+function interiorUnder(){let s='';const m=S.map;
+ if(m==='staff'){s+=`<g transform="translate(${TS},${TS})">${R(2,4,56,24,'#8a5a3a','rx="3"')}${R(6,0,48,10,'#a87a4a','rx="2"')}</g>`; // sofa
+  s+=`<g transform="translate(${6*TS},${TS})">${R(4,0,24,140,'#7a5634')}</g>`;
+  s+=`<g transform="translate(${9*TS},${TS})">${R(-2,0,70,30,'#c8c8c0','rx="2"')}${R(2,4,14,10,'#888')}${C(40,10,5,'#555')}${C(54,10,5,'#555')}</g>`; // stove/sink
+  s+=`<g transform="translate(${11*TS},${TS})">${R(2,2,28,28,'#2f4a3a','rx="2" stroke="#a87a4a" stroke-width="2"')}<path d="M6 9h20M6 15h14M6 21h18" stroke="#f4ecd8" stroke-width="1.4"/></g>`;
+  s+=`<g transform="translate(${8*TS},${4*TS})">${R(0,6,96,20,'#a87a4a','rx="3"')}${[0,1,2,3].map(i=>R(6+i*22,0,16,12,['#e84a3a','#f3c030','#3a7ad8','#4aa85a'][i],'rx="2"')).join('')}</g>`;
+  s+=`<g transform="translate(${TS},${4*TS})">${R(2,6,60,22,'#a87a4a','rx="3"')}${R(10,2,14,8,'#f4ecd8')}</g>`}
+ if(m==='penguin'){s+=R(TS,10*TS,11*TS,2*TS,'#e8f2f8');s+=`<g transform="translate(${8*TS},${11*TS+4})">${R(0,0,90,22,'#6a9ab8','rx="3"')}${TX(45,15,'企鵝的家',10,'#fff')}</g>`;
+  const nest=S.chicks.length;for(let i=0;i<3;i++)s+=`<g transform="translate(${(2+i)*TS},${11*TS})">${E(16,24,12,5,'#c8b89a')}${i<nest?A_penguin(0,-4,1):''}</g>`}
+ if(m==='monkey'){s+=`<g transform="translate(${8*TS},${1*TS})">${R(4,6,24,22,'#8a6a4a','rx="2"')}<path d="M0 8l16 -10l16 10" fill="#6a4a2a"/></g>`}
+ return s}
+// ---- light / morning mist ----
+function mistLevel(){if(S.map==='staff')return 0;if(S.map==='penguin')return .1;if(S.map==='monkey')return .06;if(S.done)return 0;return Math.max(.03,.28-S.ready.length*.03-(S.f.bridge?.02:0))}
+function drawNight(){const n=$('#night');const lv=mistLevel();const w=W()*TS+400,h=H()*TS+400;
+ if(!lv){n.innerHTML='';return}
+ const sun=S.map==='zoo'?`<circle cx="${-40}" cy="${-60}" r="${520+S.ready.length*40}" fill="url(#sun)"/>`:'';
+ n.innerHTML=`<rect x="-200" y="-200" width="${w}" height="${h}" fill="${S.map==='penguin'?'#cfe8ff':'#dfe6f0'}" opacity="${lv}"/>`+(S.map==='zoo'?`<g opacity="${Math.min(1,lv*2)}"><g class="drift">${[[4,6],[16,14],[8,27],[22,33],[13,40],[25,20]].map(([x,y])=>E(x*TS,y*TS,120,34,'#ffffff','opacity=".35"')).join('')}</g></g>`:'')+sun}
+function moveLight(){}
+// ---------- state ----------
+const SAVE='zoo-v1';
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const CHICKS=(()=>{const a=[];MAPS.penguin.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='c')a.push([x,y])}));return a})();
+const DUCKS=[[2,39],[27,38],[24,8],[8,14],[16,30]];
+const MON_P=[2,8],MON_A=[8,8];
+function fresh(){return{v:1,started:0,map:'zoo',x:14,y:40,face:'u',inv:[],f:{},ready:[],cl:[],pins:[],chicks:[],ducks:[],follow:[],trail:[],
+ jug:[0,0],pipes:PIPE0.map(c=>c.slice()),mon:[...MON_A],steps:0,hints:0,tries:0,t:0,track:'',seenQ:[],done:0,newItems:[]}}
+let S;
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(SAVE)||'null');if(j&&j.v===1){S=Object.assign(fresh(),j);return true}}catch(e){}return false}
+const has=i=>S.inv.includes(i);
+function give(i,name){if(has(i))return;S.inv.push(i);if(!S.newItems.includes(i))S.newItems.push(i);SND.item();toast(`獲得 <b>${name||ITEM[i].n}</b>`);drawInv();save()}
+const take=i=>{S.inv=S.inv.filter(x=>x!==i);drawInv()};
+const clue=(k)=>{if(!S.cl.includes(k)){S.cl.push(k);toast(`手冊記下了：<b>${CLUES[k].t}</b>`)}};
+const ready=id=>S.ready.includes(id);
+// ---------- map ----------
+const W=()=>MAPS[S.map][0].length,H=()=>MAPS[S.map].length;
+function tile(x,y,m=S.map){const r=MAPS[m][y];return r?(r[x]||'#'):'#'}
+const WALKS={zoo:',.:gDZ',staff:'.e',penguin:'.eic',monkey:'.e'};
+function walkable(x,y,forPath){if(x<0||y<0||x>=W()||y>=H())return false;const c=tile(x,y);
+ if(!WALKS[S.map].includes(c))return false;
+ if(c==='Z'&&!S.f.bridge)return false;
+ if(S.map==='monkey'&&x===S.mon[0]&&y===S.mon[1])return false;
+ const o=objAt(x,y);return!(o&&o.solid)}
+const objAt=(x,y)=>objs().find(o=>o.x===x&&o.y===y);
+function region(){const m=S.map;if(m!=='zoo')return{staff:'飼育員休息室',penguin:'企鵝館',monkey:'猴山'}[m];
+ const x=S.x,y=S.y;if(y>=36)return'正門廣場';if(y>=33)return x<=9?'休息室前':x>=19?'醫務室前':'工具間前';
+ if(y>=22&&y<=30)return x<=8?'鴨鴨池':x>=21?'河馬池':x<=10?'鴨鴨池旁':x>=19?'河馬池旁':'大象之家';
+ if(y>=12&&y<=19)return x<=8?'企鵝館前':x>=19?'非洲草原':'猴山';
+ if(y<=9)return x<=8?'鳥園':x>=21?'海獅劇場':'竹林';
+ return'園區步道'}
+// ---------- view / camera ----------
+let VBW=352,VBH=600,cam=[0,0];
+function fitView(){const st=$('#stage').getBoundingClientRect();if(!st.width)return;
+ VBW=Math.max(10,Math.min(13,Math.round(st.width/36)))*TS;if(st.width>600)VBW=13*TS;
+ VBH=Math.round(VBW*st.height/st.width);$('#scr').setAttribute('viewBox',`0 0 ${VBW} ${VBH}`);camera(true)}
+function camera(snap){const w=W()*TS,h=H()*TS;let cx=S.x*TS+16-VBW/2,cy=S.y*TS+16-VBH/2;
+ cx=w<=VBW?(w-VBW)/2:Math.max(0,Math.min(w-VBW,cx));cy=h<=VBH?(h-VBH)/2:Math.max(0,Math.min(h-VBH,cy));
+ cam=[cx,cy];if(snap)app.classList.add('notr');$('#world').style.transform=`translate(${-cx}px,${-cy}px)`;
+ if(snap)requestAnimationFrame(()=>requestAnimationFrame(()=>app.classList.remove('notr')));navUpdate()}
+// ---------- sprites ----------
+function drawMe(){const me=$('#me');me.innerHTML=`<g id="meIn">${heroSvg(S.face)}</g>`;me.style.transform=`translate(${S.x*TS}px,${S.y*TS}px)`;drawFollow()}
+function drawFollow(){const g=$('#fol');if(!g)return;if(S.map!=='zoo'||!S.follow.length){g.innerHTML='';return}
+ g.innerHTML=S.follow.map((d,i)=>{const p=S.trail[i]||[S.x,S.y];return`<g style="transform:translate(${p[0]*TS}px,${p[1]*TS+4}px);transition:transform .13s linear">${A_duck(0,0,1)}</g>`}).join('')}
+function drawObjs(){$('#objs').innerHTML=objs().map(o=>{let s=o.draw?o.draw(o.x*TS,o.y*TS):'';const a=o.alert&&o.alert();
+ if(a)s+=`<g transform="translate(${o.x*TS+16},${o.y*TS-(o.tall||6)})"><g class="bob"><circle r="8.5" fill="${a==='!'?'#ffd36b':'#7fe0c0'}" stroke="#1a1206" stroke-width="1.2"/><text y="4.5" text-anchor="middle" font-size="13" font-weight="900" fill="#1a1206">${a}</text></g></g>`;return s}).join('')}
+function render(full){if(full){drawTiles();drawUnder();drawMini()}drawObjs();drawMe();drawNight();camera(full);
+ $('#where').textContent=region();$('#clock').textContent=clockStr();$('#starN').textContent=`${S.ready.length}/8`;
+ $('#pad').classList.toggle('on',padAlways||S.map==='penguin'||S.map==='monkey');drawMarks();updQuestDot()}
+function clockStr(){if(S.done)return'09:00';let m=6*60+S.ready.length*20+(S.f.bridge?10:0)+(has('keys')?8:0);return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`}
+// ---------- sound ----------
+let AC=null,mute=false,musicOn=true,bgmT=null;
+function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC}
+function tone(f,t0,d,type='sine',v=.16,f2){if(mute)return;const A=ac();if(!A)return;try{const o=A.createOscillator(),g=A.createGain();o.type=type;const t=A.currentTime+t0;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function noise(t0,d,v=.3,freq=800){if(mute)return;const A=ac();if(!A)return;try{const len=Math.floor(A.sampleRate*d),b=A.createBuffer(1,len,A.sampleRate),a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*(1-i/len);const s=A.createBufferSource();s.buffer=b;const fl=A.createBiquadFilter();fl.type='bandpass';fl.frequency.value=freq;const g=A.createGain();g.gain.value=v;s.connect(fl);fl.connect(g);g.connect(A.destination);s.start(A.currentTime+t0)}catch(e){}}
+const SND={
+ item:()=>{tone(988,0,.12,'triangle');tone(1319,.09,.22,'triangle')},
+ talk:()=>tone(620,0,.05,'square',.03),
+ ok:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.3,'triangle',.14))},
+ bad:()=>{tone(196,0,.22,'square',.06);tone(185,.12,.25,'square',.06)},
+ home:()=>{[659,784,988,1175,1319].forEach((f,i)=>tone(f,i*.1,.35,'triangle',.11));chirp(.6);chirp(.9)},
+ chirp:()=>chirp(0),
+ quack:()=>{tone(420,0,.09,'sawtooth',.06,300);tone(420,.12,.09,'sawtooth',.06,300)},
+ slide:()=>{noise(0,.25,.12,3000)},
+ bump:()=>{tone(140,0,.1,'sine',.15);noise(0,.06,.2,500)},
+ splash:()=>{noise(0,.35,.25,900)},
+ pour:()=>{noise(0,.5,.18,1400)},
+ click:()=>tone(1200,0,.04,'square',.04),
+ trumpet:()=>{tone(330,0,.6,'sawtooth',.06,520);tone(520,.5,.5,'sawtooth',.05,440)},
+ whistle:(long)=>tone(2200,0,long?.55:.16,'sine',.1),
+ monkey:()=>{[900,1200,900,1300].forEach((f,i)=>tone(f,i*.08,.07,'square',.04))},
+ creak:()=>tone(140,0,.5,'sawtooth',.03,90),
+ step:()=>{}};
+function chirp(t){tone(2600,t,.07,'sine',.05,3400);tone(2900,t+.09,.07,'sine',.05,3600)}
+// original morning tune (pentatonic), birds and bass join as animals go home
+const MEL=[1,2,3,5,3,0,2,1, 5,6,5,3,2,0,3,0, 1,2,3,5,6,5,3,2, 3,2,1,2,1,0,0,0];
+function bgm(){clearTimeout(bgmT);if(!musicOn||mute||!AC){bgmT=setTimeout(bgm,1500);return}
+ const fq={0:0,1:587,2:659,3:740,5:880,6:988};const sp=.3;MEL.forEach((n,i)=>{if(n)tone(fq[n],i*sp,.5,'triangle',.03)});
+ const lv=S.ready.length+(S.f.bridge?2:0);if(lv>=2)[1,5,3,5,1,5,2,5].forEach((n,i)=>tone(fq[n]/2,i*sp*4,1.1,'sine',.03));
+ if(lv>=4)for(let k=0;k<3;k++)chirp(1.5+k*3.1+Math.random());
+ if(lv>=6)MEL.forEach((n,i)=>{if(n&&i%4==0)tone(fq[n]*2,i*sp,.25,'sine',.012)});
+ bgmT=setTimeout(bgm,MEL.length*sp*1000+500)}
+// ---------- dialogue ----------
+let pages=[],pageCb=null;
+function say(text,who='',then=null){const w=$('#who');w.textContent=who;w.classList.toggle('on',!!who);
+ pages=paginate(text);pageCb=then;S.msg=text;S.who=who;showPage();if(who)SND.talk()}
+function paginate(text){const t=$('#msgT'),m=$('#msg');const parts=text.match(/[^。！？」\n]+[。！？」]*[」]?|\n/g)||[text];const out=[];let cur='';
+ const fits=s=>{t.textContent=s;return m.scrollHeight<=m.clientHeight+1};
+ for(const p of parts){if(p==='\n'){if(cur)out.push(cur);cur='';continue}const tryS=cur+p;if(fits(tryS))cur=tryS;else{if(cur)out.push(cur);cur=p;if(!fits(cur)){let a='';for(const ch of cur){if(fits(a+ch))a+=ch;else{out.push(a);a=ch}}cur=a}}}
+ if(cur)out.push(cur);return out.length?out:['']}
+function showPage(){const m=$('#msg');$('#msgT').textContent=pages[0]||'';m.classList.toggle('more',pages.length>1||!!pageCb);$('#nxt').textContent=pages.length>1?'點一下看下一段 ▼':'點一下繼續 ▼'}
+function advance(){if(pages.length>1){pages.shift();showPage();SND.click();return true}if(pageCb){const cb=pageCb;pageCb=null;$('#msg').classList.remove('more');cb();return true}return false}
+const talking=()=>pages.length>1||!!pageCb;
+function toast(h){const d=document.createElement('div');d.className='ts';d.innerHTML=h;$('#toast').appendChild(d);setTimeout(()=>d.remove(),3200)}
+// ---------- movement ----------
+const DIR={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+let queue=[],timer=null,goal=null,busy=false,fast=false,padAlways=false,pending=null;
+let walkId=0;
+function stopWalk(){walkId++;queue=[];clearTimeout(timer);timer=null;goal=null;$('#me').classList.remove('walk');$('#path').innerHTML='';app.classList.remove('run')}
+function faceTo(dx,dy){S.face=dx>0?'r':dx<0?'l':dy>0?'d':'u'}
+function tryStep(dx,dy,user){if(busy)return false;faceTo(dx,dy);const nx=S.x+dx,ny=S.y+dy;
+ if(!walkable(nx,ny,false)){if(user){const o=objAt(nx,ny);if(o)return act(o),false;if(S.map==='monkey'&&nx===S.mon[0]&&ny===S.mon[1])return catchMonkey(),false}drawMe();return false}
+ const px=S.x,py=S.y;S.x=nx;S.y=ny;S.steps++;
+ if(S.map==='zoo'&&S.follow.length){S.trail.unshift([px,py]);S.trail.length=S.follow.length}
+ onEnter(dy,dx);return true}
+function onEnter(dy,dx){const c=tile(S.x,S.y);drawMe();camera();navUpdate();miniDot();
+ if(S.map==='zoo'&&c==='D'){stopWalk();return enterDoor(S.x,S.y)}
+ if(S.map!=='zoo'&&c==='e'){stopWalk();return exitDoor()}
+ const pin=objs().find(o=>o.id==='pin'&&o.x===S.x&&o.y===S.y);if(pin)getPin(pin.i);
+ if(S.map==='zoo')duckCheck()}
+function bfs(tx,ty,adj){const w=W(),h=H(),prev=new Map(),k=(x,y)=>x+','+y,q=[[S.x,S.y]];prev.set(k(S.x,S.y),null);
+ const isGoal=(x,y)=>adj?Math.abs(x-tx)+Math.abs(y-ty)===1:(x===tx&&y===ty);let end=null;
+ const okT=(x,y)=>S.map!=='penguin'||!'ic'.includes(tile(x,y));
+ if(isGoal(S.x,S.y))return[];
+ while(q.length){const[x,y]=q.shift();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,kk=k(nx,ny);if(prev.has(kk))continue;
+  const passable=(walkable(nx,ny,true)&&okT(nx,ny))||(!adj&&nx===tx&&ny===ty&&tile(nx,ny)!=='#'&&WALKS[S.map].includes(tile(nx,ny))&&okT(nx,ny));if(!passable)continue;
+  prev.set(kk,[x,y]);if(isGoal(nx,ny)){end=[nx,ny];q.length=0;break}q.push([nx,ny])}}
+ if(!end)return null;const p=[];let c=end;while(c&&!(c[0]===S.x&&c[1]===S.y)){p.push(c);c=prev.get(k(c[0],c[1]))}return p.reverse()}
+function walkTo(tx,ty,then){if(busy)return;stopWalk();if(S.map==='monkey'&&!(tile(tx,ty)==='e'))return;const o=objAt(tx,ty);
+ let p=null;if(o&&(o.solid||!walkable(tx,ty,true))){p=bfs(tx,ty,true);then=then||(()=>{faceTo(tx-S.x,ty-S.y);drawMe();act(o)})}
+ else if(walkable(tx,ty,true)||tile(tx,ty)==='D'||tile(tx,ty)==='e')p=bfs(tx,ty,false);
+ else{p=bfs(tx,ty,true);if(p&&!then)then=()=>{faceTo(tx-S.x,ty-S.y);drawMe();inspect(tx,ty)}}
+ if(p===null){SND.bad();return}
+ if(!p.length){then&&then();return}
+ stopWalk();drawPath(p);queue=p;if(p.length>7)app.classList.add('run');$('#me').classList.add('walk');goal=then;stepQ(walkId)}
+function stepQ(id){if(id!==walkId)return;timer=null;
+ if(!queue.length){const g=goal;stopWalk();drawMe();save();g&&g();return}
+ const[nx,ny]=queue.shift();const ok=tryStep(nx-S.x,ny-S.y,false);if(id!==walkId)return;
+ if(!ok){stopWalk();return}const d=$('#path').firstElementChild;d&&d.remove();
+ timer=setTimeout(()=>stepQ(id),fast?0:(app.classList.contains('slide')?70:app.classList.contains('run')?85:130))}
+function drawPath(p){let s='';p.forEach(([x,y],i)=>{s+=i===p.length-1?`<g transform="translate(${x*TS+16},${y*TS+16})"><circle r="10" fill="none" stroke="#ffd36b" stroke-width="2.5"/><circle r="3" fill="#ffd36b"/></g>`:`<circle cx="${x*TS+16}" cy="${y*TS+16}" r="3" fill="#ffd36b" opacity=".85"/>`});$('#path').innerHTML=s}
+// ---- ice sliding (penguin house) ----
+const isIce=(x,y)=>S.map==='penguin'&&'ic'.includes(tile(x,y));
+function slideFrom(x,y,dx,dy){const p=[];let nx=x+dx,ny=y+dy;if(!walkable(nx,ny,false)||tile(nx,ny)==='e'&&false)return p;
+ p.push([nx,ny]);x=nx;y=ny;while(isIce(x,y)){const ax=x+dx,ay=y+dy;if(!walkable(ax,ay,false)||tile(ax,ay)==='e')break;p.push([ax,ay]);x=ax;y=ay}return p}
+function dirMove(dx,dy){if(busy)return;stopWalk();
+ if(S.map==='penguin'){const p=slideFrom(S.x,S.y,dx,dy);faceTo(dx,dy);if(!p.length){const o=objAt(S.x+dx,S.y+dy);if(o)return act(o);drawMe();return}
+  if(p.length>1){app.classList.add('slide');SND.slide()}queue=p;goal=()=>{app.classList.remove('slide');if(p.length>1&&!walkable(S.x+dx,S.y+dy,false))SND.bump()};stepQ(walkId);return}
+ if(S.map==='monkey')return monkeyStep(dx,dy);
+ tryStep(dx,dy,true);save()}
+// ---------- map changes ----------
+const DOORS={'4,17':['penguin',6,11,[4,18]],'4,35':['staff',6,5,[4,36]],'14,17':['monkey',2,8,[14,18]]};
+function enterDoor(x,y){const d=DOORS[x+','+y];if(!d)return;
+ if(d[0]==='staff'&&!S.f.met){S.y+=1;drawMe();camera();return say('門上貼著：「飼育員休息室・閒人勿進」。先去正門旁的警衛亭找阿德伯報到吧。')}
+ if(d[0]==='monkey'&&!S.f.bridge){S.y+=1;drawMe();camera();return}
+ S.map=d[0];S.x=d[1];S.y=d[2];S.face='u';
+ if(d[0]==='monkey'){S.x=MON_P[0];S.y=MON_P[1];S.mon=[...MON_A]}
+ SND.creak();render(true);onMapChange()}
+function exitDoor(){const back=Object.values(DOORS).find(d=>d[0]===S.map);S.map='zoo';S.x=back[3][0];S.y=back[3][1];S.face='d';S.trail=S.follow.map(()=>[S.x,S.y-1]);render(true);onMapChange()}
+function onMapChange(){save();if(pending){const p=pending;setTimeout(()=>goTo(p),150)}else hello()}
+function goTo(t){pending=null;if(!t)return;closePanel();const[m,x,y]=t;
+ if(S.map===m){pending=null;return walkTo(x,y)}
+ pending=t;if(S.map!=='zoo'){const e=findTile('e');if(S.map==='penguin'&&!'.e'.includes(tile(S.x,S.y))){pending=null;return say('先滑回下面的地板，再從門口出去。')}return walkTo(e[0],e[1])}
+ const door=Object.entries(DOORS).find(([k,d])=>d[0]===m);if(!door)return;const[dx,dy]=door[0].split(',').map(Number);walkTo(dx,dy)}
+function findTile(c){for(let y=0;y<H();y++)for(let x=0;x<W();x++)if(tile(x,y)===c)return[x,y]}
+// ---------- marks & navigation ----------
+function drawMarks(){const t=curTarget();let s='';if(t&&t[0]===S.map&&!S.done){const ob=objAt(t[1],t[2]);const al=ob&&ob.alert&&ob.alert();s=(al?'':`<g transform="translate(${t[1]*TS+16},${t[2]*TS-14})"><g class="bob"><path d="M-9 -12h18l-9 12z" fill="#ffd36b" stroke="#1a1206" stroke-width="1.5"/></g></g>`)+`<g transform="translate(${t[1]*TS+16},${t[2]*TS+16})"><circle r="15" fill="none" stroke="#ffb020" stroke-width="2.4" class="pulse"/></g>`}
+ $('#marks').innerHTML=s;navUpdate()}
+let navOn=true;
+function navUpdate(){const n=$('#nav');const t=curTarget();if(!navOn||!t||S.done||$('#ov').classList.contains('on')){n.classList.remove('on');return}
+ let tx,ty,label=curQuest()?.short||'';
+ if(t[0]===S.map){tx=t[1];ty=t[2]}else{if(S.map==='zoo'){const door=Object.entries(DOORS).find(([k,d])=>d[0]===t[0]);[tx,ty]=door[0].split(',').map(Number)}else{[tx,ty]=findTile('e');label='出口・'+label}}
+ const px=tx*TS+16-cam[0],py=ty*TS+16-cam[1];const st=$('#stage').getBoundingClientRect();const sc=st.width/VBW;
+ const inside=px>20&&px<VBW-20&&py>20&&py<VBH-20;if(inside&&t[0]===S.map){n.classList.remove('on');return}
+ const cx=VBW/2,cy=VBH/2;const dx=px-cx,dy=py-cy;const k=Math.min((VBW/2-60)/Math.abs(dx||1e-6),(VBH/2-50)/Math.abs(dy||1e-6),1);
+ const ex=(cx+dx*k)*sc,ey=(cy+dy*k)*sc;const ang=Math.atan2(dy,dx)*180/Math.PI;const dist=Math.abs(tx-S.x)+Math.abs(ty-S.y);
+ n.style.left=ex+'px';n.style.top=ey+'px';n.querySelector('i').style.transform=`rotate(${ang}deg)`;$('#navT').textContent=`${label}${inside?'':` ・${dist}步`}`;n.classList.add('on')}
+// ---------- minimap ----------
+const MINI_C={',':'#7fae5e','T':'#3f7a3a','.':'#d9c7a3',':':'#e3d6bd','~':'#5aa6c8','|':'#8a6a44','S':'#cfbf7a','E':'#c4a27a','P':'#b9b4a8','W':'#7aa8c0','g':'#8aa86a','b':'#4e8c44','K':'#2f6a34','m':'#a59a86','D':'#ffb020','Z':'#9a7048','H':'#9a7a5a','G':'#3d7a5a','f':'#e88aa8'};
+function drawMini(){const mi=$('#mini');if(!S.f.met){mi.classList.remove('on');return}mi.classList.add('on');
+ if(S.map!=='zoo'){mi.innerHTML=`<svg viewBox="0 0 90 40"><rect width="90" height="40" fill="#24402f"/><text x="45" y="25" text-anchor="middle" font-size="12" fill="#e8f0d8">${region()}</text></svg><span>點開地圖</span>`;return}
+ const g=MAPS.zoo;let s='';for(let y=0;y<g.length;y++)for(let x=0;x<g[0].length;x++)s+=`<rect x="${x*3}" y="${y*3}" width="3" height="3" fill="${MINI_C[g[y][x]]||'#444'}"/>`;
+ for(const id in ZONE)if(ready(id)){const[x,y]=ZONE[id];s+=`<circle cx="${x*3}" cy="${y*3}" r="4" fill="#fff6c0" opacity=".7"/>`}
+ mi.innerHTML=`<svg viewBox="0 0 90 132">${s}<g id="miniT"></g><circle id="miniMe" r="3.2" fill="#e8523a" stroke="#fff" stroke-width="1"/></svg><span>點開地圖</span>`;miniDot()}
+function miniDot(){const d=$('#miniMe');if(!d||S.map!=='zoo')return;d.setAttribute('cx',S.x*3+1.5);d.setAttribute('cy',S.y*3+1.5);
+ const t=curTarget(),g=$('#miniT');if(!g)return;let tp=null;if(t){if(t[0]==='zoo')tp=[t[1],t[2]];else{const door=Object.entries(DOORS).find(([k,d])=>d[0]===t[0]);if(door)tp=door[0].split(',').map(Number)}}
+ g.innerHTML=tp?`<path transform="translate(${tp[0]*3+1.5},${tp[1]*3+1.5})" d="M0 -5l1.5 3.4l3.6 .4l-2.7 2.4l.8 3.6l-3.2 -1.9l-3.2 1.9l.8 -3.6l-2.7 -2.4l3.6 -.4z" fill="#ffd36b" stroke="#1a1206" stroke-width=".6"/>`:''}
+// ---------- data ----------
+const ITEM={
+ radio:{n:'對講機',d:'阿德伯給的對講機。右上角的小地圖也是他給的園區圖。'},
+ book:{n:'巡園手冊',d:'莫叔的巡園手冊，四十年的筆記都在裡面。線索會記在選單的「手冊」裡。'},
+ whistle:{n:'訓練哨',d:'莫叔借你的訓練哨。海獅胖胖聽得懂哨音。'},
+ milk:{n:'小象奶粉',d:'林醫師給的奶粉。平安一次要喝剛好 4 公升。'},
+ hat:{n:'阿樹的草帽',d:'被長頸鹿咬得有點破的草帽。'},
+ ladder:{n:'摺疊梯',d:'阿樹借你的梯子。'},
+ keys:{n:'鑰匙圈',d:'阿皮搶走的鑰匙圈，上面有正門的鑰匙。'},
+};
+const ANIMALS=[['penguin','企鵝'],['duck','小鴨'],['elephant','小象平安'],['hippo','河馬大寶'],['savanna','草原動物'],['panda','小貓熊圓圓'],['parrot','鸚鵡'],['sealion','海獅胖胖']];
+const RNAME=Object.fromEntries(ANIMALS);
+const ZONE={penguin:[5,15],duck:[4,26],elephant:[15,26],hippo:[24,26],savanna:[25,16],panda:[15,5],parrot:[5,5],sealion:[25,4]};
+const NOTE=`小禾：
+今天是我最後一天上班，本來想帶你走最後一次早班巡園。
+可惜腳扭了，只好交給你。
+昨晚打雷跳電，柵門全開了；阿皮那隻猴子還把鑰匙圈搶走，正門的鑰匙也在上面。
+九點平安要第一次見客人。在那之前，把八個區的動物都安頓好。
+別怕，大家都會幫你。動物也是。
+　　　　　　　　　　莫叔`;
+const CLUES={
+ note:{t:'莫叔的交代',d:'九點開門前，把<b>八個區</b>的動物都安頓好。最後從阿皮手上拿回<b>鑰匙圈</b>，才能打開正門。'},
+ chick:{t:'小企鵝',d:'小蓁：三隻小企鵝在冰面上。冰上<b>一滑就停不下來</b>，要撞到東西才會停。走到小企鵝<b>旁邊</b>點牠，牠就會跳進你的桶子。'},
+ ducks:{t:'鴨媽媽的孩子',d:'手冊：鴨媽媽有<b>五隻</b>小鴨。碰到小鴨，牠會跟在你後面；帶到鴨媽媽身邊就會回池子。'},
+ milk:{t:'平安的奶',d:'林醫師：平安一次要喝<b>剛好 4 公升</b>。象舍只有 <b>3 公升</b>和 <b>5 公升</b>兩個桶子，沒有刻度。'},
+ pump:{t:'河馬池的水管',d:'抽水機在左邊，池子的進水口在右邊。點水管會<b>順時針轉 90 度</b>，接通的水管會變藍。'},
+ d1:{t:'早餐板・1',d:'高處的<b>樹葉</b>，只有脖子最長的吃得到。'},
+ d2:{t:'早餐板・2',d:'犀牛不吃<b>菜葉</b>；鴕鳥不吃<b>地瓜</b>。'},
+ d3:{t:'早餐板・3',d:'<b>紅槽</b>和<b>黃槽</b>裝的都不是草或葉子（牧草、樹葉）。'},
+ d4:{t:'早餐板・4',d:'<b>綠槽</b>裝的是牧草。'},
+ d5:{t:'早餐板・5',d:'鴕鳥怕紅色，不用<b>紅槽</b>。'},
+ d6:{t:'早餐板・6',d:'斑馬不用<b>紅槽</b>，也不用<b>黃槽</b>。'},
+ paw:{t:'小貓熊的腳印',d:'手冊的腳印卡：小貓熊的腳印是<b>圓圓的肉墊，前面五個小趾頭</b>。孔雀是三根細細的爪痕；山羌是兩瓣尖尖的蹄印。'},
+ tail:{t:'樹上的尾巴',d:'竹林的一棵大樹上，垂著一條<b>紅白相間的尾巴</b>。要梯子才爬得上去。'},
+ hatq:{t:'阿樹的草帽',d:'阿樹：梯子可以借，可是阿皮搶了他的<b>草帽</b>，丟進了草原，被<b>長頸鹿</b>叼走了。'},
+ guard:{t:'阿德伯的密碼',d:'阿德伯每晚鎖飼料櫃都會唸：「晚安，密碼<b>○○○○○</b>，晚安。」<b>五個數字</b>，他忘了。鸚鵡天天聽。'},
+ p0:{t:'鸚鵡・紅紅',d:'「<b>晚安，密碼七</b>」'},
+ p1:{t:'鸚鵡・藍藍',d:'「<b>七三七</b>」'},
+ p2:{t:'鸚鵡・綠綠',d:'「<b>三七一</b>」'},
+ p3:{t:'鸚鵡・黃黃',d:'「<b>一三，晚</b>」'},
+ wb:{t:'海獅的白板',d:'哨音（· 短、— 長）：頂球 <b>··</b>　拍手 <b>·—</b>　轉圈 <b>—·</b>　敬禮 <b>——</b>　回家 <b>·—·</b>。「照海報上的表演順序吹，最後吹回家。」'},
+ poster:{t:'海獅秀海報',d:'四格圖，由左到右：<b>轉圈</b> → <b>頂球</b> → <b>敬禮</b> → <b>拍手</b>。'},
+ monkey:{t:'阿皮的習慣',d:'莫叔：阿皮最愛<b>學人</b>。你往左，牠就往右；你往上，牠也往上。你撞到東西停住了，牠還是會動。站到牠<b>旁邊</b>就抓得到牠。'},
+};
+const STARPOS=[['staff',11,5],['zoo',27,41],['zoo',1,9],['penguin',11,2],['monkey',9,1]];
+const PARROT_C=[['#e84a3a','#a8302a'],['#3a7ad8','#2a5aa8'],['#4aa85a','#2f7a3a'],['#f3c030','#c89a1a']];
+const PARROT_POS=[[2,7],[3,7],[7,7],[8,7]];
+const PARROT_N=['紅紅','藍藍','綠綠','黃黃'];
+// ---------- objects ----------
+const P=(o)=>(X,Y)=>person(X,Y,o);
+function boxArt(on,label){return(X,Y)=>`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="10" ry="2.4" fill="#00000044"/><rect x="7" y="6" width="18" height="22" rx="3" fill="#4a6a5a" stroke="#2a3a30"/><rect x="10" y="9" width="12" height="7" rx="1" fill="${on()?'#7cf29a':'#e8604a'}"/>${label?`<text x="16" y="25" text-anchor="middle" font-size="6.5" fill="#e8f0d8" font-weight="700">${label}</text>`:''}</g>`}
+function pinArt(X,Y){return`<g transform="translate(${X+16},${Y+18})"><g class="tw"><circle r="8" fill="#ffd36b" stroke="#a87a1a" stroke-width="1.4"/><g transform="scale(.8)">${printArt('panda','#7a4a1a')}</g></g></g>`}
+function objs(){const o=[],m=S.map,f=S.f;
+ STARPOS.forEach(([mm,x,y],i)=>{if(mm===m&&!S.pins.includes(i))o.push({id:'pin',i,x,y,draw:pinArt})});
+ if(m==='zoo'){
+  o.push({id:'de',x:19,y:39,solid:1,draw:P({body:'#3a5a8a',hat:'driver',old:1,glasses:1}),alert:()=>(!f.met||(f.zhen2&&!f.guard&&!ready('parrot')))&&'!'});
+  o.push({id:'vet',x:21,y:36,solid:1,draw:P({body:'#f4f4f0',long:1,hair:'#3a2418',glasses:1,apron:'#d8eef8'}),alert:()=>f.mo&&!f.vet&&'!'});
+  o.push({id:'shu',x:12,y:36,solid:1,draw:P({body:'#6a8a3a',hat:'cap',capC:'#c8a050',old:1}),alert:()=>(f.tail&&!f.shu||has('hat'))&&'!'});
+  o.push({id:'zhen2',x:3,y:8,solid:1,draw:P({body:'#4aa85a',long:1,hair:'#5a2a1a',apron:'#f4ecd8'}),alert:()=>f.mo&&!f.zhen2&&'!'});
+  PARROT_POS.forEach(([x,y],i)=>{if(!ready('parrot'))o.push({id:'parrot',i,x,y,solid:1,tall:4,draw:(X,Y)=>`<path d="M${X} ${Y+22}h32" stroke="#7a5232" stroke-width="3"/><path d="M${X+16} ${Y+22}v10" stroke="#7a5232" stroke-width="3"/>`+A_parrot(X,Y,PARROT_C[i])})});
+  o.push({id:'cab',x:8,y:8,solid:1,draw:(X,Y)=>`<g transform="translate(${X},${Y})"><ellipse cx="16" cy="29" rx="11" ry="2.4" fill="#00000044"/><rect x="5" y="4" width="22" height="25" rx="2" fill="#8a6a44" stroke="#5a3a1e"/><path d="M16 4v25" stroke="#5a3a1e"/><rect x="12" y="13" width="8" height="7" rx="1" fill="${ready('parrot')?'#7cf29a':'#c8a030'}"/><text x="16" y="10.5" text-anchor="middle" font-size="5" fill="#f4ecd8">飼料</text></g>`,alert:()=>f.guard&&!ready('parrot')&&'?'});
+  o.push({id:'net',x:5,y:6,solid:1,draw:null});
+  o.push({id:'mama',x:8,y:25,solid:1,draw:(X,Y)=>A_duck(X,Y,0),alert:()=>(f.mo&&!f.duckmet||S.follow.length)&&!ready('duck')&&'!'});
+  DUCKS.forEach(([x,y],i)=>{if(!S.ducks.includes(i))o.push({id:'duckling',i,x,y,solid:1,tall:14,draw:(X,Y)=>A_duck(X,Y,1)})});
+  // home ducklings swimming
+  S.ducks.filter(i=>!S.follow.includes(i)).forEach((i,k)=>o.push({id:'deco',x:3+(k%3),y:25+Math.floor(k/3),draw:(X,Y)=>`<g transform="translate(0,6)">${A_duck(X,Y,1)}</g>`}));
+  o.push({id:'ele',x:13,y:26,solid:1,draw:(X,Y)=>A_elephant(X,Y,0)});
+  o.push({id:'baby',x:16,y:27,solid:1,draw:(X,Y)=>A_elephant(X,Y,1)});
+  o.push({id:'b_ele',x:12,y:30,solid:1,draw:boxArt(()=>ready('elephant'),'象舍'),alert:()=>f.mo&&!ready('elephant')&&(has('milk')||!f.vet)&&'?'});
+  o.push({id:'hippo',x:24,y:25,solid:1,draw:(X,Y)=>A_hippo(X,Y+(ready('hippo')?8:0),ready('hippo'))});
+  o.push({id:'b_hippo',x:22,y:30,solid:1,draw:boxArt(()=>ready('hippo'),'抽水'),alert:()=>f.mo&&!ready('hippo')&&'?'});
+  o.push({id:'giraffe',x:21,y:14,solid:1,tall:40,draw:(X,Y)=>A_giraffe(X,Y,!f.hat),alert:()=>ready('savanna')&&!f.hat&&f.shu&&'!'});
+  o.push({id:'zebra',x:24,y:16,solid:1,draw:(X,Y)=>A_zebra(X,Y)});
+  o.push({id:'rhino',x:25,y:18,solid:1,draw:(X,Y)=>A_rhino(X,Y)});
+  o.push({id:'ostrich',x:27,y:15,solid:1,draw:(X,Y)=>A_ostrich(X,Y)});
+  for(const k in TREES){const[x,y]=k.split(',').map(Number);o.push({id:'tree',k,x,y,solid:1,draw:k==='15,2'&&!ready('panda')?(X,Y)=>`<path d="M${X+22} ${Y+14}q3 10 -1 18" stroke="#c4581e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${X+23} ${Y+20}h3M${X+23} ${Y+26}h3" stroke="#f4e0c0" stroke-width="1.6"/>`:null,alert:()=>k==='15,2'&&f.tail&&has('ladder')&&!ready('panda')&&'?'})}
+  if(ready('panda'))o.push({id:'panda',x:16,y:3,solid:1,draw:(X,Y)=>A_redpanda(X,Y)});
+  o.push({id:'puddle',x:14,y:9,draw:null});
+  if(!ready('panda')||1){if(!f.peacock)o.push({id:'deco',x:18,y:6,draw:null})}
+  o.push({id:'seal',x:24,y:6,solid:1,draw:(X,Y)=>ready('sealion')?'':A_sealion(X,Y),alert:()=>f.mo&&!ready('sealion')&&'?'});
+  if(ready('sealion'))o.push({id:'deco',x:25,y:3,draw:(X,Y)=>`<g transform="translate(0,6)" opacity=".9">${A_sealion(X,Y,'ball')}</g>`});
+  o.push({id:'wb',x:21,y:7,solid:1,draw:null});
+  o.push({id:'poster',x:28,y:7,solid:1,draw:null});
+  if(!has('keys')&&!S.done)o.push({id:'apiF',x:15,y:14,draw:(X,Y)=>A_monkey(X,Y,1)});
+  o.push({id:'gate',x:14,y:42,solid:1,draw:null,alert:()=>has('keys')&&'!'});
+ }
+ if(m==='staff'){o.push({id:'mo',x:2,y:2,solid:1,draw:P({body:'#3d7a5a',old:1,hat:'cap',capC:'#2f6a46',glasses:1}),alert:()=>(!f.mo||(S.ready.length===8&&!f.bridge))&&'!'});
+  o.push({id:'man',x:9,y:3,solid:1,draw:P({body:'#e8a0a0',hat:'bun',hair:'#3a2418',apron:'#fff'}),alert:()=>f.mo&&!f.man&&'!'});
+  o.push({id:'board',x:11,y:1,solid:1,draw:null,alert:()=>f.man&&!ready('savanna')&&'?'})}
+ if(m==='penguin'){o.push({id:'zhen',x:1,y:11,solid:1,draw:P({body:'#2f6a8a',hat:'cap',capC:'#2f6a8a',long:1,hair:'#2a1a10'}),alert:()=>!f.zhen&&'!'});
+  CHICKS.forEach(([x,y],i)=>{if(!S.chicks.includes(i))o.push({id:'chick',i,x,y,solid:1,tall:10,draw:(X,Y)=>A_penguin(X,Y,1)})});
+  o.push({id:'pmom',x:5,y:11,solid:1,draw:(X,Y)=>A_penguin(X,Y,0)})}
+ if(m==='monkey'){o.push({id:'api',x:S.mon[0],y:S.mon[1],solid:1,draw:(X,Y)=>A_monkey(X,Y,!has('keys'))})}
+ return o.filter(x=>x.id!=='deco'||x.draw)}
+// ---------- interaction ----------
+const QOBJ={zhen:'penguin',chick:'penguin',pmom:'penguin',mama:'duck',duckling:'duck',vet:'elephant',b_ele:'elephant',baby:'elephant',ele:'elephant',b_hippo:'hippo',hippo:'hippo',man:'savanna',board:'savanna',zebra:'savanna',rhino:'savanna',ostrich:'savanna',tree:'panda',puddle:'panda',shu:'panda',zhen2:'parrot',parrot:'parrot',cab:'parrot',net:'parrot',seal:'sealion',wb:'sealion',poster:'sealion',api:'monkey',apiF:'monkey',gate:'gate'};
+function act(o){if(busy)return;const id=o.id;const qid=QOBJ[id],qq=qid&&questById(qid);if(qq&&qq.vis()&&!qq.ok()&&S.f.mo)S.track=qid;setTimeout(drawMarks,0);
+ if(id==='pin')return getPin(o.i);
+ if(!S.f.met&&id!=='de')return say('先去正門右邊的警衛亭，跟阿德伯報到吧。');
+ if(!S.f.mo&&!['de','mo','man','gate','apiF'].includes(id)&&S.map==='zoo')return say('先到休息室找莫叔，他會告訴你今天早上要做什麼。休息室在正門廣場的左上方。');
+ const fn=ACT[id];if(fn)return fn(o);say('……')}
+function getPin(i){if(S.pins.includes(i))return;S.pins.push(i);SND.ok();toast(`找到隱藏的 <b>腳印徽章</b>（${S.pins.length}/5）`);drawObjs();save()}
+function setReady(id,msg,who){if(ready(id))return;S.ready.push(id);if(S.track===id)S.track='';SND.home();render(true);save();
+ setTimeout(()=>toast(`<b>${RNAME[id]}</b> 安頓好了！（${S.ready.length}/8）`),300);
+ if(S.ready.length===8)setTimeout(()=>toast('八個區都安頓好了！回<b>休息室</b>找莫叔'),1800);
+ say(msg,who||'')}
+const ACT={
+ de(){const f=S.f;if(!f.met){f.met=1;S.track='';give('radio');
+   return say('「小禾！早啊，你來得正好。」警衛阿德伯從亭子裡探出頭。「昨晚打雷跳電，整個園的柵門都彈開了，動物跑得到處都是。」\n「還有那隻猴子阿皮，半夜溜進我的亭子，把整串鑰匙圈搶走了！正門的鑰匙也在上面，九點開不了門啦。」\n「莫叔在休息室等你，就在廣場左上角那棟木頭房子。對講機跟園區圖給你。」','阿德伯',()=>{render(true);
+    say('（右上角是小地圖，點開可以看整張園區圖。黃色箭頭會指著現在的任務，按「任務」可以換目標，也可以按「帶我去」自動走過去。）')})}
+  if(S.done)return say('「九點整，開門囉！」阿德伯笑得眼睛都瞇起來了。','阿德伯');
+  if(f.zhen2&&!ready('parrot')){f.guard=1;clue('guard');return say('「飼料櫃的密碼？哎呀……我每天晚上鎖櫃子都會唸一遍：『晚安，密碼○○○○○，晚安。』是五個數字。可是今天早上腦袋一片空白！」\n「那幾隻鸚鵡天天聽我唸，搞不好牠們都會背了，哈哈。」','阿德伯')}
+  if(has('keys'))return say('「你把鑰匙圈拿回來了！快，正門就在廣場最下面！」','阿德伯');
+  say(['「現在幾點？看看上面的時鐘。九點要開門喔。」','「阿皮那隻猴子，最愛學人了。」','「莫叔在這裡四十年了，今天是他最後一天。」'][S.steps%3],'阿德伯')},
+ mo(){const f=S.f;
+  if(!f.mo){f.mo=1;S.track='';clue('note');clue('ducks');clue('paw');clue('monkey');give('book');give('whistle');
+   return say('莫叔坐在沙發上，右腳纏著繃帶。「小禾，你來了。我這隻腳啊，昨晚追阿皮的時候扭到了。」\n他把一本磨得起毛的綠色手冊交給你。','莫叔',()=>{showNote(()=>{
+    say('「八個區：企鵝館、鴨鴨池、大象、河馬、非洲草原、竹林的小貓熊、鳥園的鸚鵡、海獅。哪個先做都可以。」\n「這個訓練哨也帶著，海獅胖胖只聽哨子的。」','莫叔',()=>{render(true);
+     say('「手冊裡我夾了一張腳印卡，竹林用得到。還有阿皮——牠最愛學人，等八個區都好了，我再叫阿德伯把猴山的吊橋放下來。」\n「阿滿姨在後面廚房，草原的早餐要問她。」','莫叔')})})})}
+  if(f.bridge)return say(S.done?'「九點了。去吧，平安在等你。」':'「吊橋放下來了。記得——阿皮最愛學人。你往左牠往右，你往上牠也往上。」','莫叔');
+  if(S.ready.length===8){f.bridge=1;S.track='monkey';SND.creak();render(true);save();
+   return say('「八個區全都好了？你這孩子……」莫叔拿起對講機：「阿德伯，放吊橋！」\n遠遠傳來「喀啦喀啦」的聲音——猴山的吊橋放下來了。','莫叔',()=>{toast('<b>猴山的吊橋</b>放下來了');
+    say('「阿皮最愛學人。你往左，牠就往右；你往上，牠也往上。你撞到石頭停住了，牠還是照動。想辦法站到牠旁邊，就抓得到牠。」','莫叔')})}
+  const left=ANIMALS.filter(([id])=>!ready(id)).map(r=>r[1]);say(`「已經安頓好 ${S.ready.length} 區了。還沒好的是：${left.join('、')}。」`,'莫叔')},
+ man(){const f=S.f;if(!f.man){f.man=1;['d1','d2','d3','d4','d5','d6'].forEach(clue);
+   return say('「小禾，草原那四個大傢伙在等早餐，可是我的早餐板被阿皮弄亂了！」阿滿姨指著牆上的小黑板。\n「長頸鹿、斑馬、犀牛、鴕鳥，各吃一種東西，各用一個顏色的槽。規則都寫在板子上，我幫你抄進手冊了。」','阿滿姨')}
+  say(ready('savanna')?'「配得剛剛好！推車已經送出去囉。」':'「早餐板就在牆上，配好就按『送出推車』。」','阿滿姨')},
+ board(){if(!S.f.man)return ACT.man();if(ready('savanna'))return say('早餐板上的配對都打了勾。');openDiet()},
+ zhen(){const f=S.f;if(!f.zhen){f.zhen=1;clue('chick');return say('「你是新來的小禾吧？我是小蓁。」她指著亮晶晶的冰面。「三隻小企鵝趁跳電跑到冰上去了，我穿雨鞋一踩就滑倒……」\n「冰上一滑就停不下來，要撞到石頭、牆或東西才會停。滑到小企鵝旁邊點牠，牠就會跳進你的桶子。」','小蓁')}
+  say(ready('penguin')?'「三隻都回來了，謝謝你！」':`「還有 ${3-S.chicks.length} 隻在冰上。用方向鍵或點畫面的上下左右滑過去。」`,'小蓁')},
+ pmom(){say(ready('penguin')?'企鵝媽媽把三隻小企鵝圍在肚子下面。':'企鵝媽媽「嘎——嘎——」地叫，看著冰面上的孩子。')},
+ chick(o){if(S.chicks.includes(o.i))return;if(Math.abs(o.x-S.x)+Math.abs(o.y-S.y)!==1)return say('要站在小企鵝旁邊才抱得到牠。');
+  S.chicks.push(o.i);SND.item();toast(`抱到小企鵝（${S.chicks.length}/3）`);render(true);save();
+  if(S.chicks.length===3)setTimeout(()=>setReady('penguin','三隻小企鵝都跳回巢裡了，擠在企鵝媽媽身邊。小蓁鬆了一口氣：「太好了！」','小蓁'),200)},
+ mama(){const f=S.f;if(!f.duckmet){f.duckmet=1;return say('鴨媽媽在池邊來回踱步，「呱、呱」叫個不停。手冊上寫著：鴨媽媽有五隻小鴨。\n（小鴨跑到園區各個角落了。碰到小鴨，牠就會跟在你後面。）')}
+  if(ready('duck'))return say('鴨媽媽帶著五隻小鴨在池子裡繞圈圈。');
+  duckCheck(true)},
+ duckling(o){if(S.ducks.includes(o.i))return;S.ducks.push(o.i);S.follow.push(o.i);S.trail.push([o.x,o.y]);SND.quack();
+  toast(`小鴨跟上來了（找到 ${S.ducks.length}/5）`);render();save();if(!S.f.duckmet)S.f.duckmet=1},
+ vet(){const f=S.f;if(!f.vet){f.vet=1;clue('milk');give('milk');return say('「小禾！我是林醫師。平安從昨晚打雷就沒喝奶，一直哭。」\n「奶粉給你，一次要剛好 4 公升，多了會拉肚子，少了不夠飽。象舍只有 3 公升跟 5 公升兩個桶子，都沒有刻度。」','林醫師',()=>give('milk'))}
+  say(ready('elephant')?'「平安喝飽了！九點的見面會一定沒問題。」':'「剛好 4 公升喔。兩個桶子倒來倒去，一定量得出來。」','林醫師')},
+ b_ele(){if(ready('elephant'))return say('象舍的控制箱亮著綠燈。平安靠在媽媽阿美的腿邊。');if(!has('milk'))return say('平安「嗚——嗚——」地叫，肚子餓扁了。象舍的奶瓶是空的。醫務室的林醫師應該有奶粉。');openJug()},
+ ele(){say(ready('elephant')?'象媽媽阿美用鼻子摸摸平安的頭。':'象媽媽阿美護著平安，焦急地甩著鼻子。')},
+ baby(){say(ready('elephant')?'平安打了一個奶嗝，頭上的粉紅蝴蝶結晃啊晃。':'小象平安「嗚——」地叫，鼻子一直往奶瓶的方向伸。')},
+ b_hippo(){if(ready('hippo'))return say('抽水機嗡嗡地轉，池子裡滿滿的水。');clue('pump');openPipes()},
+ hippo(){say(ready('hippo')?'大寶泡在水裡，只露出兩個鼻孔，「噗」地吐了一串泡泡。':'河馬大寶坐在乾掉的池底，皮膚都快曬乾了，可憐兮兮地看著你。')},
+ giraffe(){const f=S.f;if(!ready('savanna'))return say('長頸鹿「高高」頭上頂著一頂草帽，嘴巴一直嚼——牠肚子餓了。早餐要先配好才行。');
+  if(!f.hat){f.hat=1;give('hat');render();return say(f.shu?'高高吃飽了，低下頭來蹭你。草帽「啪」地掉在你腳邊——是阿樹的帽子！':'高高吃飽了，低下頭來蹭你，頭上那頂草帽掉在你腳邊。帽沿縫著「阿樹」兩個字。')}
+  say('高高把長脖子伸過圍欄，舔了一下你的帽子。')},
+ zebra(){say('斑馬甩著尾巴。')},rhino(){say('犀牛哼了一聲。')},ostrich(){say('鴕鳥歪著頭看你。')},
+ shu(){const f=S.f;if(has('hat')){take('hat');f.shu=1;give('ladder');return say('「我的帽子！還被咬了一個洞，哈哈。」阿樹把帽子戴上，從工具間扛出一把摺疊梯。「拿去，小心別摔了。」','阿樹')}
+  if(has('ladder')||ready('panda'))return say('「梯子用完放著就好，我等一下去收。」','阿樹');
+  if(f.tail){f.shu=1;clue('hatq');return say('「梯子？可以借你啊。不過……」阿樹摸摸光溜溜的頭。「早上阿皮把我的草帽搶走了，我看牠丟進非洲草原，被長頸鹿叼走了。太陽好大，你幫我拿回來好不好？」','阿樹')}
+  say('「早安！我是園丁阿樹。竹子剛修過，小心別絆倒。」','阿樹')},
+ tree(o){const k=o.k,who=TREES[k],f=S.f;
+  if(who==='panda'){if(ready('panda'))return say('圓圓抱著竹子啃得津津有味。');
+   if(!f.tail){f.tail=1;clue('tail');save();drawObjs()}
+   if(!has('ladder'))return say('抬頭一看——樹枝上垂下一條紅白相間的蓬鬆尾巴！是小貓熊圓圓。可是樹太高了，要梯子才爬得上去。工具間的阿樹應該有梯子。');
+   take('ladder');return setReady('panda','你架好梯子爬上去，圓圓縮成一團在樹枝上發抖。你輕輕抱住牠，牠把頭埋進你的肩膀——一路抱回竹林底下，牠就抓起一根竹子開始啃了。')}
+  if(who==='munt'){if(!f.munt){f.munt=1;S.tries++}return say('樹下趴著一隻山羌，看到你「汪」地叫了一聲（山羌真的會像狗一樣叫），一溜煙跑回自己的區域了。這不是小貓熊的腳印。')}
+  if(who==='peacock'){if(!f.peacock){f.peacock=1;S.tries++}return say('樹枝上站著一隻孔雀，「啊喔——」大叫一聲，飛下來大搖大擺地走了。這不是小貓熊的腳印。')}
+  say('一棵大樹，樹上只有幾隻麻雀。')},
+ puddle(){clue('paw');say('竹林入口有一灘泥巴，好幾串腳印從這裡往竹林裡走。手冊的腳印卡：小貓熊是圓圓的肉墊，前面五個小趾頭。')},
+ zhen2(){const f=S.f;if(!f.zhen2){f.zhen2=1;return say('「我是鳥園的阿珍。四隻鸚鵡趁網門打開飛出來了，就停在那邊的木架上。」\n「只要打開飼料櫃，搖一搖葵花子，牠們就會自己飛回去。可是櫃子的密碼只有警衛阿德伯知道……」','阿珍')}
+  say(ready('parrot')?'「四隻都回來了！牠們吃得好開心。」':f.guard?'「阿德伯說鸚鵡會背密碼？你去聽聽看牠們在說什麼。」':'「密碼要問警衛亭的阿德伯。」','阿珍')},
+ parrot(o){const L=['「晚安，密碼七！」','「七三七！七三七！」','「三七一～」','「一三，晚！一三，晚！」'];clue('p'+o.i);SND.chirp();say(`${PARROT_N[o.i]}歪著頭說：${L[o.i]}`,'鸚鵡')},
+ cab(){if(ready('parrot'))return say('飼料櫃開著，裡面的葵花子少了一大半。');if(!S.f.zhen2)return ACT.zhen2();openLock()},
+ net(){say(ready('parrot')?'網門關好了，鸚鵡們在裡面吵吵鬧鬧。':'鳥園的網門開著一條縫。')},
+ seal(){if(ready('sealion'))return say('胖胖在水裡翻了個身。');if(!S.f.wbSeen&&!S.f.poSeen)return say('海獅胖胖躺在舞台上曬太陽，不肯回水裡。左邊有一塊訓練白板，右邊有一張表演海報，先去看看吧。');openWhistle()},
+ wb(){S.f.wbSeen=1;clue('wb');panel(`<h2>訓練白板</h2>${whiteboardHtml()}<div class="row c"><button class="pb pri" data-close>記下來了</button></div>`)},
+ poster(){S.f.poSeen=1;clue('poster');panel(`<h2>海獅秀海報</h2>${posterHtml()}<div class="row c"><button class="pb pri" data-close>記下來了</button></div>`)},
+ apiF(){say(S.f.bridge?'阿皮坐在猴山的大樹上，手上甩著鑰匙圈，對你做鬼臉。走過吊橋就能上猴山。':'阿皮坐在猴山的大樹上，手上甩著一串鑰匙圈，對你做鬼臉。猴山四周是水溝，吊橋拉起來了。')},
+ api(){catchMonkey()},
+ gate(){if(S.done)return say('正門大大地開著。');if(!has('keys'))return say('正門鎖著，大鎖頭上掛著「九點開園」的牌子。鑰匙在阿皮手上。');ending()},
+};
+function inspect(x,y){const c=tile(x,y);
+ if(S.map==='zoo'){if(c==='~'){if(x>=11&&x<=18&&y>=12&&y<=19)return say(S.f.bridge?'猴山的水溝。吊橋已經放下來了。':'猴山四周是一圈水溝，吊橋拉起來了。');return say('池水映著早晨的陽光。')}
+  if(c==='T')return say('一棵老樹，樹上有鳥在叫。');if(c==='b')return say('一叢竹子。');if(c==='K')return ACT.tree({k:x+','+y});if(c==='S')return say('非洲草原的圍欄。');if(c==='E')return say('大象的運動場。');
+  if(c==='W'||c==='P')return ACT.hippo();if(c==='Z')return say('吊橋拉起來了。');if(c==='G')return ACT.gate();if(c==='f')return say('花圃裡的小花沾著露水。');
+  if(c==='H'){if(y>=33&&x>=11&&x<=13)return ACT.shu();if(y>=33&&x>=22)return ACT.vet();if(y>=38)return ACT.de();if(y<=6)return ACT.net();return say('一棟建築，門在下面。')}}
+ if(S.map==='staff'){if(c==='B')return say('莫叔的舊沙發，坐了四十年。');if(c==='C')return say('廚房的爐子和水槽。');if(c==='K')return ACT.board()}
+ if(S.map==='penguin'&&c==='o')return say('冰上的一塊大石頭。');
+ if(S.map==='monkey'&&c==='o')return say('一塊大石頭，阿皮常坐在上面。');
+}
+function hello(){const m=S.map;
+ if(m==='penguin')return say(ready('penguin')?'企鵝館裡涼涼的，企鵝們排隊在跳水。':S.f.zhen?`冰面上還有 ${3-S.chicks.length} 隻小企鵝。用方向鍵或點畫面的上下左右滑動。`:'好冷！冰面亮晶晶的。門邊的飼育員小蓁在對你招手。');
+ if(m==='staff')return say(S.f.mo?'休息室裡飄著咖啡香，廚房在右邊。':'休息室裡，莫叔坐在沙發上對你招手。');
+ if(m==='monkey'){clue('monkey');return say('阿皮蹲在對面，甩著鑰匙圈看你。你動一下，牠就學你動一下——方向左右相反。用方向鍵或點畫面的上下左右走一步。走回出口可以重來。')}
+}
+function duckCheck(talk){if(S.map!=='zoo'||!S.follow.length)return;const near=Math.abs(S.x-8)+Math.abs(S.y-25)<=2;if(!near){if(talk)say('鴨媽媽數了數，孩子還沒回來。');return}
+ const n=S.follow.length;S.follow=[];S.trail=[];SND.quack();SND.splash();render();save();const home=S.ducks.length;
+ if(home===5)return setReady('duck','最後一隻小鴨「噗通」跳進池子，五隻排成一排跟在鴨媽媽後面游。');
+ toast(`${n} 隻小鴨回到池子（${home}/5）`);say(`小鴨一隻接一隻「噗通」跳進池子。鴨媽媽還在數：還差 ${5-home} 隻。`)}
+// ---------- panels ----------
+function panel(html,bind,onClose){stopWalk();const ov=$('#ov');ov.innerHTML=`<div class="pn"><button class="x" data-close aria-label="關閉">✕</button>${html}</div>`;ov.classList.add('on');ov._onClose=onClose||null;
+ ov.querySelectorAll('[data-close]').forEach(b=>b.onclick=closePanel);bind&&bind(ov);ov.scrollTop=0;navUpdate()}
+function closePanel(){const ov=$('#ov');if(!ov.classList.contains('on'))return;ov.classList.remove('on');ov.innerHTML='';const cb=ov._onClose;ov._onClose=null;navUpdate();cb&&cb()}
+function showNote(cb){panel(`<h2>莫叔的紙條</h2><div class="note">${NOTE}</div><div class="row c"><button class="pb pri" data-close>收好紙條</button></div>`,null,cb)}
+// --- diet board ---
+const DA=[['giraffe','長頸鹿'],['zebra','斑馬'],['rhino','犀牛'],['ostrich','鴕鳥']];
+const DF=['樹葉','牧草','地瓜','菜葉'],DC=[['紅','#e84a3a'],['黃','#f3c030'],['藍','#3a7ad8'],['綠','#4aa85a']];
+const DANS={giraffe:['樹葉','藍'],zebra:['牧草','綠'],rhino:['地瓜','紅'],ostrich:['菜葉','黃']};
+function animalIcon(id){return`<svg viewBox="-6 -40 50 72" width="40" height="44">${{giraffe:A_giraffe(0,0,0),zebra:A_zebra(4,0),rhino:A_rhino(8,0),ostrich:A_ostrich(0,0)}[id]}</svg>`}
+function openDiet(){const st=S.diet||(S.diet={});const draw=ov=>{ov.querySelector('.diet').innerHTML=DA.map(([id,n])=>{const v=st[id]||[];const c=DC.find(c=>c[0]===v[1]);
+  return`<div class="drow"><div class="dn">${animalIcon(id)}<b>${n}</b></div><button class="pb dsel" data-a="${id}" data-k="0">${v[0]||'選食物'}</button><button class="pb dsel dcol" data-a="${id}" data-k="1" style="${c?`background:${c[1]};color:#1a1206;border-color:${c[1]}`:''}">${v[1]?v[1]+'槽':'選槽'}</button></div>`}).join('');
+  ov.querySelectorAll('.dsel').forEach(b=>b.onclick=()=>{const a=b.dataset.a,k=+b.dataset.k;const v=st[a]=st[a]||[];const opts=k?DC.map(c=>c[0]):DF;v[k]=opts[(opts.indexOf(v[k])+1)%4];SND.click();draw(ov)})};
+ panel(`<h2>阿滿姨的早餐板</h2><div class="note" style="font-size:14px;line-height:1.75">１　高處的樹葉，只有脖子最長的吃得到。
+２　犀牛不吃菜葉；鴕鳥不吃地瓜。
+３　紅槽和黃槽裝的都不是草或葉子（牧草、樹葉）。
+４　綠槽裝的是牧草。
+５　鴕鳥怕紅色，不用紅槽。
+６　斑馬不用紅槽，也不用黃槽。</div><p class="dim">每種食物、每個顏色都只用一次。點按鈕可以切換。</p><div class="diet"></div><p class="dim" id="dMsg"></p><div class="row c"><button class="pb pri" id="dGo">送出推車</button></div>`,ov=>{draw(ov);
+  ov.querySelector('#dGo').onclick=()=>{const m=ov.querySelector('#dMsg');if(DA.some(([id])=>!(st[id]&&st[id][0]&&st[id][1]))){m.textContent='還有動物沒配好。';return}
+   const fs=DA.map(([id])=>st[id][0]),cs=DA.map(([id])=>st[id][1]);if(new Set(fs).size<4||new Set(cs).size<4){m.textContent='同一種食物或同一個顏色用了兩次喔。';SND.bad();return}
+   const n=DA.filter(([id])=>st[id][0]===DANS[id][0]&&st[id][1]===DANS[id][1]).length;
+   if(n===4){closePanel();setReady('savanna','阿滿姨推著早餐車出門了。不一會兒，草原上傳來「喀滋喀滋」的聲音——長頸鹿吃樹葉，斑馬嚼牧草，犀牛啃地瓜，鴕鳥啄菜葉，四個大傢伙都乖乖回到自己的槽前。','阿滿姨');return}
+   S.tries++;SND.bad();m.textContent=`阿滿姨看了一眼：「嗯……有 ${n} 隻配對是對的。」`}})}
+// --- milk jugs ---
+function openJug(){const J=S.jug;const cap=[3,5];
+ const draw=ov=>{ov.querySelector('.jugs').innerHTML=J.map((v,i)=>`<div class="jug"><div class="jb" style="height:${cap[i]*22}px"><i style="height:${v/cap[i]*100}%"></i><span>${v}</span></div><b>${cap[i]} 公升桶</b>
+  <button class="pb" data-a="fill" data-i="${i}">裝滿</button><button class="pb" data-a="empty" data-i="${i}">倒掉</button><button class="pb" data-a="pour" data-i="${i}">倒進${cap[1-i]}公升桶</button></div>`).join('');
+  ov.querySelectorAll('.jug button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,a=b.dataset.a;if(a==='fill')J[i]=cap[i];if(a==='empty')J[i]=0;if(a==='pour'){const t=Math.min(J[i],cap[1-i]-J[1-i]);J[i]-=t;J[1-i]+=t}SND.pour();save();draw(ov)})};
+ panel(`<h2>象舍・泡奶</h2><p>林醫師：「平安一次要喝<b>剛好 4 公升</b>。」水龍頭可以把桶子裝滿，也可以倒掉，兩個桶子可以互倒。桶子上沒有刻度。</p><div class="jugs"></div><p class="dim" id="jMsg">（桶子旁的數字是幫你數的：裡面有幾公升。）</p><div class="row c"><button class="pb pri" id="jGo">倒進平安的奶瓶</button></div>`,ov=>{draw(ov);
+  ov.querySelector('#jGo').onclick=()=>{const m=ov.querySelector('#jMsg');const i=J.indexOf(4);
+   if(i<0){S.tries++;SND.bad();m.textContent=J[0]+J[1]?`兩個桶子裡是 ${J[0]} 公升和 ${J[1]} 公升，都不是剛好 4 公升。`:'桶子是空的。';return}
+   J[i]=0;take('milk');closePanel();SND.trumpet();setReady('elephant','你把剛好 4 公升的奶倒進大奶瓶。平安咕嚕咕嚕一口氣喝光，「噗」地用鼻子噴了你一臉奶泡，開心地繞著媽媽跑。','林醫師')}})}
+// --- hippo pipes ---
+const PIPE0=[[["T",3],["I",2],["L",0],["I",3],["L",2]],[["I",0],["L",3],["T",0],["I",3],["T",3]],[["L",1],["I",0],["T",3],["I",0],["L",1]],[["L",0],["L",1],["I",2],["L",3],["I",3]],[["L",3],["I",0],["I",1],["L",0],["I",3]]];
+const PN=5,PSR=1,POR=3,PB={I:5,L:3,T:7};
+const prot=b=>((b<<1)|(b>>3))&15;
+function popen(t,r){let b=PB[t];for(let i=0;i<r;i++)b=prot(b);return b}
+function pflow(g){const seen=new Set();const q=[];if(popen(...g[PSR][0])&8){q.push([0,PSR]);seen.add('0,'+PSR)}let out=false;
+ while(q.length){const[x,y]=q.shift();const o=popen(...g[y][x]);if(x===PN-1&&y===POR&&(o&2))out=true;
+  for(const[b,dx,dy,ob]of[[1,0,-1,4],[2,1,0,8],[4,0,1,1],[8,-1,0,2]]){if(!(o&b))continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=PN||ny>=PN)continue;if(!(popen(...g[ny][nx])&ob))continue;const k=nx+','+ny;if(!seen.has(k)){seen.add(k);q.push([nx,ny])}}}
+ return{out,seen}}
+function pipeSvg(t,r,wet){const b=popen(t,r);const c=wet?'#4ab0e8':'#8a8f98';let s=`<rect x="1" y="1" width="58" height="58" rx="6" fill="#2a3a34"/>`;
+ for(const[bit,x2,y2]of[[1,30,0],[2,60,30],[4,30,60],[8,0,30]])if(b&bit)s+=`<path d="M30 30L${x2} ${y2}" stroke="${c}" stroke-width="14" stroke-linecap="${'butt'}"/>`;
+ return`<svg viewBox="0 0 60 60">${s}<circle cx="30" cy="30" r="7" fill="${c}"/></svg>`}
+function openPipes(){const g=S.pipes;
+ const draw=ov=>{const fl=pflow(g);let h='';for(let y=0;y<PN;y++)for(let x=0;x<PN;x++)h+=`<button class="pp" data-x="${x}" data-y="${y}" aria-label="水管 ${y+1}-${x+1}">${pipeSvg(g[y][x][0],g[y][x][1],fl.seen.has(x+','+y))}</button>`;
+  const box=ov.querySelector('.pipes');box.innerHTML=`<div class="psrc" style="top:${PSR*20+10}%">抽水機▶</div><div class="pdst" style="top:${POR*20+10}%">▶池子</div><div class="pgrid">${h}</div>`;
+  box.querySelectorAll('.pp').forEach(b=>b.onclick=()=>{const x=+b.dataset.x,y=+b.dataset.y;g[y][x][1]=(g[y][x][1]+1)%4;SND.click();save();
+   if(pflow(g).out){draw(ov);box.querySelectorAll('.pp').forEach(z=>z.disabled=true);setTimeout(()=>{closePanel();SND.splash();setReady('hippo','抽水機「嗡」地一聲，水嘩啦嘩啦灌進池子。大寶慢慢滑進水裡，只露出兩個鼻孔，「噗——」吐了一大串泡泡。')},700);return}draw(ov)})};
+ panel(`<h2>河馬池・抽水機</h2><p>把左邊<b>抽水機</b>的水，接到右邊<b>池子的進水口</b>。點一節水管，它會順時針轉 90 度；有水流過的水管會變藍。</p><div class="pipes"></div>`,draw)}
+// --- feed cabinet lock ---
+const DG='〇一二三四五六七八九';const LOCK='73713';
+function openLock(){let d=[0,0,0,0,0];const draw=ov=>{ov.querySelector('.lock').innerHTML=d.map((v,i)=>`<div class="dial"><button class="pb" data-i="${i}" data-d="1" aria-label="加">▲</button><b>${DG[v]}</b><button class="pb" data-i="${i}" data-d="-1" aria-label="減">▼</button></div>`).join('');
+  ov.querySelectorAll('.dial button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;d[i]=(d[i]+(+b.dataset.d)+10)%10;SND.click();draw(ov)})};
+ const heard=[0,1,2,3].filter(i=>S.cl.includes('p'+i)).map(i=>`<div class="clue"><b>${PARROT_N[i]}</b>　${CLUES['p'+i].d}</div>`).join('');
+ panel(`<h2>飼料櫃的密碼鎖</h2><p>五個轉盤。阿德伯每晚鎖櫃子時唸：「晚安，密碼○○○○○，晚安。」</p>${heard?`<p class="dim">你聽到鸚鵡說：</p>${heard}`:'<p class="dim">還沒聽鸚鵡說話。點木架上的鸚鵡聽聽看。</p>'}<div class="lock"></div><p class="dim" id="lMsg"></p><div class="row c"><button class="pb pri" id="lGo">轉開</button></div>`,ov=>{draw(ov);
+  ov.querySelector('#lGo').onclick=()=>{if(d.join('')===LOCK){closePanel();SND.chirp();setTimeout(()=>SND.chirp(),300);
+    setReady('parrot','「喀」——櫃子開了。阿珍抓起一把葵花子在碗裡搖一搖，「沙沙沙」——紅紅、藍藍、綠綠、黃黃一隻接一隻飛回網門裡。阿珍把網門扣上：「好險！」','阿珍');return}
+   S.tries++;SND.bad();ov.querySelector('#lMsg').textContent='轉不開。鸚鵡說的話好像是同一句話的不同片段……'}})}
+// --- sea lion whistle ---
+const TRICKS={'··':'頂球','·—':'拍手','—·':'轉圈','——':'敬禮','·—·':'回家'};
+const WANS=['—·','··','——','·—','·—·'];
+function whiteboardHtml(){return`<div class="wbd"><b>胖胖的哨音</b>（· 短　— 長）<div class="wbg">${Object.entries(TRICKS).map(([k,v])=>`<span>${v}</span><span>${k}</span>`).join('')}</div><p>★ 照海報上的表演順序吹，<br>　 最後吹「回家」，胖胖就會回水裡休息。　——阿凱</p></div>`}
+const TRICK_ART={轉圈:'<path d="M-14 0a14 14 0 1 1 6 11" stroke="#a86a1a" stroke-width="2" fill="none"/><path d="M-10 11l2 -6l-7 1z" fill="#a86a1a"/>',頂球:'<circle cx="2" cy="-22" r="6" fill="#e84a3a"/>',敬禮:'<path d="M10 -10l8 -8" stroke="#5a4a40" stroke-width="4" stroke-linecap="round"/><path d="M14 -22h10" stroke="#a86a1a" stroke-width="1.4"/>',拍手:'<path d="M-14 -6l-6 -4M14 -6l6 -4M-18 -16l3 3M18 -16l-3 3" stroke="#a86a1a" stroke-width="1.6" stroke-linecap="round"/>'};
+function posterHtml(){const ord=['轉圈','頂球','敬禮','拍手'];return`<div class="poster"><b>海獅胖胖・晨光秀</b><div class="pgrid4">${ord.map(t=>`<svg viewBox="-30 -34 60 60">${R(-30,-34,60,60,'#fff4cf')}<g transform="translate(-22,-16)">${A_sealion(0,0)}</g>${TRICK_ART[t]}</svg>`).join('')}</div><p>每天 10:30・14:30</p></div>`}
+function openWhistle(){let seq=[],cur='';const draw=ov=>{ov.querySelector('#wCur').textContent=cur||'（還沒吹）';ov.querySelector('#wSeq').innerHTML=seq.map(t=>`<span>${t}</span>`).join('')||'<span class="dim">胖胖在等哨音……</span>'};
+ const reset=(ov,msg)=>{seq=[];cur='';draw(ov);ov.querySelector('#wMsg').textContent=msg};
+ panel(`<h2>海獅胖胖</h2><p class="dim">吹一個動作：按短嗶、長嗶組合哨音，再按「吹完一個動作」。</p><div class="wseq" id="wSeq"></div><p style="text-align:center;font-size:22px;letter-spacing:.2em;margin:8px 0" id="wCur"></p>
+  <div class="row c"><button class="pb" id="wS">短嗶 ·</button><button class="pb" id="wL">長嗶 —</button></div><div class="row c"><button class="pb" id="wX">重吹這個</button><button class="pb pri" id="wGo">吹完一個動作</button></div><p class="dim" id="wMsg"></p>
+  <details><summary class="dim">翻看白板和海報</summary>${S.f.wbSeen?whiteboardHtml():'<p class="dim">還沒看過白板。</p>'}${S.f.poSeen?posterHtml():'<p class="dim">還沒看過海報。</p>'}</details>`,ov=>{draw(ov);
+  ov.querySelector('#wS').onclick=()=>{if(cur.length<4){cur+='·';SND.whistle(0);draw(ov)}};
+  ov.querySelector('#wL').onclick=()=>{if(cur.length<4){cur+='—';SND.whistle(1);draw(ov)}};
+  ov.querySelector('#wX').onclick=()=>{cur='';draw(ov)};
+  ov.querySelector('#wGo').onclick=()=>{if(!cur)return;const t=TRICKS[cur];const i=seq.length;
+   if(!t){S.tries++;SND.bad();return reset(ov,'胖胖歪著頭——牠聽不懂這個哨音。從第一個動作重來。')}
+   if(cur!==WANS[i]){S.tries++;SND.bad();return reset(ov,t==='回家'?'胖胖動也不動：「表演還沒做完，怎麼可以回家？」從頭再來。':`胖胖「${t}」了一下，可是看起來很困惑——這不是表演的順序。從頭再來。`)}
+   seq.push(t);cur='';draw(ov);SND.ok();ov.querySelector('#wMsg').textContent=t==='回家'?'':`胖胖${{頂球:'用鼻子頂起了球！',拍手:'啪啪啪地拍手！',轉圈:'在舞台上轉了一圈！',敬禮:'舉起鰭敬了個禮！'}[t]}`;
+   if(seq.length===5){ov.querySelectorAll('button').forEach(b=>b.disabled=true);setTimeout(()=>{closePanel();SND.splash();setReady('sealion','最後一聲「嗶—嗶—嗶」，胖胖「噗通」一聲跳回水裡，游了一圈，從水裡探出頭對你「嗷嗷」叫，好像在說謝謝。')},700)}}})}
+// --- monkey mirror chase ---
+function monkeyFree(x,y){return tile(x,y)==='.'}
+function monkeyStep(dx,dy){if(busy)return;faceTo(dx,dy);let nx=S.x+dx,ny=S.y+dy;const pOK=walkable(nx,ny,false);
+ if(pOK&&tile(nx,ny)==='e'){S.x=nx;S.y=ny;return onEnter(dy,dx)}
+ if(!pOK){nx=S.x;ny=S.y}
+ let mx=S.mon[0]-dx,my=S.mon[1]+dy;if(!monkeyFree(mx,my)||(mx===nx&&my===ny)){mx=S.mon[0];my=S.mon[1]}
+ const moved=!(nx===S.x&&ny===S.y),mm=!(mx===S.mon[0]&&my===S.mon[1]);
+ if(!moved&&!mm){SND.bump();drawMe();return}
+ if(moved){S.x=nx;S.y=ny;S.steps++}S.mon=[mx,my];if(mm)SND.monkey();else SND.bump();
+ drawObjs();drawMe();camera();
+ const pin=objs().find(o=>o.id==='pin'&&o.x===S.x&&o.y===S.y);if(pin)getPin(pin.i);
+ if(Math.abs(S.x-mx)+Math.abs(S.y-my)===1)return setTimeout(catchMonkey,150);save()}
+function catchMonkey(){if(has('keys'))return say('阿皮坐在你旁邊，吃著你給牠的香蕉皮。');
+ if(Math.abs(S.x-S.mon[0])+Math.abs(S.y-S.mon[1])!==1)return say('阿皮離你太遠了。你動一下，牠就學你動一下——左右相反。');
+ faceTo(S.mon[0]-S.x,S.mon[1]-S.y);drawMe();SND.monkey();give('keys');S.track='gate';save();
+ say('你一伸手，抓住了阿皮的尾巴！阿皮「吱吱」叫了兩聲，乖乖把鑰匙圈放進你手心——然後跳上你的肩膀，不肯下來了。','',()=>{render(true);
+  say('鑰匙圈拿回來了！正門的鑰匙就在上面。快到正門去，九點要開門了！')})}
+// --- ending ---
+function ending(){S.f.end1=1;take('keys');S.done=1;S.t=S.t;save();
+ try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['zoo']){_gd['zoo']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}
+ render(true);SND.ok();
+ say('你把鑰匙插進大鎖，「喀啦」——正門打開了。廣場上的大鐘「噹、噹」敲了九下。\n門外已經排了好長的隊，好多小朋友舉著寫著「平安」的牌子。','',()=>celebrate())}
+function celebrate(){const fx=$('#fx');let s=`<rect width="${VBW}" height="${VBH}" fill="#fff6d8" opacity=".35"/>`;
+ const cols=['#ff8fab','#ffd36b','#7fe0c0','#9ad7ff','#c69cff','#ffb070'];
+ for(let i=0;i<40;i++){const x=(i*53)%VBW,d=(i%10)*.25;s+=`<rect x="${x}" y="-10" width="6" height="10" fill="${cols[i%6]}" style="--dy:${VBH+20}px;animation:conf ${2.4+(i%5)*.3}s linear ${d}s both"/>`}
+ fx.innerHTML=s;SND.trumpet();setTimeout(()=>SND.home(),700);
+ say('大象之家的門口，莫叔拄著拐杖，牽著平安走出來。平安舉起鼻子「叭——」地叫了一聲，大家都笑了。','',()=>{fx.innerHTML='';cover('end')})}
+// ---------- quests ----------
+const nextDuck=()=>{const i=DUCKS.findIndex((d,k)=>!S.ducks.includes(k));return i<0?null:DUCKS[i]};
+const QUESTS=[
+ {id:'met',name:'到警衛亭找阿德伯報到',short:'阿德伯',vis:()=>1,ok:()=>S.f.met,tgt:()=>['zoo',19,39],desc:()=>'正門廣場右邊的藍色小亭子。',
+  h:['警衛亭在正門廣場的右邊，藍色屋頂。','點阿德伯，就會走過去跟他說話。','點畫面上頭頂有黃色驚嘆號的阿德伯。']},
+ {id:'mo',name:'到休息室找莫叔',short:'莫叔',vis:()=>S.f.met,ok:()=>S.f.mo,tgt:()=>['staff',2,2],desc:()=>'正門廣場左上方的木頭房子。',
+  h:['休息室在廣場的左上方，招牌寫「飼育員休息室」。','門在房子下面，走進去就會進到室內。','進門後點坐在沙發上的莫叔。']},
+ {id:'penguin',name:'企鵝館：把三隻小企鵝抱回巢',short:'企鵝館',ani:1,vis:()=>S.f.mo,ok:()=>ready('penguin'),tgt:()=>['penguin',1,11],
+  desc:()=>ready('penguin')?'':S.f.zhen?`冰上還有 ${3-S.chicks.length} 隻。滑到牠旁邊再點牠。`:'企鵝館在園區西邊，先找飼育員小蓁。',
+  h:['冰上一滑就停不下來，會一直滑到撞上石頭、牆或小企鵝才停。下面兩排是地板，滑到地板就會停。','先別急著直衝小企鵝，想想「要停在哪一格，才會剛好在牠旁邊」。抱走一隻小企鵝後，牠原本的位置就不能再擋住你了，所以抱的順序也有關係。','一種走法（從門口那格出發）：上、左、上，抱上面中間那隻；上、右、下、下、右、上、右、上，抱右邊那隻；下、左、下、左、下、左、左、左、上、右，抱左下那隻；再下、下回到地板。（走錯了沒關係，滑回地板重來。）']},
+ {id:'duck',name:'鴨鴨池：找回五隻小鴨',short:'小鴨',ani:1,vis:()=>S.f.mo,ok:()=>ready('duck'),
+  tgt:()=>S.follow.length&&(!nextDuck()||S.follow.length>=2)?['zoo',8,25]:S.f.duckmet&&nextDuck()?['zoo',...nextDuck()]:['zoo',8,25],
+  desc:()=>ready('duck')?'':S.follow.length?`有 ${S.follow.length} 隻跟著你，帶到鴨媽媽身邊（已找到 ${S.ducks.length}/5）。`:`找到的小鴨會跟著你走（已找到 ${S.ducks.length}/5）。`,
+  h:['小鴨很小一隻，黃黃的，在草地和步道上。仔細看看廣場、草原旁、海獅劇場和企鵝館附近。','五隻的位置：正門廣場左下的草地、廣場右邊的草地、海獅劇場的舞台、企鵝館右邊的草地、大象之家南邊的步道。','把跟著你的小鴨帶到鴨鴨池右邊的鴨媽媽旁邊（兩步以內），牠們就會跳回池子。按「帶我去」會一隻一隻帶你去找。']},
+ {id:'elephant',name:'大象：泡剛好 4 公升的奶',short:'小象平安',ani:1,vis:()=>S.f.mo,ok:()=>ready('elephant'),tgt:()=>has('milk')||S.f.vet?['zoo',12,30]:['zoo',21,36],
+  desc:()=>ready('elephant')?'':has('milk')?'到大象之家南邊的控制箱泡奶。':'先到醫務室找林醫師。',
+  h:['先跟醫務室門口的林醫師拿奶粉。只有 3 公升和 5 公升的桶子，要量出剛好 4 公升。','5 公升裝滿倒進 3 公升，5 公升裡剩 2 公升。把 3 公升倒掉，再把那 2 公升倒進去……','5 滿 → 倒進 3 → 3 倒掉 → 5 倒進 3（3 裡有 2）→ 5 裝滿 → 5 倒進 3（只倒得進 1）→ 5 裡剩 4，倒進奶瓶。']},
+ {id:'hippo',name:'河馬：把水引回池子',short:'河馬池',ani:1,vis:()=>S.f.mo,ok:()=>ready('hippo'),tgt:()=>['zoo',22,30],desc:()=>ready('hippo')?'':'抽水機的控制箱在河馬池左下角。',
+  h:['從左邊的抽水機開始，一節一節往右邊的進水口接。水流到哪裡，那一節就會變藍。','水從第 2 排進來，要從第 4 排出去。路線會先往下繞，再從最下面一排往右。','路線：第 2 排第 1、2 格 → 往下到第 3、4 排的第 2 格 → 左轉到第 4 排第 1 格 → 往下到第 5 排 → 沿第 5 排往右到第 4 格 → 往上到第 4 排第 4 格 → 往右接第 4 排第 5 格出去。']},
+ {id:'savanna',name:'非洲草原：配好四份早餐',short:'草原早餐',ani:1,vis:()=>S.f.mo,ok:()=>ready('savanna'),tgt:()=>S.f.man?['staff',11,1]:['staff',9,3],
+  desc:()=>ready('savanna')?'':S.f.man?'休息室廚房牆上的早餐板。':'休息室右邊的廚房，找阿滿姨。',
+  h:['先從確定的開始：綠槽是牧草；長頸鹿吃樹葉。紅槽和黃槽都不是草葉類，所以吃樹葉的長頸鹿只能用藍槽。','斑馬不用紅也不用黃，藍槽又被長頸鹿用了，所以斑馬是綠槽，吃牧草。剩下犀牛和鴕鳥分地瓜、菜葉和紅、黃槽。','長頸鹿：樹葉・藍槽；斑馬：牧草・綠槽；犀牛：地瓜・紅槽；鴕鳥：菜葉・黃槽。']},
+ {id:'panda',name:'竹林：找到小貓熊圓圓',short:'小貓熊',ani:1,vis:()=>S.f.mo,ok:()=>ready('panda'),
+  tgt:()=>!S.f.tail?['zoo',14,9]:has('ladder')?['zoo',15,2]:has('hat')||!S.f.shu?['zoo',12,36]:ready('savanna')?['zoo',21,14]:S.f.man?['staff',11,1]:['staff',9,3],
+  desc:()=>ready('panda')?'':!S.f.tail?'竹林入口的泥巴上有好幾串腳印，跟著小貓熊的那一串走。':has('ladder')?'帶著梯子回到有尾巴的那棵樹。':has('hat')?'把草帽還給阿樹。':!S.f.shu?'去工具間找阿樹借梯子。':ready('savanna')?'草帽在長頸鹿頭上，去草原圍欄邊看看。':'長頸鹿餓了，先把草原的早餐配好。',
+  h:['手冊的腳印卡：小貓熊是圓圓的肉墊加五個小趾頭；孔雀是三根細爪痕；山羌是兩瓣蹄印。從竹林入口的泥巴開始，跟著對的那串走到樹下。','小貓熊的腳印先往上走，跟山羌的腳印走同一段，到了中間偏右的地方，山羌往左、小貓熊往右。','小貓熊在竹林最上面中間偏右的那棵大樹（從泥巴往上走到底再往右）。要梯子：工具間的阿樹 → 他要草帽 → 草帽在長頸鹿頭上 → 長頸鹿吃飽才會低頭。']},
+ {id:'parrot',name:'鳥園：讓鸚鵡飛回家',short:'鸚鵡',ani:1,vis:()=>S.f.mo,ok:()=>ready('parrot'),tgt:()=>!S.f.zhen2?['zoo',3,8]:!S.f.guard?['zoo',19,39]:['zoo',8,8],
+  desc:()=>ready('parrot')?'':!S.f.zhen2?'鳥園門口的阿珍。':!S.f.guard?'問警衛亭的阿德伯飼料櫃的密碼。':'聽四隻鸚鵡說的話，拼出密碼。',
+  h:['四隻鸚鵡各記得阿德伯那句話的一段。把重疊的部分疊在一起，拼回一整句：「晚安，密碼○○○○○，晚安」。','紅紅記得開頭「晚安，密碼七」；藍藍的「七三七」接在那個「七」後面；綠綠的「三七一」又跟藍藍的後兩個字重疊……','密碼是 七三七一三。']},
+ {id:'sealion',name:'海獅：吹哨讓胖胖回水裡',short:'海獅',ani:1,vis:()=>S.f.mo,ok:()=>ready('sealion'),tgt:()=>!S.f.wbSeen?['zoo',21,7]:!S.f.poSeen?['zoo',28,7]:['zoo',24,6],
+  desc:()=>ready('sealion')?'':'海獅劇場在園區東北角。看白板和海報，再對胖胖吹哨。',
+  h:['白板寫著每個動作的哨音，海報畫著表演的順序。照海報的順序把動作換成哨音，最後吹「回家」。','海報的四格由左到右是：轉圈、頂球、敬禮、拍手。','依序吹：—·（轉圈）、··（頂球）、——（敬禮）、·—（拍手）、·—·（回家）。每吹完一個動作按一次「吹完一個動作」。']},
+ {id:'bridge',name:'回休息室告訴莫叔',short:'莫叔',vis:()=>S.ready.length===8,ok:()=>S.f.bridge,tgt:()=>['staff',2,2],desc:()=>'八個區都安頓好了，莫叔會放下猴山的吊橋。',
+  h:['回休息室找莫叔。','點坐在沙發上的莫叔。','他會用對講機叫阿德伯放吊橋。']},
+ {id:'monkey',name:'猴山：從阿皮手上拿回鑰匙圈',short:'阿皮',vis:()=>S.f.bridge,ok:()=>has('keys')||S.done,tgt:()=>S.map==='monkey'?['monkey',...S.mon]:['monkey',...MON_A],
+  desc:()=>'走過吊橋上猴山。阿皮會學你動，左右相反。',
+  h:['你往上，阿皮也往上；你往左，阿皮往右。誰被石頭擋住，誰就停在原地，另一個照動——這是把你們「錯開」的方法。','你們一開始左右對稱。故意往石頭走，讓自己停住、只有阿皮在動，就能改變你們的相對位置。','一種走法（從入口那格開始）：右、右、上、上、左、左、左、上、右、上、上、右、上、右、右。']},
+ {id:'gate',name:'九點：打開正門',short:'正門',vis:()=>has('keys')||S.done,ok:()=>S.done,tgt:()=>['zoo',14,42],desc:()=>'正門在廣場最下面。',
+  h:['正門在正門廣場最下面。','點正門的大鎖。','鑰匙會自動用上。']},
+];
+const questById=id=>QUESTS.find(q=>q.id===id);
+function liveQuests(){return QUESTS.filter(q=>q.vis()&&!q.ok())}
+function curQuest(){const t=questById(S.track);if(t&&t.vis()&&!t.ok())return t;const l=liveQuests();return l[0]||null}
+function curTarget(){const q=curQuest();return q?q.tgt():null}
+function updQuestDot(){const n=liveQuests().filter(q=>!S.seenQ.includes(q.id));$('#bQuest').classList.toggle('new',n.length>0)}
+function openQuests(){liveQuests().forEach(q=>{if(!S.seenQ.includes(q.id))S.seenQ.push(q.id)});updQuestDot();const cq=curQuest();
+ const vis=QUESTS.filter(q=>q.vis());const done=vis.filter(q=>q.ok());const live=vis.filter(q=>!q.ok());
+ const row=q=>`<div class="q ${q.ok()?'ok':''} ${cq&&q.id===cq.id?'tr':''}"><span class="ic">${q.ok()?'✓':q.ani?'🐾':'!'}</span><div><b>${q.name}</b>${q.ok()?'':`<small>${q.desc()}</small>`}${cq&&q.id===cq.id?'<small style="color:var(--gold)">◎ 箭頭正指著這裡</small>':''}</div>${q.ok()?'':`<button class="qgo" data-q="${q.id}">帶我去</button>`}</div>`;
+ panel(`<h2>任務</h2><p class="dim">按「帶我去」會自動走過去，黃色箭頭也會改指向它。已安頓 ${S.ready.length}/8 區。</p>${live.map(row).join('')}${done.length?`<h3>完成了</h3>${done.map(row).join('')}`:''}`,ov=>{
+  ov.querySelectorAll('.qgo').forEach(b=>b.onclick=()=>{const q=questById(b.dataset.q);S.track=q.id;save();closePanel();drawMarks();miniDot();goTo(q.tgt())})})}
+// ---------- hints ----------
+let hintLv={};
+function openHint(){const q=curQuest();if(!q)return say('全部完成了！');const lv=hintLv[q.id]||0;
+ const others=liveQuests().filter(x=>x.id!==q.id).map(x=>x.short);
+ const show=()=>{const l=hintLv[q.id]||0;return(l?q.h.slice(0,l).map((h,i)=>`<div class="hint"><b>提示 ${i+1}${i===2?'（答案）':''}：</b>${h}</div>`).join(''):'<p class="dim">還沒看過提示。</p>')};
+ panel(`<h2>提示：${q.name}</h2><div id="hs">${show()}</div><div class="row">${lv<3?`<button class="pb pri" id="hMore">${lv===2?'看答案':'看下一個提示'}</button>`:''}<button class="pb" data-close>回到遊戲</button></div>${others.length?`<p class="dim" style="margin-top:12px">也可以先做：${others.join('、')}（在「任務」裡切換）</p>`:''}`,ov=>{
+  const m=ov.querySelector('#hMore');m&&(m.onclick=()=>{hintLv[q.id]=(hintLv[q.id]||0)+1;S.hints++;save();openHint()})})}
+// ---------- map ----------
+const PLACES=[['警衛亭',20,38],['休息室',4,34],['工具間',12,34],['醫務室',24,34],['正門',14,42],['鴨鴨池',4,26],['大象之家',15,24],['河馬池',24,26],['企鵝館',4,15],['猴山',14,15],['非洲草原',25,16],['鳥園',5,4],['竹林',15,5],['海獅劇場',25,4]];
+const PLACE_GO={'警衛亭':['zoo',19,40],'休息室':['zoo',4,35],'工具間':['zoo',12,37],'醫務室':['zoo',22,36],'正門':['zoo',14,41],'鴨鴨池':['zoo',9,25],'大象之家':['zoo',14,31],'河馬池':['zoo',23,31],'企鵝館':['zoo',4,17],'猴山':['zoo',14,20],'非洲草原':['zoo',20,15],'鳥園':['zoo',5,8],'竹林':['zoo',14,9],'海獅劇場':['zoo',24,8]};
+function openMap(){const g=MAPS.zoo,sc=12;let s='';for(let y=0;y<g.length;y++)for(let x=0;x<g[0].length;x++)s+=`<rect x="${x*sc}" y="${y*sc}" width="${sc+.3}" height="${sc+.3}" fill="${MINI_C[g[y][x]]||'#444'}"/>`;
+ for(const id in ZONE)if(ready(id)){const[x,y]=ZONE[id];s+=`<circle cx="${x*sc}" cy="${y*sc}" r="26" fill="#fff6c0" opacity=".45"/>`}
+ s+=PLACES.map(([n,x,y])=>`<g class="plc" data-n="${n}" style="cursor:pointer"><rect x="${x*sc-n.length*7-6}" y="${y*sc-11}" width="${n.length*14+12}" height="22" rx="11" fill="#1f3a2acc" stroke="#ffffff66"/><text x="${x*sc}" y="${y*sc+5}" text-anchor="middle" font-size="13" fill="#fff" font-weight="700">${n}</text></g>`).join('');
+ const t=curTarget();let tp=null;if(t){if(t[0]==='zoo')tp=[t[1],t[2]];else{const d=Object.entries(DOORS).find(([k,d])=>d[0]===t[0]);tp=d[0].split(',').map(Number)}}
+ if(tp)s+=`<g transform="translate(${tp[0]*sc+6},${tp[1]*sc+6})"><circle r="16" fill="none" stroke="#ffd36b" stroke-width="3" class="pulse"/><circle r="6" fill="#ffd36b"/></g>`;
+ const me=S.map==='zoo'?[S.x,S.y]:Object.entries(DOORS).find(([k,d])=>d[0]===S.map)[0].split(',').map(Number);
+ s+=`<circle cx="${me[0]*sc+6}" cy="${me[1]*sc+6}" r="7" fill="#e8523a" stroke="#fff" stroke-width="2"/>`;
+ panel(`<h2>晨光動物園 園區圖</h2><svg id="mm" viewBox="0 0 ${g[0].length*sc} ${g.length*sc}">${s}</svg><div class="lgd"><span><b style="color:#e8523a">●</b> 你</span><span><b style="color:#ffd36b">◎</b> 目前任務</span><span><b style="color:#fff6c0">○</b> 已安頓的區</span><span>點地名可以直接走過去</span></div>`,ov=>{
+  ov.querySelectorAll('.plc').forEach(p=>p.onclick=()=>{const t=PLACE_GO[p.dataset.n];if(S.map==='penguin'&&!'.e'.includes(tile(S.x,S.y))){closePanel();return say('先滑回下面的地板，再從門口出去。')}closePanel();goTo(t)})})}
+// ---------- notebook ----------
+function openBook(tab='clue'){const tabs=[['clue','線索'],['ani','動物'],['pin','徽章'],['prog','進度']];let body='';
+ if(tab==='clue')body=S.cl.length?S.cl.map(k=>`<div class="clue"><b>${CLUES[k].t}</b>　${CLUES[k].d}</div>`).join('')+(S.cl.includes('note')?'<div class="row"><button class="pb" id="bNote">再看一次莫叔的紙條</button></div>':''):'<p class="dim">還沒有線索。</p>';
+ if(tab==='ani')body=`<div class="anis">${ANIMALS.map(([id,n])=>`<div class="${ready(id)?'ok':''}"><b>${n}</b><span>${ready(id)?'安頓好了':'還沒'}</span></div>`).join('')}</div>`;
+ if(tab==='pin')body=`<p>園裡藏著五枚腳印徽章（不找也能破關）。</p><div class="pins">${[0,1,2,3,4].map(i=>`<i class="${S.pins.includes(i)?'on':''}">🐾</i>`).join('')}</div><p class="dim">傳聞：休息室的角落、正門廣場的角落、鳥園旁的草地、企鵝館的冰上、猴山上。</p>`;
+ if(tab==='prog')body=`<ul class="st">${ANIMALS.map(([id,n])=>`<li class="${ready(id)?'ok':''}">${n}</li>`).join('')}<li class="${S.f.bridge?'ok':''}">猴山吊橋</li><li class="${has('keys')||S.done?'ok':''}">鑰匙圈</li><li class="${S.done?'ok':''}">九點開門</li></ul><p class="dim">已走 ${S.steps} 步・用時 ${fmt(S.t)}・試錯 ${S.tries} 次・看提示 ${S.hints} 次</p>`;
+ panel(`<h2>巡園手冊</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>${body}`,ov=>{ov.querySelectorAll('.tab').forEach(b=>b.onclick=()=>openBook(b.dataset.t));const n=ov.querySelector('#bNote');n&&(n.onclick=()=>showNote(()=>openBook()))})}
+function fmt(t){const m=Math.floor(t/60),s=t%60;return`${m} 分 ${String(s).padStart(2,'0')} 秒`}
+// ---------- inventory ----------
+function drawInv(){const it=$('#items');if(!S.inv.length){it.innerHTML='<span class="empty">道具會放在這裡，在對的地方會自動使用。</span>';return}
+ it.innerHTML=S.inv.map(i=>`<button class="it ${S.newItems.includes(i)?'new':''}" data-i="${i}" aria-label="${ITEM[i].n}">${itemSvg(i)}</button>`).join('');
+ it.querySelectorAll('.it').forEach(b=>b.onclick=()=>{const i=b.dataset.i;S.newItems=S.newItems.filter(x=>x!==i);drawInv();save();if(i==='book')return openBook();say(`${ITEM[i].n}：${ITEM[i].d}`)})}
+// ---------- menu ----------
+function openMenu(){panel(`<h2>選單</h2><p class="dim">已走 ${S.steps} 步・用時 ${fmt(S.t)}・已安頓 ${S.ready.length}/8</p><div class="row" style="flex-direction:column">
+ <button class="pb" id="mBook">巡園手冊（線索・動物・徽章）</button>
+ <button class="pb" id="mSnd">音效：${mute?'關':'開'}</button>
+ <button class="pb" id="mMus">背景音樂：${musicOn?'開':'關'}</button>
+ <button class="pb" id="mNav">導航箭頭：${navOn?'開':'關'}</button>
+ <button class="pb" id="mBig">文字大小：${document.body.classList.contains('big')?'大':'標準'}</button>
+ <button class="pb" id="mPad">畫面方向鍵：${padAlways?'一直顯示':'只在冰上和猴山顯示'}</button>
+ <button class="pb" id="mIntro">重看開場</button><button class="pb" id="mHelp">操作說明</button><button class="pb" id="mReset">重新開始</button></div>`,ov=>{
+ const re=()=>{savePrefs();openMenu()};
+ ov.querySelector('#mBook').onclick=()=>openBook();
+ ov.querySelector('#mSnd').onclick=()=>{mute=!mute;re()};ov.querySelector('#mMus').onclick=()=>{musicOn=!musicOn;ac();bgm();re()};
+ ov.querySelector('#mNav').onclick=()=>{navOn=!navOn;re();drawMarks()};
+ ov.querySelector('#mBig').onclick=()=>{document.body.classList.toggle('big');re()};
+ ov.querySelector('#mPad').onclick=()=>{padAlways=!padAlways;re();render()};
+ ov.querySelector('#mIntro').onclick=()=>{closePanel();cover('intro')};ov.querySelector('#mHelp').onclick=()=>panel(`<h2>操作說明</h2><p>${HELP}</p><div class="row"><button class="pb pri" data-close>知道了</button></div>`);
+ let armed=0;ov.querySelector('#mReset').onclick=e=>{if(!armed){armed=1;e.target.textContent='確定要重新開始？再按一次';return}localStorage.removeItem(SAVE);S=fresh();hintLv={};closePanel();render(true);drawInv();cover('intro')}})}
+const HELP='點地面就會走過去，金色小點是要走的路線。點人、動物或東西，會走到旁邊跟它互動。道具在對的地方會自動使用，點道具可以看說明。畫面邊緣的黃色箭頭指向目前的任務；「任務」裡每一條都有「帶我去」。頭上的「！」代表有人有話要說，「？」代表還沒解開的機關。企鵝館的冰上和猴山要用方向鍵（或點畫面的上下左右）一步一步走。電腦也可以用方向鍵或 WASD 走路、空白鍵調查。';
+function savePrefs(){try{localStorage.setItem(SAVE+'-prefs',JSON.stringify({mute,musicOn,navOn,big:document.body.classList.contains('big'),padAlways}))}catch(e){}}
+function loadPrefs(){try{const p=JSON.parse(localStorage.getItem(SAVE+'-prefs')||'null');if(p){mute=!!p.mute;musicOn=p.musicOn!==false;navOn=p.navOn!==false;padAlways=!!p.padAlways;document.body.classList.toggle('big',!!p.big)}}catch(e){}}
+// ---------- cover ----------
+const INTRO=`1994 年 4 月 1 日，清晨六點。
+你是晨光動物園的實習飼育員小禾，上班第五天。
+今天九點，出生滿一個月的小象「平安」要第一次跟大家見面；這也是帶你的莫叔，在動物園的最後一天。
+可是昨晚一場大雷雨，跳電讓所有柵門都彈開了——
+而那隻愛學人的猴子阿皮，還把整串鑰匙圈搶走了。`;
+const COVER_ART=`<svg class="art" viewBox="0 0 360 170"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset=".6" stop-color="#ffeccc"/><stop offset="1" stop-color="#cfe6b0"/></linearGradient></defs><rect width="360" height="170" fill="url(#cg)"/><circle cx="290" cy="58" r="30" fill="#fff3c4"/><circle cx="290" cy="58" r="44" fill="#fff3c4" opacity=".35"/>
+<path d="M0 120q60 -22 120 -6t120 -8t120 4v60H0z" fill="#9cc77a"/><path d="M0 140q80 -14 180 -2t180 -4v36H0z" fill="#86b566"/>
+<g transform="translate(40,58)">${A_giraffe(0,36,0)}</g><g transform="translate(118,86) scale(1.2)">${A_elephant(0,0,0)}</g><g transform="translate(196,108)">${A_elephant(0,0,1)}</g><g transform="translate(250,104)">${A_penguin(0,0,0)}</g><g transform="translate(276,112)">${A_duck(0,0,1)}</g><g transform="translate(292,116)">${A_duck(0,0,1)}</g>
+<g transform="translate(312,86)">${A_monkey(0,0,1)}</g><path d="M10 40q20 -10 40 0M60 26q14 -8 28 0" stroke="#e8a86a" stroke-width="2" fill="none"/></svg>`;
+const END_ART=COVER_ART.replace('</svg>',[[60,30,'#ff8fab'],[150,22,'#ffd36b'],[220,36,'#7fe0c0'],[330,26,'#c69cff']].map(([x,y,c])=>`<g transform="translate(${x},${y})">${C(0,0,6,c)}<path d="M0 6q2 14 -2 30" stroke="#888" fill="none"/></g>`).join('')+'</svg>');
+function cover(kind){const c=$('#cover');c.classList.add('on');stopWalk();
+ if(kind==='intro'){const cont=S.started&&!S.done;c.innerHTML=`<h1>晨光動物園</h1><p class="sub">九點開門</p>${COVER_ART}<div class="txt">${INTRO}</div><div class="row" style="flex-direction:column;align-items:center">${cont?'<button class="pb pri" id="cGo">繼續遊戲</button><button class="pb" id="cNew">從頭開始</button>':'<button class="pb pri" id="cGo">走進動物園</button>'}</div><p class="dim" style="text-align:center;margin-top:10px">有音效與背景音樂，可在選單關掉。</p>`;
+  const first='小禾站在正門廣場。晨霧還沒散，遠遠傳來大象的叫聲。警衛亭裡，阿德伯正朝你揮手。';
+  $('#cGo').onclick=()=>{ac();c.classList.remove('on');if(!S.started){S.started=1;save();render(true);say(first)}else{render(true);say(S.msg||'……',S.who||'')}bgm()};
+  const n=$('#cNew');n&&(n.onclick=()=>{localStorage.removeItem(SAVE);S=fresh();hintLv={};drawInv();ac();c.classList.remove('on');S.started=1;save();render(true);bgm();say(first)});return}
+ c.innerHTML=`<h1>九點，開門</h1><p class="sub">晨光動物園</p>${END_ART}<div class="txt">平安第一次走到大家面前，舉起鼻子「叭——」地打招呼。
+企鵝排隊跳水，鴨媽媽帶著五隻小鴨游過池子，胖胖在水裡翻跟斗，圓圓抱著竹子打瞌睡。
+莫叔拄著拐杖站在你旁邊，把胸前那塊磨亮的名牌拔下來，別在你的制服上。
+「明天開始，換你跟牠們說早安了。」
+阿皮在你肩膀上「吱」了一聲，好像也在說早安。</div><p style="color:var(--gold);text-align:center;margin:10px 0 2px">★ 八個區的動物全部安頓好了 ★</p><p class="dim" style="text-align:center">用時 ${fmt(S.t)}・走了 ${S.steps} 步・試錯 ${S.tries} 次・看提示 ${S.hints} 次・腳印徽章 ${S.pins.length}/5</p><div class="row" style="flex-direction:column;align-items:center"><button class="pb pri" id="cBack">回到動物園逛逛</button><button class="pb" id="cAgain">從頭再玩一次</button></div>`;
+ $('#cBack').onclick=()=>{c.classList.remove('on');render(true);say('九點的動物園熱熱鬧鬧的。還有腳印徽章沒找到的話，可以慢慢逛。')};
+ $('#cAgain').onclick=()=>{localStorage.removeItem(SAVE);S=fresh();hintLv={};drawInv();cover('intro')}}
+// ---------- input ----------
+const svg=$('#scr');
+function tapWorld(e){if(talking()){advance();return}if(busy)return;pending=null;
+ const r=svg.getBoundingClientRect();const sc=r.width/VBW;const wx=(e.clientX-r.left)/sc+cam[0],wy=(e.clientY-r.top)/sc+cam[1];
+ const tx=Math.floor(wx/TS),ty=Math.floor(wy/TS);
+ if(S.map==='penguin'||S.map==='monkey'){const ddx=wx-(S.x*TS+16),ddy=wy-(S.y*TS+16);
+  const o=objAt(tx,ty);if(o&&Math.abs(o.x-S.x)+Math.abs(o.y-S.y)===1&&o.solid){faceTo(o.x-S.x,o.y-S.y);drawMe();return act(o)}
+  if(S.map==='monkey'&&tx===S.mon[0]&&ty===S.mon[1]&&Math.abs(tx-S.x)+Math.abs(ty-S.y)===1)return catchMonkey();
+  if(Math.abs(ddx)<14&&Math.abs(ddy)<14)return;
+  if(Math.abs(ddx)>Math.abs(ddy))dirMove(ddx>0?1:-1,0);else dirMove(0,ddy>0?1:-1);return}
+ if(tx<0||ty<0||tx>=W()||ty>=H())return;
+ const below=objAt(tx,ty+1);const o=objAt(tx,ty)||(below&&below.id!=='pin'&&below.draw&&!walkable(tx,ty,true)&&below)||(objAt(tx,ty+2)&&objAt(tx,ty+2).id==='giraffe'&&objAt(tx,ty+2));
+ if(o){if(Math.abs(o.x-S.x)+Math.abs(o.y-S.y)===1&&o.solid){faceTo(o.x-S.x,o.y-S.y);drawMe();return act(o)}return walkTo(o.x,o.y)}
+ walkTo(tx,ty)}
+svg.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();tapWorld(e)});
+$('#msg').onclick=()=>{advance()};
+$('#bQuest').onclick=()=>{if(!busy)openQuests()};$('#bMap').onclick=()=>{if(!busy&&S.f.met)openMap();else if(!S.f.met)say('還沒有園區圖。警衛亭的阿德伯會給你一張。')};$('#bHint').onclick=()=>{if(!busy)openHint()};$('#bMenu').onclick=()=>{if(!busy)openMenu()};
+$('#mini').onclick=()=>{if(!busy)openMap()};$('#star').onclick=()=>{if(!busy)openBook('prog')};
+function padMove(d){if(busy||$('#ov').classList.contains('on'))return;if(talking()){advance();return}stopWalk();if(d==='x'){const[dx,dy]=DIR[S.face];const o=objAt(S.x+dx,S.y+dy);if(o)return act(o);if(S.map==='monkey'&&S.x+dx===S.mon[0]&&S.y+dy===S.mon[1])return catchMonkey();return inspect(S.x+dx,S.y+dy)}const[dx,dy]=DIR[d];dirMove(dx,dy)}
+$('#pad').querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();padMove(b.dataset.d)}));
+document.addEventListener('keydown',e=>{if($('#cover').classList.contains('on'))return;if(e.key==='Escape'){closePanel();return}if($('#ov').classList.contains('on'))return;
+ const k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',' ':'x',Enter:'x'}[e.key];if(k){e.preventDefault();padMove(k)}});
+window.addEventListener('resize',()=>fitView());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state==='suspended')AC.resume()});
+setInterval(()=>{if(S.started&&!S.done&&!document.hidden&&!$('#cover').classList.contains('on'))S.t++;if(S.t%10===0)save()},1000);
+// ---------- init ----------
+S=fresh();
+$('#defs').innerHTML=SYMS.join('')+ISYMS.join('')+`<radialGradient id="sun"><stop offset="0" stop-color="#ffd890" stop-opacity=".55"/><stop offset=".5" stop-color="#ffd890" stop-opacity=".18"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/></radialGradient>`;
+loadPrefs();load();if(!walkable(S.x,S.y,false)&&tile(S.x,S.y)!=='e'){if(S.map==='zoo'){S.x=14;S.y=40}else{const e=findTile('e');S.x=e[0];S.y=e[1]-1}}drawInv();fitView();render(true);if(S.msg)say(S.msg,S.who);cover(S.done?'end':'intro');
+window.__G={get S(){return S},bfs,walkable,walkTo,goTo,dirMove,act:id=>{const o=objs().find(o=>o.id===id);o&&act(o)},actO:o=>act(o),objs,idle:()=>!busy&&!queue.length&&timer===null,setFast:v=>{fast=v;app.classList.toggle('fast',v)},advance,talking,curTarget,curQuest,render,tryStep,closePanel,catchMonkey};
+}
+</script>
+</body>
+</html>
