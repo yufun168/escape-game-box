@@ -343,7 +343,7 @@ function act5(n){const o=S.l5,out=o.out;const rm=(t)=>{out[n]=1;msg(t);save();co
 function b6(){const st=S.l6;let h=frame()+`<g id="LG" style="transition:transform 1s,opacity 1s">`;
  if(!st.sock){h+=drawBurr(st.in,null,false);
   h+=`<text x="200" y="330" text-anchor="middle" font-size="13" fill="#b89c78">點下面的木頭，一根一根裝回去</text>`;
-  PIECES.forEach((n,i)=>{const x=8+i*65;h+=st.in[n]?`<rect x="${x}" y="342" width="59" height="44" rx="9" fill="#2a1d14" stroke="#4a3424"/><text x="${x+29.5}" y="370" text-anchor="middle" font-size="15" fill="#5a4634">${n}</text>`:btn(x,342,59,44,n,'l6:'+n,15)});}
+  ['鋸','鑿','曲尺','刨','鑽','墨斗'].forEach((n,i)=>{const x=8+i*65;h+=st.in[n]?`<rect x="${x}" y="342" width="59" height="44" rx="9" fill="#2a1d14" stroke="#4a3424"/><text x="${x+29.5}" y="370" text-anchor="middle" font-size="15" fill="#5a4634">${n}</text>`:btn(x,342,59,44,n,'l6:'+n,15)});}
  else{h+=`<rect x="70" y="40" width="260" height="300" rx="12" fill="url(#gD)"/><rect x="70" y="40" width="260" height="300" rx="12" fill="url(#grain)"/>`;
   h+=`<g transform="translate(200 120) scale(.42) translate(-200 -192)">${drawBurr({鑿:1,墨斗:1,鋸:1,刨:1,曲尺:1},null,false)}</g>`;
   h+=`<g class="sb" data-a="l6:key"><rect x="160" y="214" width="80" height="104" rx="14" fill="url(#gB)" stroke="#6b4a14" stroke-width="2"/><circle cx="200" cy="252" r="10" fill="#1a0f08"/><path d="M195 258 L192 290 L208 290 L205 258Z" fill="#1a0f08"/>

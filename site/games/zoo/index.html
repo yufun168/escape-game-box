@@ -931,7 +931,7 @@ function closePanel(){const ov=$('#ov');if(!ov.classList.contains('on'))return;o
 function showNote(cb){panel(`<h2>莫叔的紙條</h2><div class="note">${NOTE}</div><div class="row c"><button class="pb pri" data-close>收好紙條</button></div>`,null,cb)}
 // --- diet board ---
 const DA=[['giraffe','長頸鹿'],['zebra','斑馬'],['rhino','犀牛'],['ostrich','鴕鳥']];
-const DF=['樹葉','牧草','地瓜','菜葉'],DC=[['紅','#e84a3a'],['黃','#f3c030'],['藍','#3a7ad8'],['綠','#4aa85a']];
+const DF=['菜葉','地瓜','樹葉','牧草'],DC=[['紅','#e84a3a'],['黃','#f3c030'],['藍','#3a7ad8'],['綠','#4aa85a']];
 const DANS={giraffe:['樹葉','藍'],zebra:['牧草','綠'],rhino:['地瓜','紅'],ostrich:['菜葉','黃']};
 function animalIcon(id){return`<svg viewBox="-6 -40 50 72" width="40" height="44">${{giraffe:A_giraffe(0,0,0),zebra:A_zebra(4,0),rhino:A_rhino(8,0),ostrich:A_ostrich(0,0)}[id]}</svg>`}
 function openDiet(){const st=S.diet||(S.diet={});const draw=ov=>{ov.querySelector('.diet').innerHTML=DA.map(([id,n])=>{const v=st[id]||[];const c=DC.find(c=>c[0]===v[1]);

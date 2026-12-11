@@ -689,7 +689,7 @@ const ITEM={
  wkey:{n:'摩天輪鑰匙',d:'鏡子迷宮中央拿到的淡藍色鑰匙。'},
  remote:{n:'煙火遙控器',d:'阿炮說：午夜的時候，要你親手按下去。'},
 };
-const RIDES=[['horse','旋轉木馬'],['train','小火車'],['cups','咖啡杯'],['bump','碰碰車'],['ghost','鬼屋'],['swan','天鵝船'],['coaster','雲霄飛車'],['wheel','摩天輪']];
+const RIDES=[['wheel','摩天輪'],['coaster','雲霄飛車'],['ghost','鬼屋'],['cups','咖啡杯'],['swan','天鵝船'],['horse','旋轉木馬'],['bump','碰碰車'],['train','小火車']];
 const RNAME=Object.fromEntries(RIDES);
 const PLAQUE={horse:'1978',train:'1979',cups:'1981',bump:'1983',ghost:'198?（最後一個數字被抓花了）',swan:'民國七十七年',coaster:'1991',wheel:'1995'};
 const ORDER=['horse','train','cups','bump','ghost','swan','coaster','wheel'];
@@ -874,7 +874,7 @@ function openCups(){const draw=ov=>{const box=ov.querySelector('.cups');const co
    if(S.cups.every(c=>c===0)){ov.querySelectorAll('.cup').forEach(x=>x.disabled=true);setTimeout(()=>{closePanel();setReady('cups','五個把手全都朝向茶壺——「喀啦」一聲，咖啡杯底下的燈亮起一圈青色的光。名牌寫著：「咖啡杯　1981」。')},700)}save()})};
  panel(`<h2>咖啡杯的控制箱</h2><p>「每個杯子的把手都要<b>朝向中間的茶壺</b>。」按一個杯子，它和<b>左右兩個鄰居</b>都會順時針轉 90 度。</p><div class="cups"></div><p class="cnt">把手對了的杯子會有白框。</p><div class="row c"><button class="pb" id="cR">全部轉回原樣</button></div>`,ov=>{draw(ov);ov.querySelector('#cR').onclick=()=>{S.cups=CUPS0.slice();S.tries++;draw(ov);save()}})}
 // --- roller coaster checklist ---
-const CSW=[['bar','安全桿','打開','鎖上'],['gate','閘門','打開','關上'],['lamp','警示燈','關','開'],['chain','鏈條','停','轉動'],['brake','煞車','鎖住','放開']];
+const CSW=[['brake','煞車','鎖住','放開'],['chain','鏈條','停','轉動'],['gate','閘門','打開','關上'],['lamp','警示燈','關','開'],['bar','安全桿','打開','鎖上']];
 const CNEED={gate:['bar'],brake:['gate','chain'],chain:['lamp'],bar:[],lamp:[]};
 function openCoaster(){let on=[];const draw=ov=>{ov.querySelector('#sws').innerHTML=CSW.map(([k,n,a,b])=>`<span>${n}</span><button data-k="${k}" class="${on.includes(k)?'on':''}" ${on.includes(k)?'disabled':''}>${on.includes(k)?b+' ✓':a+' → '+b}</button>`).join('');ov.querySelector('.lamp5').innerHTML=CSW.map(([k])=>`<i class="${on.includes(k)?'on':''}"></i>`).join('');
   ov.querySelectorAll('#sws button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(CNEED[k].every(x=>on.includes(x))){on.push(k);SND.click();tone(400+on.length*120,0,.15,'square',.05)}else{S.tries++;SND.bad();on=[];ov.querySelector('#cMsg').textContent='「嗶——」安全系統跳掉了，所有開關彈回原位。再看一次檢查表。';draw(ov);return}
@@ -887,6 +887,7 @@ function openCoaster(){let on=[];const draw=ov=>{ov.querySelector('#sws').innerH
 // --- fireworks rack ---
 const FCOL=[['紅','#e8323a'],['金','#ffd36b'],['綠','#5fd38a'],['白','#f4f4f4'],['紫','#c69cff'],['藍','#6fa8ff']];
 const FANS=['紅','金','綠','白','紫','藍'];
+const FPAL=['白','藍','金','紫','紅','綠'].map(n=>FCOL.find(f=>f[0]===n));
 function openFire(){let slots=Array(6).fill(''),sel=0;const draw=ov=>{ov.querySelector('.rack').innerHTML=slots.map((c,i)=>`<button data-i="${i}" class="${i===sel?'sel':''}"><i style="background:${c?FCOL.find(f=>f[0]===c)[1]:'#333a66'}"></i>第${i+1}發</button>`).join('');
   ov.querySelectorAll('.rack button').forEach(b=>b.onclick=()=>{sel=+b.dataset.i;draw(ov)})};
  panel(`<h2>爺爺的煙火草圖</h2><div class="note" style="font-size:14px;line-height:1.8">最後一場煙火，六發，一發一個顏色：
@@ -894,7 +895,7 @@ function openFire(){let slots=Array(6).fill(''),sel=0;const draw=ov=>{ov.querySe
 ・<b>綠色</b>緊接在<b>金色</b>的後面。
 ・<b>白色</b>和<b>藍色</b>都比金色晚放。
 ・最後一發是<b>藍色</b>，像天快亮的顏色。
-・<b>紫色</b>不在前四發。</div><p class="dim">點一格發射架，再點顏色放進去。</p><div class="rack"></div><div class="pal">${FCOL.map(([n,c])=>`<button data-c="${n}" style="background:${c}">${n}</button>`).join('')}</div><p class="dim" id="fMsg" style="text-align:center"></p><div class="row c"><button class="pb" id="fClr">清空</button><button class="pb pri" id="fGo">裝好了</button></div>`,ov=>{draw(ov);
+・<b>紫色</b>不在前四發。</div><p class="dim">點一格發射架，再點顏色放進去。</p><div class="rack"></div><div class="pal">${FPAL.map(([n,c])=>`<button data-c="${n}" style="background:${c}">${n}</button>`).join('')}</div><p class="dim" id="fMsg" style="text-align:center"></p><div class="row c"><button class="pb" id="fClr">清空</button><button class="pb pri" id="fGo">裝好了</button></div>`,ov=>{draw(ov);
   ov.querySelectorAll('.pal button').forEach(b=>b.onclick=()=>{slots[sel]=b.dataset.c;sel=Math.min(5,sel+1);SND.click();draw(ov)});
   ov.querySelector('#fClr').onclick=()=>{slots=Array(6).fill('');sel=0;draw(ov)};
   ov.querySelector('#fGo').onclick=()=>{if(slots.some(s=>!s)){ov.querySelector('#fMsg').textContent='還有空的發射架。';return}
