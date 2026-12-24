@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>霧鐘館：第十三聲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a hushed, rain-soaked 1936 detective game
+   IDEA   a clockmaker's manor: brass, verdigris, candlelight through fog
+   PICTURE the room itself, drawn as a layered night scene you poke at
+   COLOUR deep bottle-green night, brass, verdigris, one ember red
+   TYPE   Noto Serif TC display + Noto Sans TC text
+   LAYOUT top bar / stage / inventory; close-ups float over the stage */
+:root{color-scheme:dark;--bg:#0a1112;--panel:#111b1c;--panel2:#172324;--line:#2c3b3a;--ink:#ece4cf;--muted:#a99f88;--brass:#d0ab5f;--brass2:#8c6b2f;--verd:#66a99d;--ember:#d0583f;--fog:#c2cdc9}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+@supports(height:100dvh){html,body{height:100dvh}}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2,h3,.serif{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-weight:700;letter-spacing:.02em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);height:100%}
+#stagewrap{grid-row:2;grid-column:1}
+#bZoom{grid-row:2;grid-column:1;align-self:start;justify-self:end;margin:10px;z-index:6;display:none;background:rgba(17,27,28,.88)}
+body.portrait #bZoom{display:inline-flex}
+#top{display:flex;align-items:center;gap:10px;padding:8px max(12px,2vw);background:linear-gradient(#0d1617,#0a1112);border-bottom:1px solid var(--line)}
+#chap{font-family:"Noto Serif TC",serif;font-weight:700;color:var(--brass);white-space:nowrap;font-size:15px}
+#obj{flex:1;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#obj b{color:var(--ink);font-weight:500}
+#clock{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;white-space:nowrap}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:14px;position:relative;white-space:nowrap}
+.tb:hover{border-color:var(--brass2);background:var(--panel2)}
+.tb svg{width:18px;height:18px}
+.tb .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--ember);display:none}
+.tb.new .dot{display:block}
+#stagewrap{position:relative;overflow:hidden;background:#050909;overscroll-behavior:contain}
+#stagewrap.pan{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#stagewrap.pan::-webkit-scrollbar{display:none}
+#stage{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#panhint{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:6px 14px;border-radius:20px;background:rgba(8,14,15,.85);border:1px solid var(--line);font-size:13px;color:var(--muted);pointer-events:none;z-index:20;display:none}
+#stagewrap.pan~#panhint{display:block}
+#fogfx{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 30% 70%,rgba(194,205,201,.10),transparent 70%),radial-gradient(50% 35% at 75% 40%,rgba(194,205,201,.08),transparent 70%);animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(6%,-3%,0)}}
+.hs{cursor:pointer}
+.hs .hl{fill:transparent;stroke:transparent;stroke-width:3;transition:stroke .2s,fill .2s}
+.hs:hover .hl,.hs.drop-on .hl,.hs:focus .hl{stroke:rgba(208,171,95,.75);fill:rgba(208,171,95,.07)}
+.hs:focus{outline:none}
+#toast{position:fixed;left:50%;bottom:calc(var(--ib,84px) + 14px);transform:translate(-50%,20px);max-width:min(680px,92%);padding:12px 18px;border-radius:10px;background:rgba(8,14,15,.92);border:1px solid var(--brass2);font-size:15px;line-height:1.6;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#inv{position:relative;z-index:45;display:flex;align-items:center;gap:10px;padding:8px max(12px,2vw);background:linear-gradient(#0a1112,#0d1617);border-top:1px solid var(--line);min-height:76px}
+#inv .lab{font-size:13px;color:var(--muted);writing-mode:vertical-rl;letter-spacing:.2em}
+#slots{display:flex;gap:8px;overflow-x:auto;flex:1;padding:2px}
+.it{flex:none;width:60px;height:60px;border-radius:10px;border:1px solid var(--line);background:radial-gradient(circle at 50% 35%,#1d2b2b,#0f1819);display:grid;place-items:center;cursor:grab;touch-action:none;position:relative}
+.it svg{width:44px;height:44px;pointer-events:none}
+.it.sel{border-color:var(--brass);box-shadow:0 0 0 2px rgba(208,171,95,.35)}
+.it.empty{cursor:default;opacity:.35}
+#iname{font-size:13px;color:var(--muted);min-width:7em;max-width:14em}
+#ghost{position:fixed;width:64px;height:64px;pointer-events:none;z-index:100;transform:translate(-50%,-50%) scale(1.1);display:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+#ghost svg{width:100%;height:100%}
+@media(max-width:640px){#obj{display:none}#top .tb .tx{display:none}#top{gap:6px;padding:6px 10px}#chap{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis}.it{width:52px;height:52px}.it svg{width:38px;height:38px}#inv{min-height:68px;padding:6px 10px}#iname{display:none}#inv .lab{display:none}}
+@media(max-width:380px){#top .tb{min-width:38px;padding:0 8px}#top{gap:4px}}
+@media(max-height:500px) and (orientation:landscape){#top{padding:3px 12px}#top .tb{height:34px}#inv{min-height:56px;padding:4px 12px}.it{width:46px;height:46px}.it svg{width:34px;height:34px}#iname{display:none}#panhint{top:46px}.card{padding:12px 16px 14px}.card h2{font-size:20px;margin-bottom:2px}.card .sub{margin-bottom:6px;font-size:13px}.cu{max-height:58vh}}
+</style>
+<div id="app">
+  <header id="top">
+    <span id="chap">序章</span>
+    <span id="obj"></span>
+    <span id="clock">00:00</span>
+    <button class="tb" id="bNote" aria-label="筆記本"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h11l3 3v15H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="tx">筆記</span><i class="dot"></i></button>
+    <button class="tb" id="bHint" aria-label="提示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span class="tx">提示</span></button>
+    <button class="tb" id="bSnd" aria-label="音效開關"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sndw" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button class="tb" id="bMenu" aria-label="選單"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main id="stagewrap">
+    <svg id="stage" viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="fogfx"></div>
+    </main>
+  <button class="tb" id="bZoom" aria-label="放大或顯示整個房間"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path id="zpl" d="M10.5 7.5v6M7.5 10.5h6"/></svg><span class="tx" id="zTx">放大</span></button>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="panhint">← 左右滑動查看整個房間 →</div>
+  <footer id="inv"><span class="lab">物品</span><div id="slots"></div><span id="iname">拖曳物品到場景上使用，或點選後再點目標。</span></footer>
+</div>
+<div id="ghost"></div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(3,7,8,.72);backdrop-filter:blur(3px)}
+.ov.on{display:flex}
+#cuOv{bottom:var(--ib,84px)}
+#cuOv.on~#ghost{z-index:100}
+.card{position:relative;width:min(1000px,100%);max-height:100%;overflow:auto;background:linear-gradient(#152122,#0f1819);border:1px solid var(--brass2);border-radius:14px;padding:18px clamp(14px,3vw,28px) 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card h2{margin:0 48px 6px 0;font-size:clamp(22px,3.4vw,30px);line-height:1.2;color:var(--brass)}
+.card .sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:22px;line-height:1}
+.cu{width:100%;height:auto;display:block;touch-action:none;border-radius:10px;background:#081011}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.btn{min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--brass2);background:linear-gradient(#2a2416,#1a170f);color:var(--ink);font-weight:500}
+.btn:hover{border-color:var(--brass)}
+.btn.pri{background:linear-gradient(#d6b46c,#a8843c);color:#1a1307;border-color:#e3c37f;font-weight:700}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.paper{background:#e8dcc0;color:#2a2116;border-radius:6px;padding:16px 18px;font-family:"Noto Serif TC",serif;line-height:1.85;box-shadow:inset 0 0 40px rgba(120,90,40,.35)}
+.paper p{margin:0 0 .6em}
+.msg{min-height:1.6em;color:var(--verd);font-size:15px}
+.msg.bad{color:var(--ember)}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+</style>
+<div class="ov" id="cuOv"><div class="card" id="cuCard"><button class="x" id="cuX" aria-label="關閉">×</button><div id="cuBody"></div></div></div>
+
+<style>
+#noteCard{width:min(820px,100%)}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
+.tabs button.on{border-color:var(--brass);color:var(--brass)}
+.clue{border-top:1px solid var(--line);padding:12px 0}
+.clue h3{margin:0 0 4px;font-size:17px;color:var(--ink);display:flex;gap:8px;align-items:center}
+.clue h3 i{font-style:normal;font-size:12px;color:#1a1307;background:var(--ember);border-radius:10px;padding:0 8px}
+.clue p{margin:0;color:var(--muted);font-size:15px;white-space:pre-line}
+.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pp{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}
+.pp svg{width:64px;height:64px;float:left;margin-right:10px}
+.pp h3{margin:0;font-size:17px}
+.pp p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+</style>
+<div class="ov" id="noteOv"><div class="card" id="noteCard"><button class="x" data-close="noteOv" aria-label="關閉">×</button><h2>偵探筆記</h2><div class="tabs" id="noteTabs"><button data-t="c" class="on">線索</button><button data-t="p">人物</button><button data-t="s">進度</button></div><div id="noteBody"></div></div></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:60;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#060c0d;overflow:hidden}
+#title svg.bgsc{position:absolute;inset:0;width:100%;height:100%}
+#tmenu{position:relative;padding:0 max(20px,6vw) max(28px,6vh);display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+#tmenu h1{margin:0;font-size:clamp(40px,min(11vw,15vh),112px);line-height:1;color:var(--ink);letter-spacing:.08em;text-shadow:0 4px 30px rgba(0,0,0,.8)}
+#tmenu .tag{margin:0;font-family:"Noto Serif TC",serif;font-size:clamp(17px,2.4vw,22px);color:var(--brass);letter-spacing:.3em}
+#tmenu .blurb{margin:0;max-width:34em;color:var(--fog);font-size:15px;text-shadow:0 2px 10px #000}
+#tmenu .row{margin-top:6px}
+#chs{display:none;gap:10px;flex-wrap:wrap}
+#chs.on{display:flex}
+#chs button{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:rgba(17,27,28,.85)}
+#chs button:disabled{opacity:.35}
+#story{position:fixed;inset:0;z-index:70;display:none;align-items:flex-start;justify-content:center;padding:max(16px,4vh) 18px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 50% 40%,#142021,#050909)}
+#story.on{display:flex}
+#story .in{width:min(720px,100%);margin:auto 0;padding-bottom:12px}
+@media(max-width:640px){#story .tx{font-size:16px;line-height:1.9;min-height:0}#story .stats{gap:16px}#tmenu{padding:0 20px max(24px,4vh)}#tmenu .blurb{font-size:14px}}
+#story h2{margin:0 0 4px;color:var(--brass);font-size:clamp(26px,4vw,38px)}
+#story .k{color:var(--muted);margin:0 0 16px;letter-spacing:.2em;font-size:14px}
+#story .tx{font-family:"Noto Serif TC",serif;font-size:clamp(16px,2.2vw,18px);line-height:2;color:var(--ink);white-space:pre-line;min-height:9em}
+#story .stats{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0;color:var(--muted)}
+#story .stats b{display:block;color:var(--brass);font-size:26px;font-family:"Noto Serif TC",serif}
+#flash{position:fixed;inset:0;z-index:90;pointer-events:none;background:#f3e6c3;opacity:0;transition:opacity .6s}
+</style>
+<div id="title">
+  <svg class="bgsc" viewBox="0 0 1400 800" preserveAspectRatio="xMaxYMid slice" id="titleArt"></svg>
+  <div></div>
+  <div id="tmenu">
+    <p class="tag">第十三聲</p>
+    <h1>霧鐘館</h1>
+    <p class="blurb">1936 年冬。鐘錶匠沈鐸死在自家鐘樓。警方說是失足；他生前寄出的最後一封信說：我是被殺的。</p>
+    <div class="row">
+      <button class="btn pri" id="tNew">開始調查</button>
+      <button class="btn" id="tCont" hidden>繼續遊戲</button>
+      <button class="btn" id="tSel">章節選擇</button>
+    </div>
+    <div id="chs"></div>
+  </div>
+</div>
+<div id="story"><div class="in"><p class="k" id="stK"></p><h2 id="stH"></h2><div class="tx" id="stT"></div><div class="stats" id="stS"></div><div class="row" id="stB"></div></div></div>
+<div id="flash"></div>
+<script>
+{
+/* ================= 核心：資料、音效、狀態、介面 ================= */
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- 物品 ---------- */
+const gearIcon=(r,c)=>{let t='';const n=Math.round(r/3.2)+6;for(let i=0;i<n;i++){const a=i/n*Math.PI*2;t+=`<rect x="-3" y="${-r-5}" width="6" height="8" rx="1" fill="${c}" transform="rotate(${a*180/Math.PI})"/>`}return `<svg viewBox="-50 -50 100 100"><g>${t}<circle r="${r}" fill="${c}"/><circle r="${r*.62}" fill="none" stroke="#5a4520" stroke-width="2"/><circle r="6" fill="#2a1f0c"/></g></svg>`};
+const ITEMS={
+ key:{n:'小銅鑰匙',d:'齒柄上刻著「櫃」字。',i:`<svg viewBox="0 0 100 100"><circle cx="30" cy="50" r="16" fill="none" stroke="#d0ab5f" stroke-width="8"/><path d="M46 50h42M74 50v14M84 50v10" stroke="#d0ab5f" stroke-width="8" stroke-linecap="round"/></svg>`},
+ lens:{n:'放大鏡',d:'黃銅框，鏡片乾淨得出奇。',i:`<svg viewBox="0 0 100 100"><circle cx="42" cy="42" r="26" fill="rgba(160,210,220,.25)" stroke="#d0ab5f" stroke-width="7"/><path d="M28 34a16 16 0 0 1 12-10" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/><path d="M61 61l24 24" stroke="#6b4a22" stroke-width="11" stroke-linecap="round"/></svg>`},
+ wind:{n:'發條鑰匙',d:'落地鐘用的蝶形發條鑰匙。',i:`<svg viewBox="0 0 100 100"><path d="M50 14c-16 0-24 10-24 18s8 14 24 14 24-6 24-14-8-18-24-18z" fill="#d0ab5f"/><rect x="45" y="44" width="10" height="42" rx="3" fill="#b38d44"/><rect x="40" y="80" width="20" height="8" rx="2" fill="#8c6b2f"/></svg>`},
+ g70:{n:'大齒輪',d:'沉甸甸的黃銅大齒輪。',i:gearIcon(34,'#d0ab5f')},
+ g50:{n:'中齒輪',d:'中等尺寸的齒輪。',i:gearIcon(26,'#c39a4c')},
+ g40:{n:'鐵齒輪',d:'鐵製，有些生鏽。',i:gearIcon(21,'#8d9690')},
+ g30:{n:'小齒輪',d:'小巧的黃銅齒輪。',i:gearIcon(16,'#d8b56a')},
+ crank:{n:'音樂盒搖柄',d:'一支小小的 Z 字形搖柄。',i:`<svg viewBox="0 0 100 100"><path d="M24 78V50h52V22" fill="none" stroke="#d0ab5f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="76" cy="20" r="9" fill="#6b4a22"/></svg>`}
+};
+
+/* ---------- 線索 ---------- */
+const CLUES={
+ case:{t:'案件卷宗',x:'死者：沈鐸，鐘錶匠，霧鐘館主人。\n十二月九日深夜，管家林福發現他倒在鐘樓樓梯下。口袋裡的懷錶摔碎，指針停在 11:47。\n警方結論：23:47 失足墜樓，意外。'},
+ t_li:{t:'證詞・沈立言（長子）',x:'「那晚十一點我就在鎮上的酒館，一直喝到凌晨一點。」\n酒館老闆證實此事。另：立言積欠大筆賭債。'},
+ t_lin:{t:'證詞・林福（管家）',x:'「我整晚在大廳擦銀器。大廳的落地鐘敲了十二下的時候，我聽見鐘樓傳來一聲巨響，跑過去，老爺已經倒在樓梯下了。」'},
+ t_su:{t:'證詞・蘇晚（學徒）',x:'「我十一點半離開鐘樓回房，師父那時還在調鐘。之後我就睡了。」'},
+ note13:{t:'書桌上的便條',x:'「我讓這屋子裡的每一座鐘都快十三分鐘。遲到，是我最無法原諒的事。」\n抽屜的密碼鎖上刻著：「停擺的真正時刻」。'},
+ diary1:{t:'沈鐸的日記・殘頁',x:'「唯獨這只懷錶，我讓它分秒不差——它是我校準其他所有鐘的基準。\n收藏室裡又少了一座鐘，這已經是第三座。有人在變賣我的收藏。\n書房的暗門，我設成只認得我與素卿相遇的那一刻；那個時刻，刻在她的畫像上。別忘了，這座鐘和屋裡每一座鐘一樣，不說真話。」'},
+ window:{t:'窗上的符號',x:'手指在玻璃上畫過的痕跡，起霧時會重新浮現。沈鐸在窗上留下五個符號，由左到右：\n▲　☾　●　✦　◆'},
+ inscr:{t:'畫框上的刻字',x:'用放大鏡才看得見的細小刻字：\n「致素卿——九點四十分，北投驛的月台。一九一二」\n（素卿是沈鐸的亡妻。）'},
+ letter:{t:'燒焦的信',x:'被人揉成一團丟進壁爐，只燒掉一半：\n「林福：三十年的情分，到此為止。你變賣的那三座鐘，我已查到買家。明日一早，我會報警。——沈鐸」'},
+ repair:{t:'修理吊牌',x:'掛在一具拆開的落地鐘機芯上：\n「大廳落地鐘・機芯。十二月九日午後趁林伯進城時拆下，送鐘樓修理，尚未裝回。外殼與鐘面暫留大廳原處。——蘇晚」\n沒有機芯的鐘，不會走，也不會響。'},
+ log:{t:'蘇晚的工作日誌',x:'「十二月八日：師父又把〈霧鐘〉的設計稿署上他自己的名字。我畫了三年。\n十二月九日：把鐘琴的傳動齒輪拆下清洗，收在抽屜裡。大齒輪和音樂盒搖柄，師父照例藏進他的機關裡了。\n鐵門的鎖由鐘琴連動：要敲出音樂盒裡的〈霧鐘〉，鎖板才會鬆開，再把鎖板上的鐘面拼回原樣——師父說這是防賊用的。」'},
+ five:{t:'五座鐘的銘牌',x:'「五座鐘裡，只有說真話的那一座，背後藏著東西。」\nA：B 在說謊。\nB：C 和 E 都說真話。\nC：A 在說謊。\nD：說真話的鐘恰好兩座。\nE：D 說的是真話。'},
+ melody:{t:'音樂盒的旋律',x:'音樂盒奏出一段六個音的旋律，鐘架上的四口鐘似乎能敲出同樣的音。（可以隨時回到音樂盒重聽。）'},
+ final:{t:'沈鐸的最後留言',x:'「走到這裡的人，你已經看過所有證據了。時間不會說謊，說謊的是人。」'}
+};
+const PEOPLE=[
+ {n:'沈鐸',r:'死者・鐘錶匠',d:'嚴守時間到近乎偏執。三天前死於鐘樓。',c:'#8c6b2f'},
+ {n:'沈立言',r:'長子',d:'長年在外，欠下賭債，主張賣掉宅邸。',c:'#5a6e8a'},
+ {n:'林福',r:'管家',d:'服侍沈家三十年，沉默寡言。',c:'#6f7a64'},
+ {n:'蘇晚',r:'學徒',d:'沈鐸唯一的弟子，鐘樓的鐘琴由她調音。',c:'#8a5a5a'}
+];
+const face=(c)=>`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#0c1415"/><path d="M10 64c2-14 10-20 22-20s20 6 22 20z" fill="${c}"/><circle cx="32" cy="26" r="12" fill="#c9b28a"/><path d="M20 24c0-10 6-14 12-14s12 4 12 14c-4-5-8-6-12-6s-8 1-12 6z" fill="#2a2420"/></svg>`;
+
+/* ---------- 音效（WebAudio 合成） ---------- */
+const A={ctx:null,on:true,master:null,amb:null};
+function aInit(){
+  if(A.ctx)return;
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;A.ctx=new C();
+    A.master=A.ctx.createGain();A.master.gain.value=A.on?.9:0;A.master.connect(A.ctx.destination);
+    ambient();
+  }catch(e){A.ctx=null}
+}
+function ambient(){
+  const c=A.ctx,g=c.createGain();g.gain.value=.05;g.connect(A.master);
+  [55,55.6,82.4].forEach(f=>{const o=c.createOscillator();o.type='sine';o.frequency.value=f;o.connect(g);o.start()});
+  const len=c.sampleRate*3,b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);let l=0;
+  for(let i=0;i<len;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3}
+  const n=c.createBufferSource();n.buffer=b;n.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=500;
+  const ng=c.createGain();ng.gain.value=.35;n.connect(f);f.connect(ng);ng.connect(A.master);n.start();
+  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.07;lg.gain.value=.2;lfo.connect(lg);lg.connect(ng.gain);lfo.start();
+  setInterval(()=>{if(A.on&&document.visibilityState==='visible')tick()},1000);
+}
+function env(t,a,d,v){const g=A.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(A.master);return g}
+function tone(f,d=.2,type='sine',v=.2,delay=0){if(!A.ctx)return;const t=A.ctx.currentTime+delay,o=A.ctx.createOscillator();o.type=type;o.frequency.value=f;o.connect(env(t,.005,d,v));o.start(t);o.stop(t+d+.05)}
+function noise(d=.15,v=.2,fq=1200,delay=0){if(!A.ctx)return;const c=A.ctx,t=c.currentTime+delay,len=Math.max(1,c.sampleRate*d),b=c.createBuffer(1,len,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<len;i++)x[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=fq;s.connect(f);f.connect(env(t,.003,d,v));s.start(t)}
+function tick(){noise(.03,.05,3200);}
+function bell(f,v=.25,delay=0,dur=2.6){[1,2.01,2.76,4.07,5.4].forEach((m,i)=>tone(f*m,dur/(1+i*.6),'sine',v/(1+i*1.3),delay))}
+const SFX={
+ click:()=>tone(900,.05,'square',.04),
+ pick:()=>{tone(660,.12,'triangle',.15);tone(990,.18,'triangle',.12,.08)},
+ ok:()=>{[523,659,784,1046].forEach((f,i)=>tone(f,.4,'triangle',.12,i*.09))},
+ bad:()=>{tone(140,.3,'sawtooth',.12);tone(110,.35,'sawtooth',.1,.05)},
+ unlock:()=>{noise(.06,.3,2500);noise(.08,.3,1800,.12);tone(220,.3,'square',.06,.12)},
+ gear:()=>{for(let i=0;i<10;i++)noise(.04,.15,800+i*40,i*.06)},
+ door:()=>{tone(70,1.4,'sawtooth',.08);noise(1.2,.12,300)},
+ page:()=>noise(.18,.12,4000),
+ slide:()=>noise(.09,.12,900)
+};
+function sfx(k){aInit();if(A.on&&A.ctx&&SFX[k])SFX[k]()}
+function chimes(n,gap=.75,f=196){aInit();if(!A.on||!A.ctx)return;for(let i=0;i<n;i++)bell(f,.22,i*gap,2.2)}
+const BELLF=[392,494,587,784];
+
+/* ---------- 狀態 ---------- */
+const BASE=()=>({ch:0,f:{},inv:[],clues:['case','t_li','t_lin','t_su'],seen:{},t:0,hints:0,tier:{},unlocked:1,
+  dial:[0,0,0,0],books:[3,0,4,1,2],h:11,m:8,jig:null,rings:[3,5,2],pegs:[null,null,null],slide:null,bin:[],deduce:[null,null,null],ash:[0,0,0,0,0,0]});
+let S=BASE();
+const KEY='fogbell-save-v1';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return null}}
+try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
+
+/* ---------- UI 小工具 ---------- */
+let toastT=0;
+function toast(m,ms=3600){const t=$('#toast');t.innerHTML=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+function flash(){const f=$('#flash');f.style.opacity=.6;setTimeout(()=>f.style.opacity=0,120)}
+function addClue(k,quiet){if(S.clues.includes(k))return;S.clues.push(k);S.seen[k]=false;$('#bNote').classList.add('new');if(!quiet)setTimeout(()=>toast(`筆記新增：<b>${esc(CLUES[k].t)}</b>`),quiet===0?0:900);save()}
+function give(k,msg){if(!S.inv.includes(k))S.inv.push(k);sfx('pick');renderInv();toast(msg||`取得：<b>${ITEMS[k].n}</b>`);save()}
+function take(k){S.inv=S.inv.filter(x=>x!==k);if(sel===k)sel=null;renderInv();save()}
+function has(k){return S.inv.includes(k)}
+
+/* ---------- 物品欄 + 拖放 ---------- */
+let sel=null,drag=null;
+function renderInv(){
+  const el=$('#slots');let h='';
+  S.inv.forEach(k=>{h+=`<div class="it${sel===k?' sel':''}" data-it="${k}" tabindex="0" role="button" aria-label="${ITEMS[k].n}">${ITEMS[k].i}</div>`});
+  for(let i=S.inv.length;i<6;i++)h+='<div class="it empty"></div>';
+  el.innerHTML=h;
+  $('#iname').textContent=sel?`${ITEMS[sel].n}：${ITEMS[sel].d} 點選目標來使用。`:'拖曳物品到場景上使用，或點選後再點目標。';
+}
+$('#slots').addEventListener('pointerdown',e=>{
+  const it=e.target.closest('.it[data-it]');if(!it)return;aInit();
+  e.preventDefault();
+  drag={k:it.dataset.it,x:e.clientX,y:e.clientY,moved:false,last:null};
+  it.setPointerCapture?.(e.pointerId);
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6){drag.moved=true;const g=$('#ghost');g.innerHTML=ITEMS[drag.k].i;g.style.display='block'}
+  if(drag.moved){const g=$('#ghost');g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';
+    const t=dropAt(e.clientX,e.clientY);if(t!==drag.last){drag.last?.classList.remove('drop-on');t?.classList.add('drop-on');drag.last=t}}
+});
+window.addEventListener('pointerup',e=>{
+  if(!drag)return;const d=drag;drag=null;$('#ghost').style.display='none';d.last?.classList.remove('drop-on');
+  if(!d.moved){sel=sel===d.k?null:d.k;sfx('click');renderInv();return}
+  const t=dropAt(e.clientX,e.clientY);
+  if(t){useItem(d.k,t.dataset.drop,t)}
+});
+window.addEventListener('pointercancel',()=>{if(drag){drag=null;$('#ghost').style.display='none'}});
+$('#slots').addEventListener('keydown',e=>{const it=e.target.closest('.it[data-it]');if(it&&(e.key==='Enter'||e.key===' ')){e.preventDefault();sel=sel===it.dataset.it?null:it.dataset.it;renderInv()}});
+function dropAt(x,y){const el=document.elementFromPoint(x,y);return el?el.closest('[data-drop]'):null}
+function useItem(k,target,el){
+  const r=DROPS[target]?DROPS[target](k,el):false;
+  if(r===false){sfx('bad');toast(`<b>${ITEMS[k].n}</b> 在這裡派不上用場。`)}
+  else if(r!=='keep'){sel=null;renderInv()}
+}
+const DROPS={};   // target id -> fn(itemKey, el) : false if not usable
+
+/* ---------- 特寫面板 ---------- */
+let cuClose=null,cuName=null;
+function openCU(name,html,onClose){
+  cuName=name;$('#cuBody').innerHTML=html;$('#cuOv').classList.add('on');cuClose=onClose||null;
+  $('#cuCard').scrollTop=0;
+}
+function closeCU(){if(!$('#cuOv').classList.contains('on'))return;$('#cuOv').classList.remove('on');$('#cuBody').innerHTML='';const f=cuClose;cuClose=null;cuName=null;f&&f();renderScene();updObj()}
+$('#cuX').onclick=closeCU;
+$('#cuOv').addEventListener('pointerdown',e=>{if(e.target.id==='cuOv')closeCU()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCU();$('#noteOv').classList.remove('on')}});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('on'));
+$('#noteOv').addEventListener('pointerdown',e=>{if(e.target.id==='noteOv')$('#noteOv').classList.remove('on')});
+// 選取物品後點擊特寫中的投放目標
+$('#cuBody').addEventListener('click',e=>{if(!sel)return;const t=e.target.closest('[data-drop]');if(t){e.stopPropagation();useItem(sel,t.dataset.drop,t)}},true);
+function svgPt(svg,e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function setMsg(t,bad){const m=$('#cuBody .msg');if(m){m.textContent=t;m.classList.toggle('bad',!!bad)}}
+
+/* ---------- 筆記本 ---------- */
+let noteTab='c';
+function renderNote(){
+  document.querySelectorAll('#noteTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===noteTab));
+  let h='';
+  if(noteTab==='c'){S.clues.slice().reverse().forEach(k=>{h+=`<div class="clue"><h3>${esc(CLUES[k].t)}${S.seen[k]===false?'<i>新</i>':''}</h3><p>${esc(CLUES[k].x)}</p></div>`});S.clues.forEach(k=>S.seen[k]=true)}
+  else if(noteTab==='p'){h='<div class="ppl">'+PEOPLE.map(p=>`<div class="pp">${face(p.c)}<h3>${p.n}</h3><p>${p.r}</p><p>${p.d}</p></div>`).join('')+'</div>'}
+  else{const g=goal();h=`<div class="clue"><h3>目前目標</h3><p>${esc(g.o)}</p></div><div class="clue"><h3>統計</h3><p>調查時間 ${fmt(S.t)}　・　使用提示 ${S.hints} 次　・　線索 ${S.clues.length} 條</p></div>`}
+  $('#noteBody').innerHTML=h;$('#bNote').classList.remove('new');save();
+}
+$('#noteTabs').onclick=e=>{const b=e.target.closest('button');if(b){noteTab=b.dataset.t;sfx('page');renderNote()}};
+$('#bNote').onclick=()=>{aInit();sfx('page');noteTab='c';renderNote();$('#noteOv').classList.add('on')};
+
+/* ---------- 目標與提示 ---------- */
+const F=k=>!!S.f[k];
+const benchDone=()=>F('bench')||(S.clues.includes('repair')&&S.clues.includes('log')&&F('drawer2'));
+function goal(){
+  if(S.ch===1){
+    if(!F('drawer'))return{id:'drawer',o:'打開書桌的密碼抽屜',h:['鎖上刻著「停擺的真正時刻」，書桌上的便條提到這屋子裡的鐘有個怪癖。','落地鐘停在 11:08，但它和屋裡每一座鐘一樣，快了十三分鐘。','11:08 減去 13 分鐘是 10:55，密碼是 1055。']};
+    if(!F('cabinet'))return{id:'cabinet',o:'用小銅鑰匙打開書櫃的玻璃櫃',h:['小銅鑰匙在下方物品欄。','把鑰匙拖到書櫃上，或先點選鑰匙再點書櫃。','在書櫃特寫裡，把鑰匙拖到下層玻璃櫃的鎖孔。']};
+    if(!F('window'))return{id:'window',o:'看看起霧的窗戶',h:['窗玻璃上好像有人畫過什麼。','在窗戶特寫中用手指或滑鼠來回抹去霧氣。','抹開大部分霧氣，就能看見五個符號。']};
+    if(!F('books'))return{id:'books',o:'依照窗上的符號排列書架上的書',h:['書脊上的符號和窗上的符號一樣。','拖動書本左右交換位置。','由左到右：▲ ☾ ● ✦ ◆。']};
+    if(!F('ashes'))return{id:'ashes',o:'翻一翻壁爐裡的灰燼',h:['壁爐裡有些沒燒完的東西。','在壁爐特寫中點擊每一堆灰燼。','六堆灰燼裡藏著六片紙。']};
+    if(!F('letter'))return{id:'letter',o:'拼回燒焦的信',h:['把碎片拖進信紙框裡。','注意每片邊緣的焦痕與字句是否接得上。','碎片放到正確位置會自動卡住；兩欄三列，由上往下讀。']};
+    if(!F('inscr'))return{id:'inscr',o:'用放大鏡仔細看看壁爐上方的畫',h:['畫框附近好像刻著極小的字。','把放大鏡拖到畫上，再在特寫裡移動鏡片。','刻字在畫框的右下角。']};
+    if(!F('wound'))return{id:'wound',o:'替停擺的落地鐘上發條',h:['落地鐘的鐘面上有一個發條孔。','發條鑰匙在書架的暗格裡。','把發條鑰匙拖到落地鐘上。']};
+    if(!F('clockset'))return{id:'clockset',o:'把落地鐘撥到暗門認得的時刻',h:['抽屜裡的日記說，暗門認得的時刻刻在畫像上。','畫框刻著兩人在九點四十分相遇——但這座鐘不說真話。','這座鐘快了十三分鐘：把指針撥到 9:53。']};
+    return{id:'go2',o:'穿過壁爐後方打開的暗門',h:['壁爐後方的牆移開了。','點擊壁爐後方的通道。','點擊壁爐。']};
+  }
+  if(S.ch===2){
+    if(!benchDone())return{id:'bench',o:'查看工作台上的修理吊牌、工作日誌與抽屜',h:['畫面下方是蘇晚的工作台。','在工作台特寫裡，逐一點擊機芯上的吊牌、日誌本和抽屜。','吊牌掛在拆開的機芯上，日誌在右邊，抽屜在下方。']};
+    if(!F('rings'))return{id:'rings',o:'轉動大鐘面的三層圓環，讓溝槽一路通到頂端',h:['點擊圓環可以旋轉它。','溝槽要從中心一路接到最外圈頂端的開口。','先轉最外圈，讓出口對準頂端；再往內一圈一圈對齊。']};
+    if(!F('powered'))return{id:'powered',o:'把齒輪裝上牆上的傳動機構',h:['齒輪在工作台的抽屜裡，大齒輪藏在大鐘面後方。驅動輪和輸出輪之間有三根空軸。','相鄰兩個齒輪的大小，要剛好填滿兩軸之間的距離。','由左到右：大齒輪、小齒輪、中齒輪。鐵齒輪是多餘的。']};
+    if(!F('crank'))return{id:'crank',o:'找出五座鐘裡唯一說真話的那一座',h:['假設某座鐘說真話，看看會不會推出矛盾。','若 B 說真話，C、E、D 也都說真話，真話鐘就不是兩座了。','只有 A 說真話。']};
+    if(!F('melody'))return{id:'melody',o:'裝上搖柄，轉動工作台上的音樂盒',h:['搖柄可以裝在音樂盒上。','把搖柄拖到工作台的音樂盒，然後轉動它。','在音樂盒上沿著圓圈拖動搖柄。']};
+    if(!F('bells'))return{id:'bells',o:'在鐘架上敲出音樂盒的旋律',h:['四口鐘從左到右音越來越高。','可以回工作台重聽音樂盒，鐘會跟著亮。','順序：3、1、4、2、3、4（由左數起）。']};
+    if(!F('door'))return{id:'door',o:'解開鐵門上的鐘面拼板',h:['點擊空格旁的拼板可以滑動。','先把最上排排好，再處理下面兩排。','完成的圖案是一個鐘面，XII 在上方。']};
+    return{id:'go3',o:'走出鐵門',h:['鐵門打開了。','點擊鐵門。','點擊鐵門。']};
+  }
+  if(S.ch===3)return{id:'deduce',o:'在推理板上指出兇手、關鍵證據與動機',h:['比對每個人的證詞，和你親眼找到的物證。','林福說他聽見大廳的鐘敲了十二下——那晚大廳的鐘真的響得了嗎？','兇手：林福。證據：修理吊牌。動機：盜賣古董鐘即將被揭發。']};
+  return{id:'none',o:'',h:['','','']};
+}
+function updObj(){const g=goal();$('#obj').innerHTML=g.o?`目標：<b>${esc(g.o)}</b>`:'';$('#chap').textContent=['序章','第一章・書房','第二章・鐘樓','終章・真相'][S.ch]||''}
+$('#bHint').onclick=()=>{
+  aInit();const g=goal();if(!g.o)return;
+  const t=S.tier[g.id]||0;const n=Math.min(t,2);
+  if(t<3){S.tier[g.id]=t+1;S.hints++}
+  sfx('page');
+  const items=g.h.slice(0,n+1).map((x,i)=>`<div class="clue"><h3>提示 ${i+1}${i===2?'（答案）':''}</h3><p>${esc(x)}</p></div>`).join('');
+  openCU('hint',`<h2>提示</h2><p class="sub">目標：${esc(g.o)}　・　提示會分三層逐步揭露，最後一層是答案。</p>${items}<div class="row">${n<2?'<button class="btn" id="hMore">再多一點提示</button>':''}<button class="btn pri" id="hOk">我再想想</button></div>`);
+  $('#hOk').onclick=closeCU;const m=$('#hMore');if(m)m.onclick=()=>{closeCU();$('#bHint').click()};
+  save();
+};
+$('#bSnd').onclick=()=>{A.on=!A.on;aInit();if(A.master)A.master.gain.value=A.on?.9:0;$('#sndw').style.display=A.on?'':'none';try{localStorage.setItem(KEY+'-snd',A.on?'1':'0')}catch(e){}};
+try{if(localStorage.getItem(KEY+'-snd')==='0'){A.on=false;$('#sndw').style.display='none'}}catch(e){}
+$('#bMenu').onclick=()=>{
+  openCU('menu',`<h2>暫停</h2><p class="sub">進度會自動存在這個瀏覽器裡。</p><div class="row"><button class="btn pri" id="mRes">繼續</button><button class="btn" id="mTitle">回到標題</button><button class="btn" id="mRe">重新開始本章</button></div>`);
+  $('#mRes').onclick=closeCU;$('#mTitle').onclick=()=>{closeCU();showTitle()};$('#mRe').onclick=()=>{closeCU();startChapter(S.ch,true)};
+};
+
+/* ---------- 計時 ---------- */
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+let playing=false;
+setInterval(()=>{if(playing&&S.ch>=1&&S.ch<=3&&!S.done&&document.visibilityState==='visible'){S.t++;$('#clock').textContent=fmt(S.t);if(S.t%10===0)save()}},1000);
+/* ================= 場景繪製 ================= */
+function gearD(r,n,dep=6){let d='';const st=Math.PI*2/n;for(let i=0;i<n;i++){const a=i*st;const pts=[[r-dep,a],[r,a+st*.18],[r,a+st*.48],[r-dep,a+st*.66],[r-dep,a+st]];pts.forEach(([rr,aa],j)=>{d+=(i===0&&j===0?'M':'L')+(rr*Math.cos(aa)).toFixed(1)+' '+(rr*Math.sin(aa)).toFixed(1)})}return d+'Z'}
+function gearG(r,fill,cls=''){const n=Math.max(10,Math.round(r/5));return `<g class="${cls}"><path d="${gearD(r,n,Math.min(9,r*.16))}" fill="${fill}" stroke="#3a2c12" stroke-width="2"/><circle r="${r*.62}" fill="none" stroke="#3a2c12" stroke-width="3" opacity=".6"/>${[0,1,2,3,4].map(i=>`<path d="M0 0L${(r*.6*Math.cos(i*1.2566)).toFixed(1)} ${(r*.6*Math.sin(i*1.2566)).toFixed(1)}" stroke="#3a2c12" stroke-width="${Math.max(3,r*.1)}" opacity=".45"/>`).join('')}<circle r="${Math.max(5,r*.16)}" fill="#2b2110"/></g>`}
+function hs(id,body,hl,label){return `<g class="hs" data-hs="${id}" data-drop="${id}" tabindex="0" role="button" aria-label="${label}">${body}<path class="hl" d="${hl}" rx="8"/></g>`}
+const R=(x,y,w,h)=>`M${x} ${y}h${w}v${h}h${-w}Z`;
+function handsSVG(cx,cy,r,h,m,col='#1d1408'){const ma=m*6-90,ha=(h%12)*30+m*.5-90,rad=Math.PI/180;
+  return `<line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(ha*rad)*r*.52}" y2="${cy+Math.sin(ha*rad)*r*.52}" stroke="${col}" stroke-width="${r*.09}" stroke-linecap="round"/><line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(ma*rad)*r*.8}" y2="${cy+Math.sin(ma*rad)*r*.8}" stroke="${col}" stroke-width="${r*.05}" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="${r*.07}" fill="${col}"/>`}
+function faceSVG(cx,cy,r,h,m,roman=true){let t='';const RN=['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+  for(let i=0;i<12;i++){const a=(i*30-90)*Math.PI/180;t+=`<text x="${cx+Math.cos(a)*r*.76}" y="${cy+Math.sin(a)*r*.76+r*.06}" font-size="${r*.17}" text-anchor="middle" fill="#2a2010" font-family="Noto Serif TC,serif">${roman?RN[i]:(i||12)}</text>`}
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?r*.94:r*.88;t+=`<line x1="${cx+Math.cos(a)*l}" y1="${cy+Math.sin(a)*l}" x2="${cx+Math.cos(a)*r*.98}" y2="${cy+Math.sin(a)*r*.98}" stroke="#2a2010" stroke-width="${i%5?1:2}"/>`}
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#gFace)" stroke="#8c6b2f" stroke-width="${r*.08}"/>${t}${handsSVG(cx,cy,r,h,m)}`}
+const DEFS=`<defs>
+<linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16231f"/><stop offset="1" stop-color="#1f302a"/></linearGradient>
+<linearGradient id="gWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2416"/><stop offset=".5" stop-color="#4f3220"/><stop offset="1" stop-color="#341f12"/></linearGradient>
+<linearGradient id="gWoodV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55361f"/><stop offset="1" stop-color="#2e1c10"/></linearGradient>
+<linearGradient id="gFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22160e"/><stop offset="1" stop-color="#3b2617"/></linearGradient>
+<radialGradient id="gFace" cx=".45" cy=".4"><stop offset="0" stop-color="#f3ead2"/><stop offset="1" stop-color="#c9b88e"/></radialGradient>
+<linearGradient id="gBrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d18a"/><stop offset=".5" stop-color="#c79c4c"/><stop offset="1" stop-color="#7a5a22"/></linearGradient>
+<radialGradient id="gFire" cx=".5" cy="1" r=".9"><stop offset="0" stop-color="#ffcf6b"/><stop offset=".35" stop-color="#e0682f" stop-opacity=".9"/><stop offset="1" stop-color="#3a0e05" stop-opacity="0"/></radialGradient>
+<radialGradient id="gLamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a24"/><stop offset="1" stop-color="#2d4552"/></linearGradient>
+<linearGradient id="gBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd3d8" stop-opacity=".16"/><stop offset="1" stop-color="#bcd3d8" stop-opacity="0"/></linearGradient>
+<linearGradient id="gStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2223"/><stop offset="1" stop-color="#2a3332"/></linearGradient>
+<radialGradient id="gRose" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e9efe6" stop-opacity=".95"/><stop offset=".7" stop-color="#9fb8b3" stop-opacity=".75"/><stop offset="1" stop-color="#4b6461" stop-opacity=".6"/></radialGradient>
+<radialGradient id="gVig" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>
+<pattern id="pPaper" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M30 6l10 24-10 24-10-24z" fill="none" stroke="#2b3f37" stroke-width="1.5"/><circle cx="0" cy="0" r="3" fill="#2b3f37"/><circle cx="60" cy="60" r="3" fill="#2b3f37"/></pattern>
+<pattern id="pBrick" width="120" height="60" patternUnits="userSpaceOnUse"><path d="M0 0h120M0 30h120M0 0v30M60 30v30" stroke="#0f1515" stroke-width="3" opacity=".7"/></pattern>
+<filter id="fBlur"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>`;
+const BOOKSYM=['☾','✦','◆','●','▲'];
+const BOOKCOL=['#4f6f8a','#8a4b3e','#5d7d5a','#9b7b3a','#6e4f7a'];
+const BOOKANS=[4,0,3,1,2]; // ▲ ☾ ● ✦ ◆
+
+/* ---- 第一章：書房 ---- */
+function sceneStudy(){
+  const f=S.f;let s=DEFS;
+  s+=`<rect width="1400" height="660" fill="url(#gWall)"/><rect width="1400" height="520" fill="url(#pPaper)" opacity=".55"/>`;
+  s+=`<rect y="520" width="1400" height="140" fill="#24170e"/>`+[0,1,2,3,4,5,6].map(i=>`<rect x="${20+i*200}" y="540" width="170" height="96" rx="4" fill="none" stroke="#3d2716" stroke-width="5"/>`).join('');
+  s+=`<rect y="500" width="1400" height="22" fill="#3a2416"/><rect y="640" width="1400" height="160" fill="url(#gFloor)"/>`+[0,1,2,3,4,5,6,7,8,9].map(i=>`<path d="M${i*160-60} 800L${i*150+20} 640" stroke="#1a100a" stroke-width="2" opacity=".6"/>`).join('');
+  s+=`<ellipse cx="720" cy="740" rx="420" ry="46" fill="#4a1f1a" opacity=".85"/><ellipse cx="720" cy="740" rx="380" ry="36" fill="none" stroke="#8c6b2f" stroke-width="3" opacity=".6"/>`;
+  s+=`<path d="M920 420L1110 420L1000 780L560 780Z" fill="url(#gBeam)"/>`;
+  // 書架
+  let books='';let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  [[150,'top'],[260,'m1'],[360,'m2']].forEach(([y],row)=>{let x=72;while(x<300){const w=14+rnd()*14,h=56+rnd()*30;if(row===1&&x>110&&x<270){x+=8;continue}books+=`<rect x="${x}" y="${y+88-h}" width="${w}" height="${h}" fill="${['#3e4f5c','#5c3a30','#475a43','#6a5532','#4d3b52'][Math.floor(rnd()*5)]}" stroke="#120c08"/>`;x+=w+2}});
+  const order=f.books?BOOKANS:S.books;
+  order.forEach((b,i)=>{books+=`<rect x="${118+i*30}" y="${276}" width="26" height="72" fill="${BOOKCOL[b]}" stroke="#120c08"/><text x="${131+i*30}" y="318" font-size="16" text-anchor="middle" fill="#f0d18a">${BOOKSYM[b]}</text>`});
+  const cab=f.cabinet?`<path d="M80 470l-40 20v210l40-10zM300 470l40 20v210l-40-10z" fill="#9fc0c2" opacity=".25" stroke="#c79c4c" stroke-width="3"/>`:`<rect x="80" y="470" width="110" height="210" fill="#9fc0c2" opacity=".14" stroke="#c79c4c" stroke-width="3"/><rect x="190" y="470" width="110" height="210" fill="#9fc0c2" opacity=".14" stroke="#c79c4c" stroke-width="3"/><circle cx="190" cy="575" r="7" fill="url(#gBrass)"/>`;
+  const comp=f.books?`<rect x="250" y="190" width="50" height="40" fill="#0b0706" stroke="#c79c4c" stroke-width="2"/>`:'';
+  s+=hs('shelf',`<rect x="50" y="100" width="280" height="600" fill="url(#gWood)" stroke="#1a0f08" stroke-width="4"/><rect x="66" y="118" width="248" height="340" fill="#160d08"/>${[238,348,448].map(y=>`<rect x="60" y="${y}" width="260" height="12" fill="#5a3a22"/>`).join('')}${books}${comp}<rect x="66" y="462" width="248" height="226" fill="#120b07"/>${cab}<rect x="40" y="90" width="300" height="18" fill="#5a3a22"/>`,R(44,88,292,616),'書架');
+  // 落地鐘
+  const pend=f.clockset?'class="pend"':'';
+  s+=hs('clock',`<path d="M372 700V330h116v370z" fill="url(#gWoodV)" stroke="#120b07" stroke-width="4"/><path d="M362 330h136l-10-30H372z" fill="#4f3220"/><rect x="368" y="170" width="124" height="134" rx="8" fill="url(#gWoodV)" stroke="#120b07" stroke-width="4"/><path d="M368 176q62-50 124 0" fill="#5a3a22" stroke="#120b07" stroke-width="4"/>${faceSVG(430,238,48,S.h,S.m)}<rect x="398" y="360" width="64" height="240" rx="30" fill="#0e0907" stroke="#c79c4c" stroke-width="3"/><g ${pend} style="transform-origin:430px 372px"><line x1="430" y1="372" x2="430" y2="540" stroke="#c79c4c" stroke-width="3"/><circle cx="430" cy="548" r="18" fill="url(#gBrass)"/></g><rect x="364" y="690" width="132" height="14" fill="#2a190e"/>`,R(360,160,140,550),'落地鐘');
+  // 壁爐
+  const pass=f.clockset;
+  const inner=pass?`<rect x="606" y="528" width="188" height="172" fill="#060404"/><path d="M640 700l20-40h80l20 40z" fill="#1b130d"/><path d="M660 660l15-30h50l15 30z" fill="#140e0a"/><rect x="680" y="560" width="40" height="70" fill="#f2c374" opacity=".18" filter="url(#fBlur)"/>`
+    :`<rect x="606" y="528" width="188" height="172" fill="#0b0605"/><ellipse cx="700" cy="690" rx="80" ry="16" fill="#2a1a12"/>${f.ashes?'':`<path d="M640 690q30-26 60-6q34-24 62 6" fill="#3a2a22"/>`}<ellipse cx="700" cy="694" rx="70" ry="10" fill="#4a3a32"/>`;
+  s+=hs('fire',`<rect x="560" y="440" width="280" height="260" fill="#3b3430" stroke="#120b07" stroke-width="4"/><rect x="540" y="430" width="320" height="26" fill="#4a3a30"/><path d="M600 700V528q100-50 200 0v172z" fill="#0b0605"/>${inner}<rect x="560" y="440" width="280" height="260" fill="url(#pBrick)" opacity=".4"/>`,R(536,426,328,280),'壁爐');
+  // 畫
+  s+=hs('paint',`<rect x="584" y="150" width="232" height="256" fill="url(#gBrass)"/><rect x="600" y="166" width="200" height="224" fill="#2b2420"/><rect x="600" y="166" width="200" height="224" fill="url(#gLamp)" opacity=".5"/><circle cx="660" cy="250" r="20" fill="#c9b28a"/><path d="M630 390c0-60 15-104 30-104s30 44 30 104z" fill="#2e3e44"/><circle cx="738" cy="262" r="18" fill="#c9b28a"/><path d="M710 390c0-54 14-96 28-96s28 42 28 96z" fill="#6e3c3a"/><circle cx="700" cy="314" r="12" fill="#c9b28a"/><path d="M686 390c0-36 7-64 14-64s14 28 14 64z" fill="#465c48"/><circle cx="772" cy="200" r="16" fill="#f0e3c0" stroke="#8c6b2f" stroke-width="3"/>`,R(580,146,240,264),'壁爐上方的畫');
+  // 窗
+  const fog=f.window?.25:.72;
+  s+=hs('win',`<path d="M920 420V210a95 95 0 0 1 190 0v210z" fill="url(#gNight)"/><circle cx="1050" cy="210" r="28" fill="#e8ecdf" opacity=".85"/><path d="M920 360q60-30 120 0t90 0v60H920z" fill="#20323a"/><path d="M920 420V210a95 95 0 0 1 190 0v210z" fill="#c2cdc9" opacity="${fog}"/>${f.window?`<text x="1015" y="330" font-size="26" text-anchor="middle" fill="#fff" opacity=".7" letter-spacing="6">▲☾●✦◆</text>`:''}<path d="M920 420V210a95 95 0 0 1 190 0v210zM1015 115v305M920 280h190" fill="none" stroke="#3a2416" stroke-width="10"/><path d="M890 100q20 200 0 340h30q-12-170 0-340zM1140 100q-20 200 0 340h-30q12-170 0-340z" fill="#4a1f1a"/>`,R(886,96,258,350),'起霧的窗戶');
+  // 書桌
+  s+=`<ellipse cx="1040" cy="520" rx="200" ry="120" fill="url(#gLamp)"/>`;
+  s+=hs('desk',`<rect x="880" y="540" width="290" height="22" fill="#5a3a22" stroke="#1a0f08" stroke-width="3"/><rect x="890" y="562" width="270" height="140" fill="url(#gWood)" stroke="#1a0f08" stroke-width="3"/><rect x="980" y="590" width="100" height="44" rx="4" fill="#3a2416" stroke="#8c6b2f" stroke-width="2"/>${f.drawer?'<rect x="976" y="634" width="108" height="10" fill="#0b0706"/>':'<rect x="1004" y="604" width="52" height="16" rx="3" fill="url(#gBrass)"/>'}<rect x="1100" y="470" width="8" height="72" fill="#8c6b2f"/><path d="M1078 470h52l-10-34h-32z" fill="#4c7a5e"/><circle cx="1104" cy="474" r="10" fill="#ffe2a0" opacity=".9"/><rect x="920" y="528" width="70" height="14" fill="#e8dcc0" transform="rotate(-6 955 535)"/>`,R(876,430,298,280),'書桌');
+  // 門
+  s+=hs('door',`<rect x="1210" y="200" width="160" height="500" fill="url(#gWoodV)" stroke="#120b07" stroke-width="6"/><rect x="1232" y="226" width="116" height="200" fill="none" stroke="#2a190e" stroke-width="6"/><rect x="1232" y="460" width="116" height="214" fill="none" stroke="#2a190e" stroke-width="6"/><circle cx="1240" cy="450" r="10" fill="url(#gBrass)"/><g transform="translate(1290 450)">${gearG(22,'#8c6b2f','spin s1')}</g>`,R(1204,194,172,512),'書房的門');
+  s+=`<rect width="1400" height="800" fill="url(#gVig)" pointer-events="none"/>`;
+  return s;
+}
+
+/* ---- 第二章：鐘樓 ---- */
+const PEGS=[{x:300,y:230},{x:300,y:330},{x:236,y:378}];
+const DRV={x:170,y:230,r:60},OUT={x:236,y:468,r:40};
+const GR={g70:70,g50:50,g40:40,g30:30};
+const GANS=['g70','g30','g50'];
+function sceneTower(){
+  const f=S.f;let s=DEFS;
+  s+=`<rect width="1400" height="800" fill="url(#gStone)"/><rect width="1400" height="800" fill="url(#pBrick)"/>`;
+  // 玫瑰窗大鐘面
+  const solved=f.rings;
+  s+=`<circle cx="700" cy="250" r="230" fill="#bcd3d8" opacity=".06" filter="url(#fBlur)"/>`;
+  s+=hs('rings',`<circle cx="700" cy="250" r="200" fill="#151b1b" stroke="#5a4a2a" stroke-width="10"/><circle cx="700" cy="250" r="188" fill="url(#gRose)" opacity="${solved?.95:.7}"/>${ringScene(700,250,1)}`,R(496,46,408,408),'大鐘面');
+  // 齒輪牆
+  let gw=`<rect x="40" y="120" width="380" height="440" rx="10" fill="#2b1e14" stroke="#120b07" stroke-width="5"/>${[0,1,2,3].map(i=>`<rect x="40" y="${130+i*108}" width="380" height="4" fill="#1a120c"/>`).join('')}`;
+  const sp=f.powered?'spin':'';
+  gw+=`<g transform="translate(${DRV.x} ${DRV.y})">${gearG(DRV.r,'#8d9690',sp+' s1')}</g><line x1="${DRV.x}" y1="${DRV.y}" x2="${DRV.x}" y2="${DRV.y+260}" stroke="#555" stroke-width="3"/><rect x="${DRV.x-16}" y="${DRV.y+250}" width="32" height="50" fill="#4a4f4d"/>`;
+  PEGS.forEach((p,i)=>{const g=S.pegs[i];gw+=g?`<g transform="translate(${p.x} ${p.y})">${gearG(GR[g],g==='g40'?'#8d9690':'url(#gBrass)',sp+(i%2?' s1':' s2'))}</g>`:`<circle cx="${p.x}" cy="${p.y}" r="9" fill="#111" stroke="#8c6b2f" stroke-width="3"/>`});
+  gw+=`<g transform="translate(${OUT.x} ${OUT.y})">${gearG(OUT.r,'#8d9690',sp+(f.powered?' s2':''))}</g><line x1="${OUT.x}" y1="${OUT.y}" x2="420" y2="${OUT.y}" stroke="#8c6b2f" stroke-width="6"/>`;
+  s+=hs('gears',gw,R(36,116,388,448),'齒輪傳動機構');
+  // 鐘架
+  let bl=`<rect x="980" y="70" width="290" height="16" fill="#4a3020"/><rect x="986" y="70" width="12" height="260" fill="#3a2416"/><rect x="1252" y="70" width="12" height="260" fill="#3a2416"/>`;
+  [[1030,44],[1092,38],[1150,32],[1205,26]].forEach(([x,r],i)=>{bl+=`<line x1="${x}" y1="86" x2="${x}" y2="${120}" stroke="#222" stroke-width="3"/><path d="M${x-r} ${120+r*2.2}q0-${r*2.2} ${r}-${r*2.2}t${r} ${r*2.2}z" fill="url(#gBrass)" stroke="#5a4520" stroke-width="2" class="bell b${i}"/>`});
+  s+=hs('bells',bl,R(976,64,298,280),'鐘架');
+  // 五座鐘
+  let fc=`<rect x="950" y="520" width="310" height="16" fill="#4a3020"/><rect x="960" y="536" width="290" height="10" fill="#2a190e"/>`;
+  [0,1,2,3,4].map(i=>{const x=985+i*58;fc+=`<rect x="${x-22}" y="${440}" width="44" height="80" rx="6" fill="#3d2818" stroke="#120b07" stroke-width="2"/>${faceSVG(x,468,17,[4,9,1,7,11][i],[20,35,5,50,15][i],false)}<text x="${x}" y="512" font-size="14" text-anchor="middle" fill="#d0ab5f" font-family="serif">${'ABCDE'[i]}</text>`});
+  s+=hs('five',fc,R(944,430,322,122),'五座小鐘');
+  // 工作台
+  let wb=`<rect x="430" y="580" width="540" height="24" fill="#5a3a22" stroke="#1a0f08" stroke-width="3"/><rect x="450" y="604" width="20" height="180" fill="#3a2416"/><rect x="930" y="604" width="20" height="180" fill="#3a2416"/><rect x="560" y="610" width="200" height="60" fill="url(#gWood)" stroke="#1a0f08" stroke-width="3"/><rect x="640" y="630" width="40" height="10" rx="3" fill="url(#gBrass)"/>`;
+  wb+=`<rect x="470" y="530" width="110" height="50" rx="4" fill="#3b2a1c" stroke="#8c6b2f" stroke-width="2"/><circle cx="525" cy="555" r="16" fill="url(#gBrass)"/>${f.crankOn?'<path d="M580 555h16v-18" stroke="#d0ab5f" stroke-width="5" fill="none"/>':''}`;
+  wb+=`<g transform="translate(700 545)">${gearG(30,'#8c6b2f')}</g><g transform="translate(745 560)">${gearG(18,'#c79c4c')}</g><rect x="770" y="545" width="34" height="22" fill="#e8dcc0" transform="rotate(10 787 556)"/><rect x="840" y="548" width="90" height="32" fill="#5b3e2a"/><rect x="846" y="540" width="80" height="10" fill="#e8dcc0"/>`;
+  wb+=`<ellipse cx="900" cy="500" rx="40" ry="40" fill="url(#gLamp)"/><rect x="890" y="510" width="20" height="70" fill="#4c4c3a"/><path d="M880 510h40l-8-30h-24z" fill="#d6b46c" opacity=".9"/>`;
+  s+=hs('bench',wb,R(426,476,548,312),'學徒的工作台');
+  // 鐵門
+  s+=hs('door2',`<rect x="1280" y="300" width="110" height="460" fill="${f.door?'#060909':'#38403f'}" stroke="#151b1b" stroke-width="6"/>${f.door?'<rect x="1290" y="310" width="90" height="440" fill="#f2c374" opacity=".12"/>':[0,1,2,3,4].map(i=>`<circle cx="1296" cy="${330+i*100}" r="5" fill="#222"/><circle cx="1374" cy="${330+i*100}" r="5" fill="#222"/>`).join('')+`<rect x="1300" y="470" width="70" height="70" fill="#1d2222" stroke="url(#gBrass)" stroke-width="4"/><circle cx="1335" cy="505" r="22" fill="#c9b88e" opacity="${f.bells?'.9':'.35'}"/>`}`,R(1274,294,122,472),'鐵門');
+  // 樓梯
+  s+=`<path d="M0 800V640h60v30h60v30h60v30h60v70z" fill="#141a1a"/>`;
+  s+=`<rect width="1400" height="800" fill="url(#gVig)" pointer-events="none"/>`;
+  return s;
+}
+function ringScene(cx,cy,scale){
+  // 三層圓環：每環 8 格；通道 = 入口角、出口角（相對）
+  let s='';const rad=[[40,85],[85,130],[130,175]];
+  const ent=[null,3,6],ex=[2,7,1];
+  S.rings.forEach((rot,i)=>{const [r0,r1]=rad[i].map(v=>v*scale);const col=S.f.rings?'#f2c374':'#3d4c4a';
+    s+=`<g data-r="${i}" transform="rotate(${rot*45} ${cx} ${cy})"><circle cx="${cx}" cy="${cy}" r="${(r0+r1)/2}" fill="none" stroke="#283231" stroke-width="${r1-r0-6}" opacity=".85"/>`;
+    for(let k=0;k<8;k++){const a=(k*45-90)*Math.PI/180;s+=`<line x1="${cx+Math.cos(a)*(r0+3)}" y1="${cy+Math.sin(a)*(r0+3)}" x2="${cx+Math.cos(a)*(r1-3)}" y2="${cy+Math.sin(a)*(r1-3)}" stroke="#151b1b" stroke-width="2" opacity=".5"/>`}
+    const pa=k=>(k*45-90)*Math.PI/180,rm=(r0+r1)/2;
+    const e=ent[i],x=ex[i];
+    // 入口（內緣）→ 沿中線 → 出口（外緣）
+    const startA=e===null?pa(x):pa(e);
+    let d=`M${cx+Math.cos(startA)*r0} ${cy+Math.sin(startA)*r0}L${cx+Math.cos(startA)*rm} ${cy+Math.sin(startA)*rm}`;
+    if(e!==null&&e!==x){let diff=(x-e+8)%8;const sweep=diff<=4?1:0;const large=0;d+=`A${rm} ${rm} 0 ${large} ${sweep} ${cx+Math.cos(pa(x))*rm} ${cy+Math.sin(pa(x))*rm}`}
+    d+=`L${cx+Math.cos(pa(x))*r1} ${cy+Math.sin(pa(x))*r1}`;
+    s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${9*scale}" stroke-linecap="round"/></g>`});
+  s+=`<circle cx="${cx}" cy="${cy}" r="${40*scale}" fill="#1b2222" stroke="#8c6b2f" stroke-width="${3*scale}"/><circle cx="${cx}" cy="${cy}" r="${10*scale}" fill="${S.f.rings?'#f2c374':'#8c6b2f'}"/><path d="M${cx-12*scale} ${cy-196*scale}h${24*scale}l${-12*scale} ${18*scale}z" fill="#d0ab5f"/>`;
+  return s;
+}
+// 圓環答案檢查：ring0 出口(2+r0)=ring1 入口(3+r1)；ring1 出口(7+r1)=ring2 入口(6+r2)；ring2 出口(1+r2)=0
+function ringsOK(){const [a,b,c]=S.rings,m=v=>((v%8)+8)%8;return m(2+a)===m(3+b)&&m(7+b)===m(6+c)&&m(1+c)===0}
+
+/* ---- 終章：大廳 ---- */
+function sceneHall(){
+  let s=DEFS+`<rect width="1400" height="800" fill="#141c1c"/><rect width="1400" height="560" fill="url(#pPaper)" opacity=".4"/><rect y="600" width="1400" height="200" fill="url(#gFloor)"/>`;
+  [200,1200].forEach(x=>{s+=`<path d="M${x-90} 600V200a90 90 0 0 1 180 0v400z" fill="#2f4550"/><path d="M${x-90} 600V200a90 90 0 0 1 180 0v400z" fill="#e7d9b8" opacity=".25"/><path d="M${x} 110v490M${x-90} 330h180" stroke="#2a190e" stroke-width="8"/>`});
+  s+=`<path d="M100 600L700 800L1300 600" fill="#f2c374" opacity=".05"/>`;
+  s+=hs('board',`<rect x="460" y="140" width="480" height="330" rx="8" fill="#5a4030" stroke="#2a190e" stroke-width="8"/><rect x="480" y="160" width="440" height="290" fill="#8a6a48"/>${[[510,180],[650,190],[790,176],[540,310],[700,320],[830,300]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="${90}" height="${110}" fill="#e8dcc0" transform="rotate(${(i%3-1)*4} ${x+45} ${y+55})"/><circle cx="${x+45}" cy="${y+8}" r="6" fill="#c0503f"/>`).join('')}<path d="M555 200L695 340L835 200" stroke="#c0503f" stroke-width="3" fill="none"/>`,R(454,134,492,342),'推理板');
+  [[360,'#5a6e8a','沈立言'],[700,'#6f7a64','林福'],[1040,'#8a5a5a','蘇晚']].forEach(([x,c,n],i)=>{
+    s+=hs('sus'+i,`<ellipse cx="${x}" cy="760" rx="70" ry="12" fill="#000" opacity=".45"/><path d="M${x-62} 760c4-120 26-190 62-190s58 70 62 190z" fill="${c}"/><circle cx="${x}" cy="540" r="34" fill="#c9b28a"/><path d="M${x-36} 534c0-30 16-44 36-44s36 14 36 44c-10-12-22-16-36-16s-26 4-36 16z" fill="#2a2420"/><rect x="${x-46}" y="640" width="92" height="30" rx="4" fill="#0c1415" opacity=".8"/><text x="${x}" y="662" text-anchor="middle" font-size="18" fill="#ece4cf" font-family="Noto Serif TC,serif">${n}</text>`,R(x-74,496,148,280),n);
+  });
+  s+=`<rect width="1400" height="800" fill="url(#gVig)" pointer-events="none"/>`;
+  return s;
+}
+const SCSS=`<style>.spin{animation:rot 6s linear infinite}.spin.s2{animation-direction:reverse}@keyframes rot{to{transform:rotate(360deg)}}.pend{animation:sw 1.2s ease-in-out infinite alternate}@keyframes sw{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}.flame{animation:fl 1.6s ease-in-out infinite alternate;transform-origin:700px 700px}@keyframes fl{to{transform:scale(1.06,.94);opacity:.85}}.bell.ring{animation:bel .5s}@keyframes bel{30%{transform:rotate(8deg)}70%{transform:rotate(-6deg)}}</style>`;
+function renderScene(){
+  const st=$('#stage');
+  st.innerHTML=SCSS+(S.ch===1?sceneStudy():S.ch===2?sceneTower():S.ch===3?sceneHall():'');
+  st.querySelectorAll('.spin').forEach(g=>{g.style.transformBox='fill-box';g.style.transformOrigin='center'});
+  st.querySelectorAll('.bell').forEach(g=>{g.style.transformBox='fill-box';g.style.transformOrigin='50% 0'});
+}
+$('#stage').addEventListener('click',e=>{
+  const h=e.target.closest('.hs');if(!h)return;aInit();
+  if(sel){const r=DROPS[h.dataset.hs]?DROPS[h.dataset.hs](sel,h):false;if(r!==false){if(r!=='keep')sel=null;renderInv();return}}
+  sfx('click');HS[h.dataset.hs]?.();
+});
+$('#stage').addEventListener('keydown',e=>{const h=e.target.closest('.hs');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();h.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+const HS={};
+/* ================= 第一章機關 ================= */
+// --- 書桌：密碼轉輪 ---
+HS.desk=()=>{
+  addClue('note13',0);
+  const note=`<div class="paper"><p>「我讓這屋子裡的每一座鐘都快十三分鐘。遲到，是我最無法原諒的事。」</p><p style="text-align:right">——沈鐸</p></div>`;
+  if(S.f.drawer){openCU('desk',`<h2>書桌</h2><p class="sub">抽屜開著，裡面只剩一頁日記。</p><div class="cols">${note}<div class="paper"><p>「唯獨這只懷錶，我讓它分秒不差——它是我校準其他所有鐘的基準。」</p><p>「收藏室裡又少了一座鐘，這已經是第三座。有人在變賣我的收藏。」</p><p>「書房的暗門，我設成只認得我與素卿相遇的那一刻；那個時刻，刻在她的畫像上。別忘了，這座鐘和屋裡每一座鐘一樣，不說真話。」</p></div></div>`);return}
+  openCU('desk',`<h2>書桌抽屜</h2><p class="sub">黃銅密碼鎖有四個轉輪，鎖面刻著一行小字：「停擺的真正時刻」。拖動轉輪上下滾動，或點擊上下箭頭。</p><div class="cols"><svg class="cu" id="dial" viewBox="0 0 600 300"></svg>${note}</div><p class="msg"></p>`);
+  drawDial();
+  const sv=$('#dial');let dd=null;
+  sv.addEventListener('pointerdown',e=>{const w=e.target.closest('[data-w]');if(!w)return;const p=svgPt(sv,e);dd={w:+w.dataset.w,y:p.y,acc:0,moved:false,up:e.target.closest('[data-a]')?.dataset.a};sv.setPointerCapture(e.pointerId)});
+  sv.addEventListener('pointermove',e=>{if(!dd)return;const p=svgPt(sv,e),dy=p.y-dd.y;if(Math.abs(dy)>34){spinDial(dd.w,dy>0?-1:1);dd.y=p.y;dd.moved=true}});
+  sv.addEventListener('pointerup',()=>{if(dd&&!dd.moved)spinDial(dd.w,dd.up==='u'?1:dd.up==='d'?-1:1);dd=null});
+};
+function spinDial(w,d){S.dial[w]=(S.dial[w]+d+10)%10;sfx('click');drawDial();
+  if(S.dial.join('')==='1055'){S.f.drawer=1;sfx('unlock');setMsg('喀噠——抽屜彈開了。');setTimeout(()=>{give('key','抽屜裡有一把<b>小銅鑰匙</b>和一頁日記。');addClue('diary1');HS.desk();renderScene();updObj()},700)}
+  else if(S.dial.join('')==='1108')setMsg('鎖紋絲不動。落地鐘上的時間……真的是對的嗎？',true);
+}
+function drawDial(){
+  let s=`<rect x="20" y="40" width="560" height="220" rx="24" fill="url(#gB2)" stroke="#5a4520" stroke-width="4"/><defs><linearGradient id="gB2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b5226"/><stop offset=".5" stop-color="#d0ab5f"/><stop offset="1" stop-color="#6b5226"/></linearGradient><linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a130a"/><stop offset=".5" stop-color="#3a2c16"/><stop offset="1" stop-color="#1a130a"/></linearGradient></defs>`;
+  S.dial.forEach((v,i)=>{const x=80+i*120;s+=`<g data-w="${i}" style="cursor:ns-resize"><rect x="${x}" y="70" width="80" height="160" rx="10" fill="url(#gW)" stroke="#2a1f0c" stroke-width="3"/><text x="${x+40}" y="104" font-size="26" text-anchor="middle" fill="#8c7a55" opacity=".6">${(v+9)%10}</text><text x="${x+40}" y="168" font-size="58" text-anchor="middle" fill="#f3e3b0" font-family="Noto Serif TC,serif" font-weight="700">${v}</text><text x="${x+40}" y="220" font-size="26" text-anchor="middle" fill="#8c7a55" opacity=".6">${(v+1)%10}</text><g data-a="u"><rect x="${x}" y="2" width="80" height="44" fill="transparent"/><path d="M${x+28} 38l12-18 12 18z" fill="#2a1f0c"/></g><g data-a="d"><rect x="${x}" y="254" width="80" height="44" fill="transparent"/><path d="M${x+28} 262l12 18 12-18z" fill="#2a1f0c"/></g></g>`});
+  s+=`<rect x="20" y="128" width="560" height="56" fill="none" stroke="#f0d18a" stroke-width="2" opacity=".5"/><text x="300" y="251" font-size="15" text-anchor="middle" fill="#2a1f0c" font-family="Noto Serif TC,serif" letter-spacing="4">停擺的真正時刻</text>`;
+  $('#dial').innerHTML=s;
+}
+
+// --- 書架：玻璃櫃 + 書本排序 ---
+HS.shelf=()=>{
+  openCU('shelf',`<h2>書架</h2><p class="sub">中層有五本書脊刻著符號的書，可以左右拖動交換位置。下層是上了鎖的玻璃櫃。</p><svg class="cu" id="shv" viewBox="0 0 700 460"></svg><p class="msg"></p>`);
+  drawShelf();
+  const sv=$('#shv');let bd=null;
+  sv.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-bk]');if(!b||S.f.books)return;const p=svgPt(sv,e);bd={i:+b.dataset.bk,x0:p.x,el:b};sv.setPointerCapture(e.pointerId);b.style.filter='brightness(1.3)'});
+  sv.addEventListener('pointermove',e=>{if(!bd)return;const p=svgPt(sv,e);bd.dx=p.x-bd.x0;bd.el.setAttribute('transform',`translate(${bd.dx} -14)`)});
+  sv.addEventListener('pointerup',()=>{if(!bd)return;const n=Math.max(0,Math.min(4,bd.i+Math.round((bd.dx||0)/100)));
+    if(n!==bd.i){const b=S.books.splice(bd.i,1)[0];S.books.splice(n,0,b);sfx('slide')}bd=null;drawShelf();checkBooks()});
+};
+function drawShelf(){
+  const f=S.f;let s=`<rect width="700" height="460" fill="#160d08"/><rect x="0" y="0" width="700" height="20" fill="#5a3a22"/><rect x="0" y="220" width="700" height="16" fill="#5a3a22"/><rect x="0" y="444" width="700" height="16" fill="#5a3a22"/>`;
+  s+=`<rect x="560" y="40" width="110" height="170" fill="${f.books?'#050302':'#2a1a10'}" stroke="#8c6b2f" stroke-width="3"/>${f.books?(S.f.gotWind?'':`<g data-take="wind">${ITEMS.wind.i.replace('<svg','<svg x="575" y="80" width="80" height="80"')}</g>`):'<text x="615" y="132" font-size="16" text-anchor="middle" fill="#6b5226">暗格</text>'}`;
+  const order=f.books?BOOKANS:S.books;
+  order.forEach((b,i)=>{const x=40+i*100;s+=`<g data-bk="${i}" style="cursor:${f.books?'default':'grab'}"><rect x="${x}" y="50" width="84" height="170" rx="4" fill="${BOOKCOL[b]}" stroke="#0c0704" stroke-width="3"/><rect x="${x}" y="70" width="84" height="8" fill="#d0ab5f" opacity=".7"/><rect x="${x}" y="190" width="84" height="8" fill="#d0ab5f" opacity=".7"/><text x="${x+42}" y="150" font-size="44" text-anchor="middle" fill="#f0d18a">${BOOKSYM[b]}</text></g>`});
+  // 玻璃櫃
+  if(f.cabinet){s+=`<rect x="40" y="250" width="620" height="186" fill="#0b0706"/><path d="M40 250l-30 14v170l30-8zM660 250l30 14v170l-30-8z" fill="#9fc0c2" opacity=".25" stroke="#c79c4c" stroke-width="3"/>${S.f.gotLens?'':`<g data-take="lens">${ITEMS.lens.i.replace('<svg','<svg x="300" y="290" width="100" height="100"')}</g>`}`}
+  else s+=`<g data-drop="cab"><rect x="40" y="250" width="310" height="186" fill="#9fc0c2" opacity=".15" stroke="#c79c4c" stroke-width="4"/><rect x="350" y="250" width="310" height="186" fill="#9fc0c2" opacity=".15" stroke="#c79c4c" stroke-width="4"/><circle cx="350" cy="343" r="22" fill="url(#gBrass)" stroke="#5a4520" stroke-width="3"/><path d="M350 334v20" stroke="#1a130a" stroke-width="6" stroke-linecap="round"/><circle cx="350" cy="332" r="6" fill="#1a130a"/></g>`;
+  $('#shv').innerHTML=DEFS+s;
+  $('#shv').querySelectorAll('[data-take]').forEach(g=>g.addEventListener('click',()=>{const k=g.dataset.take;if(k==='wind'){S.f.gotWind=1;give('wind','暗格裡是一把<b>發條鑰匙</b>。')}else{S.f.gotLens=1;give('lens','玻璃櫃裡放著一支<b>放大鏡</b>。')}drawShelf();renderScene();updObj()}));
+}
+function checkBooks(){if(S.books.join()===BOOKANS.join()){S.f.books=1;sfx('unlock');setMsg('書架深處傳來機關聲——右上方的暗格打開了。點擊裡面的東西拿取。');drawShelf();renderScene();updObj();save()}}
+DROPS.cab=k=>{if(k!=='key')return false;S.f.cabinet=1;take('key');sfx('unlock');setMsg('鑰匙轉動，玻璃櫃門緩緩打開。點擊裡面的東西拿取。');drawShelf();renderScene();updObj();return true};
+DROPS.shelf=k=>{if(k!=='key')return false;HS.shelf();return DROPS.cab(k)};
+
+// --- 窗戶：抹去霧氣 ---
+HS.win=()=>{
+  const art=`<svg viewBox="0 0 600 400" style="position:absolute;inset:0;width:100%;height:100%"><defs><linearGradient id="nn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a24"/><stop offset="1" stop-color="#3a5560"/></linearGradient></defs><rect width="600" height="400" fill="url(#nn)"/><circle cx="440" cy="90" r="46" fill="#e8ecdf" opacity=".9"/><path d="M0 300q120-60 240 0t200-10 160 10v100H0z" fill="#1d2d33"/><path d="M60 300l40-120 40 120zM470 310l30-90 30 90z" fill="#14222a"/>${['▲','☾','●','✦','◆'].map((c,i)=>`<text x="${90+i*105}" y="230" font-size="64" text-anchor="middle" fill="#e8f0ee" opacity=".85" font-family="serif">${c}</text>`).join('')}<path d="M300 0v400M0 200h600" stroke="#3a2416" stroke-width="14"/></svg>`;
+  openCU('win',`<h2>起霧的窗戶</h2><p class="sub">${S.f.window?'窗上的五個符號：▲ ☾ ● ✦ ◆':'夜裡的寒氣讓玻璃蒙上一層厚霧。手指畫過的痕跡，起霧時會重新浮現——用手指或滑鼠來回抹開它。'}</p><div id="wbox" style="position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;touch-action:none">${art}${S.f.window?'':'<canvas id="fogc" width="600" height="400" style="position:absolute;inset:0;width:100%;height:100%;cursor:crosshair"></canvas>'}</div><p class="msg"></p>`);
+  if(S.f.window)return;
+  const c=$('#fogc'),x=c.getContext('2d');
+  const gr=x.createLinearGradient(0,0,0,400);gr.addColorStop(0,'#cbd5d2');gr.addColorStop(1,'#aab8b5');x.fillStyle=gr;x.fillRect(0,0,600,400);
+  for(let i=0;i<900;i++){x.fillStyle=`rgba(255,255,255,${Math.random()*.25})`;x.beginPath();x.arc(Math.random()*600,Math.random()*400,Math.random()*3,0,7);x.fill()}
+  let down=false,cnt=0,last=null;
+  const wipe=e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*600,py=(e.clientY-r.top)/r.height*400;x.globalCompositeOperation='destination-out';x.lineCap='round';x.lineWidth=46;x.strokeStyle='rgba(0,0,0,.85)';x.beginPath();x.moveTo(last?last[0]:px,last?last[1]:py);x.lineTo(px,py);x.stroke();last=[px,py];x.globalCompositeOperation='source-over';
+    if(++cnt%12===0){const d=x.getImageData(0,0,600,400).data;let clr=0,tot=0;for(let i=3;i<d.length;i+=4*97){tot++;if(d[i]<90)clr++}if(clr/tot>.5){S.f.window=1;sfx('ok');addClue('window');c.style.transition='opacity 1.2s';c.style.opacity=0;setMsg('霧氣散開，玻璃上浮現五個用手指畫下的符號——是沈鐸的筆跡。');renderScene();updObj();save()}}};
+  c.addEventListener('pointerdown',e=>{down=true;last=null;c.setPointerCapture(e.pointerId);wipe(e);noise(.2,.05,5000)});
+  c.addEventListener('pointermove',e=>{if(down)wipe(e)});
+  c.addEventListener('pointerup',()=>{down=false;last=null});
+};
+
+// --- 壁爐：灰燼 + 碎信拼圖 ---
+const LETTER=['林福：','三十年的情分，到此為止。','你變賣的那三座鐘，','我已查到買家。','明日一早，','我會報警。','　　　　　　——沈鐸'];
+HS.fire=()=>{
+  if(!S.f.ashes){
+    if(S.f.clockset)toast('走進通道前，你注意到灰燼裡還夾著沒燒完的紙片。');
+    openCU('fire',`<h2>壁爐</h2><p class="sub">壁爐三天沒生火了，冷掉的灰燼裡夾著沒燒完的紙片。點擊每一堆灰燼翻找。</p><svg class="cu" id="ashv" viewBox="0 0 700 300"></svg><p class="msg"></p>`);
+    const draw=()=>{let s=`<rect width="700" height="300" fill="#0b0605"/><ellipse cx="350" cy="320" rx="380" ry="120" fill="#2a1e18" opacity=".6"/>`;
+      S.ash.forEach((v,i)=>{const x=70+i*112,y=190+(i%2)*40;s+=v?`<rect x="${x-26}" y="${y-30}" width="52" height="40" fill="#d8c8a0" transform="rotate(${i*17-30} ${x} ${y})" opacity=".35"/>`:`<g data-ash="${i}" style="cursor:pointer"><ellipse cx="${x}" cy="${y}" rx="52" ry="30" fill="#3a2e28"/><ellipse cx="${x-8}" cy="${y-10}" rx="34" ry="18" fill="#4d3f37"/></g>`});
+      $('#ashv').innerHTML=DEFS+s};
+    draw();
+    $('#ashv').addEventListener('click',e=>{const a=e.target.closest('[data-ash]');if(!a)return;S.ash[+a.dataset.ash]=1;noise(.3,.15,600);sfx('page');draw();const n=S.ash.filter(Boolean).length;setMsg(`找到燒焦的紙片 ${n} / 6`);
+      if(n===6){S.f.ashes=1;save();setTimeout(()=>{renderScene();HS.fire()},700)}});
+    return;
+  }
+  if(!S.f.letter){jigsaw();return}
+  if(S.f.clockset){chapterDone(1);return}
+  openCU('fire',`<h2>燒焦的信</h2><p class="sub">這封信被人揉成一團丟進壁爐，只燒掉了一半。沈鐸死後，有人來過這間書房。</p><div class="paper">${LETTER.map(l=>`<p>${l}</p>`).join('')}</div>`);
+};
+function jigsaw(){
+  if(!S.jig){const tray=[[250,330],[30,175],[250,20],[30,330],[250,175],[30,20]];S.jig=tray.map((t,i)=>({x:t[0]-(470+(i%2)*190),y:t[1]-(40+Math.floor(i/2)*150),ok:0}))}
+  openCU('fire',`<h2>拼回燒焦的信</h2><p class="sub">把六片碎紙拖進右邊的框裡，放到正確位置會自動卡住。</p><svg class="cu" id="jgv" viewBox="0 0 880 500"></svg><p class="msg"></p>`);
+  const sv=$('#jgv');
+  const poly=i=>{const x=470+(i%2)*190,y=40+Math.floor(i/2)*150;let sd=i*31+7;const j=()=>((sd=sd*16807%2147483647)%9)-4;return [[x,y],[x+95,y+j()],[x+190,y],[x+190+j(),y+75],[x+190,y+150],[x+95,y+150+j()],[x,y+150],[x+j(),y+75]].map(p=>p.join(',')).join(' ')};
+  const draw=()=>{
+    let s=`<defs><g id="lt"><rect x="470" y="40" width="380" height="450" fill="#e3d4b0"/><rect x="470" y="40" width="380" height="450" fill="url(#burn)"/>${LETTER.map((l,i)=>`<text x="${490}" y="${100+i*58}" font-size="27" fill="#2a1d10" font-family="Noto Serif TC,serif">${l}</text>`).join('')}</g><radialGradient id="burn" cx=".5" cy=".5" r=".7"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3a2410" stop-opacity=".6"/></radialGradient>${[0,1,2,3,4,5].map(i=>`<clipPath id="cp${i}"><polygon points="${poly(i)}"/></clipPath>`).join('')}</defs>`;
+    s+=`<rect width="880" height="500" fill="#0e1516"/><rect x="470" y="40" width="380" height="450" fill="none" stroke="#5a4a2a" stroke-width="3" stroke-dasharray="10 8"/>`;
+    S.jig.forEach((p,i)=>{s+=`<g data-pc="${i}" transform="translate(${p.x} ${p.y})" style="cursor:${p.ok?'default':'grab'}"><use href="#lt" clip-path="url(#cp${i})"/><polygon points="${poly(i)}" fill="none" stroke="${p.ok?'#5a3a1c':'#3a2410'}" stroke-width="${p.ok?1:4}"/></g>`});
+    sv.innerHTML=s};
+  draw();let pd=null;
+  sv.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-pc]');if(!g)return;const i=+g.dataset.pc;if(S.jig[i].ok)return;const p=svgPt(sv,e);pd={i,ox:p.x-S.jig[i].x,oy:p.y-S.jig[i].y,g};sv.appendChild(g);sv.setPointerCapture(e.pointerId)});
+  sv.addEventListener('pointermove',e=>{if(!pd)return;const p=svgPt(sv,e),j=S.jig[pd.i];j.x=p.x-pd.ox;j.y=p.y-pd.oy;pd.g.setAttribute('transform',`translate(${j.x} ${j.y})`)});
+  sv.addEventListener('pointerup',()=>{if(!pd)return;const j=S.jig[pd.i];if(Math.hypot(j.x,j.y)<34){j.x=0;j.y=0;j.ok=1;sfx('click');tone(520,.12,'triangle',.1)}pd=null;draw();save();
+    if(S.jig.every(p=>p.ok)){S.f.letter=1;sfx('ok');addClue('letter');setMsg('信拼好了。這是沈鐸寫給管家林福的信。');setTimeout(()=>{HS.fire();updObj()},1400)}});
+}
+
+// --- 畫：放大鏡 ---
+HS.paint=()=>{
+  const lensOn=has('lens')||S.f.inscr;
+  const art=`<g id="pArt"><rect width="600" height="640" fill="url(#gBrass)"/><rect x="36" y="36" width="528" height="568" fill="#2b2420"/><rect x="36" y="36" width="528" height="568" fill="url(#gLamp)" opacity=".4"/><rect x="36" y="420" width="528" height="184" fill="#231d1a"/><circle cx="470" cy="140" r="46" fill="#f0e3c0" stroke="#8c6b2f" stroke-width="8"/><line x1="470" y1="140" x2="470" y2="108" stroke="#2a2010" stroke-width="4"/><line x1="470" y1="140" x2="494" y2="140" stroke="#2a2010" stroke-width="4"/><circle cx="200" cy="250" r="50" fill="#c9b28a"/><path d="M200 240q-30-50 0-50 30 0 0 50" fill="#2a2420"/><path d="M110 604c0-170 40-290 90-290s90 120 90 290z" fill="#2e3e44"/><circle cx="380" cy="280" r="44" fill="#c9b28a"/><path d="M336 270c0-40 20-56 44-56s44 16 44 56c-12-14-28-20-44-20s-32 6-44 20z" fill="#2a2420"/><path d="M300 604c0-150 34-260 80-260s80 110 80 260z" fill="#6e3c3a"/><circle cx="290" cy="420" r="30" fill="#c9b28a"/><path d="M256 604c0-100 16-160 34-160s34 60 34 160z" fill="#465c48"/><text x="504" y="618" font-size="5.2" fill="#5a3f14" font-family="Noto Serif TC,serif" text-anchor="middle">致素卿　九點四十分　北投驛的月台　一九一二</text></g>`;
+  openCU('paint',`<h2>壁爐上方的畫</h2><p class="sub">${lensOn?'拖動放大鏡，仔細檢查畫的每個角落。':'一家三口和一座鐘。畫框下緣好像刻了字，太小了，肉眼看不清。'}</p><svg class="cu" id="pv" viewBox="0 0 600 640" style="max-width:520px;margin:auto" data-drop="paintcu"><defs>${art}<clipPath id="lc"><circle id="lcc" cx="300" cy="320" r="90"/></clipPath></defs><use href="#pArt"/>${lensOn?`<g id="lensg"><g clip-path="url(#lc)"><rect width="600" height="640" fill="#000"/><use id="lz" href="#pArt"/></g><circle id="lrim" cx="300" cy="320" r="90" fill="none" stroke="url(#gBrass)" stroke-width="12"/><path id="lh" d="" stroke="#6b4a22" stroke-width="18" stroke-linecap="round"/></g>`:''}${DEFS.replace('<defs>','<defs>')}</svg><p class="msg"></p>`);
+  if(!lensOn)return;
+  const sv=$('#pv');let L={x:300,y:320},dg=false,timer=0;
+  const put=()=>{const k=3.2;$('#lcc').setAttribute('cx',L.x);$('#lcc').setAttribute('cy',L.y);$('#lrim').setAttribute('cx',L.x);$('#lrim').setAttribute('cy',L.y);$('#lz').setAttribute('transform',`translate(${L.x} ${L.y}) scale(${k}) translate(${-L.x} ${-L.y})`);$('#lh').setAttribute('d',`M${L.x+64} ${L.y+64}L${L.x+120} ${L.y+120}`);
+    const near=Math.hypot(L.x-504,L.y-616)<70;
+    if(near&&!S.f.inscr&&!timer)timer=setTimeout(()=>{S.f.inscr=1;sfx('ok');addClue('inscr');take('lens');setMsg('刻字：「致素卿　九點四十分　北投驛的月台　一九一二」');renderScene();updObj();save()},600);
+    if(!near&&timer&&!S.f.inscr){clearTimeout(timer);timer=0}};
+  put();
+  sv.addEventListener('pointerdown',e=>{dg=true;sv.setPointerCapture(e.pointerId);const p=svgPt(sv,e);L={x:p.x,y:p.y};put()});
+  sv.addEventListener('pointermove',e=>{if(!dg)return;const p=svgPt(sv,e);L={x:Math.max(0,Math.min(600,p.x)),y:Math.max(0,Math.min(640,p.y))};put()});
+  sv.addEventListener('pointerup',()=>dg=false);
+};
+DROPS.paint=k=>{if(k!=='lens')return false;HS.paint();return true};
+DROPS.paintcu=k=>{if(k!=='lens')return false;return true};
+
+// --- 落地鐘：上發條 + 撥針 ---
+HS.clock=()=>{
+  if(S.f.clockset){toast('落地鐘恢復了走動，滴答聲在書房裡迴盪。');return}
+  if(!S.f.wound){
+    openCU('clock',`<h2>落地鐘</h2><p class="sub">鐘停了，指針停在 11:08。鐘面下方有一個發條孔。</p><svg class="cu" id="ckv" viewBox="0 0 400 400" style="max-width:420px;margin:auto">${DEFS}<rect width="400" height="400" fill="#2e1c10"/>${faceSVG(200,190,150,S.h,S.m)}<g data-drop="clockkey"><circle cx="200" cy="270" r="20" fill="#1a130a" stroke="url(#gBrass)" stroke-width="5"/><rect x="196" y="258" width="8" height="24" fill="#000"/></g></svg><p class="msg">把發條鑰匙拖到發條孔上。</p>`);
+    return;
+  }
+  openCU('clock',`<h2>撥動指針</h2><p class="sub">發條上緊了。拖動長針與短針，設定好時間後放開鐘擺。</p><svg class="cu" id="ckv" viewBox="0 0 400 400" style="max-width:420px;margin:auto"></svg><div class="row" style="justify-content:center"><button class="btn" id="hm">時 −</button><button class="btn" id="hp">時 ＋</button><button class="btn" id="mm">分 −</button><button class="btn" id="mp">分 ＋</button><button class="btn pri" id="go">放開鐘擺</button></div><p class="msg"></p>`);
+  const sv=$('#ckv');
+  const draw=()=>{sv.innerHTML=DEFS+`<rect width="400" height="400" fill="#2e1c10"/>${faceSVG(200,200,170,S.h,S.m)}<text x="200" y="292" text-anchor="middle" font-size="20" fill="#5a4520" font-family="serif">${S.h}:${String(S.m).padStart(2,'0')}</text>`};
+  draw();
+  const setM=nm=>{nm=((nm%60)+60)%60;if(S.m>45&&nm<15)S.h=S.h%12+1;else if(S.m<15&&nm>45)S.h=(S.h+10)%12+1;S.m=nm;draw();tick()};
+  $('#hm').onclick=()=>{S.h=(S.h+10)%12+1;draw();tick()};$('#hp').onclick=()=>{S.h=S.h%12+1;draw();tick()};
+  $('#mm').onclick=()=>setM(S.m-1);$('#mp').onclick=()=>setM(S.m+1);
+  let dg=null;
+  const ang=e=>{const p=svgPt(sv,e);return (Math.atan2(p.y-200,p.x-200)*180/Math.PI+90+360)%360};
+  sv.addEventListener('pointerdown',e=>{const p=svgPt(sv,e),dist=Math.hypot(p.x-200,p.y-200),a=ang(e);
+    const mA=S.m*6,hA=(S.h%12)*30+S.m*.5,dd=(x,y)=>Math.min(Math.abs(x-y),360-Math.abs(x-y));
+    dg=(dist<95&&dd(a,hA)<dd(a,mA)+20)?'h':'m';sv.setPointerCapture(e.pointerId)});
+  sv.addEventListener('pointermove',e=>{if(!dg)return;const a=ang(e);
+    if(dg==='m'){const nm=Math.round(a/6)%60;if(nm!==S.m)setM(nm)}
+    else{let nh=Math.round((a-S.m*.5)/30);nh=((nh%12)+12)%12||12;if(nh!==S.h){S.h=nh;draw();tick()}}});
+  sv.addEventListener('pointerup',()=>dg=null);
+  $('#go').onclick=()=>{
+    if(S.h===9&&S.m===53){S.f.clockset=1;save();setMsg('鐘擺擺動起來……鐘聲一下、兩下……一直敲到第十三下。壁爐深處傳來石頭摩擦的聲音。');chimes(13,.45,262);$('#go').disabled=true;setTimeout(()=>{flash();sfx('door');closeCU();toast('壁爐後方的牆移開了，露出一條往上的階梯。',5000)},6200)}
+    else if(S.h===9&&S.m===40){sfx('bad');setMsg('鐘擺晃了兩下，又停了。……這座鐘向來不說真話。',true)}
+    else{sfx('bad');setMsg('鐘擺晃了幾下，又停了。',true)}save()};
+};
+DROPS.clockkey=k=>{if(k!=='wind')return false;S.f.wound=1;take('wind');sfx('gear');save();setTimeout(()=>{HS.clock();renderScene();updObj()},500);return true};
+DROPS.clock=k=>{if(k!=='wind')return false;HS.clock();return DROPS.clockkey(k)};
+HS.door=()=>toast('書房的門一關上就會自己鎖死，鑰匙只有沈鐸身上那一把。他說過，他留了另一條路。',5000);
+/* ================= 第二章機關 ================= */
+const MEL=[2,0,3,1,2,3];
+let melT=[];
+function playMelody(light){melT.forEach(clearTimeout);melT=[];aInit();
+  MEL.forEach((b,i)=>melT.push(setTimeout(()=>{if(A.on&&A.ctx)bell(BELLF[b],.2,0,1.4);light&&light(b)},i*620)));
+  melT.push(setTimeout(()=>light&&light(-1),MEL.length*620));}
+
+// --- 工作台 ---
+HS.bench=()=>{
+  openCU('bench',`<h2>學徒的工作台</h2><p class="sub">點擊台上的東西查看。物品可以拖到音樂盒上。</p><svg class="cu" id="bv" viewBox="0 0 800 340"></svg><div class="paper" id="bdoc" style="margin-top:12px">工作台收拾得很整齊，只有一具拆開的機芯攤在正中央。</div><div class="row"><button class="btn" id="bplay" ${S.f.crankOn?'':'disabled'}>轉動搖柄</button></div><p class="msg"></p>`);
+  const sv=$('#bv');
+  const draw=(lit=-1)=>{const f=S.f;let s=`<rect width="800" height="340" fill="#2a1a10"/><rect y="250" width="800" height="90" fill="#3a2416"/><rect y="244" width="800" height="10" fill="#5a3a22"/>`;
+    s+=`<g data-drop="mbox" id="mbox" style="cursor:${f.crankOn?'grab':'pointer'}"><rect x="40" y="150" width="190" height="100" rx="8" fill="#4a2e1c" stroke="#d0ab5f" stroke-width="3"/><rect x="40" y="130" width="190" height="26" rx="6" fill="#5b3a24" stroke="#d0ab5f" stroke-width="2"/><circle cx="135" cy="200" r="30" fill="url(#gBrass)"/><circle cx="135" cy="200" r="12" fill="#3a2410"/>${f.crankOn?`<g id="crk" transform="rotate(${S.crk||0} 135 200)"><path d="M135 200h60v-30" stroke="#d0ab5f" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="195" cy="166" r="10" fill="#6b4a22"/></g>`:'<text x="135" y="290" font-size="15" text-anchor="middle" fill="#a99f88">搖柄不見了</text>'}</g>`;
+    [0,1,2,3].forEach(i=>s+=`<circle cx="${80+i*37}" cy="${104}" r="12" fill="${lit===i?'#f2c374':'#3a2a1a'}" stroke="#8c6b2f" stroke-width="2"/>`);
+    s+=`<g data-doc="repair" style="cursor:pointer"><rect x="330" y="110" width="250" height="175" fill="transparent"/><g transform="translate(400 180)">${gearG(56,'#8c6b2f')}</g><g transform="translate(462 150)">${gearG(26,'#c79c4c')}</g><rect x="330" y="120" width="160" height="10" fill="#5a4520"/><path d="M470 210l40 30" stroke="#888" stroke-width="2"/><rect x="500" y="232" width="70" height="40" fill="#e8dcc0" transform="rotate(12 535 252)"/><text x="535" y="258" font-size="13" text-anchor="middle" fill="#3a2410" transform="rotate(12 535 252)">修理中</text></g>`;
+    s+=`<g data-doc="log" style="cursor:pointer"><rect x="600" y="180" width="150" height="64" fill="#5b3e2a" stroke="#1a0f08" stroke-width="2"/><rect x="606" y="172" width="138" height="12" fill="#e8dcc0"/><text x="675" y="220" font-size="15" text-anchor="middle" fill="#e8dcc0">工作日誌</text></g>`;
+    s+=`<g data-doc="drawer" style="cursor:pointer"><rect x="300" y="276" width="200" height="50" fill="url(#gWood)" stroke="#1a0f08" stroke-width="3"/><rect x="380" y="294" width="40" height="10" rx="3" fill="url(#gBrass)"/>${f.drawer2?'<text x="400" y="320" font-size="12" text-anchor="middle" fill="#a99f88">空了</text>':''}</g>`;
+    sv.innerHTML=s;};
+  draw();
+  const doc=t=>{$('#bdoc').innerHTML=t;sfx('page')};
+  sv.addEventListener('click',e=>{const d=e.target.closest('[data-doc]');if(!d)return;const k=d.dataset.doc;
+    if(k==='repair'){addClue('repair',0);doc('一具拆開的落地鐘機芯，吊牌上寫著：<br>「大廳落地鐘・機芯。十二月九日午後趁林伯進城時拆下，送鐘樓修理，尚未裝回。外殼與鐘面暫留大廳原處。——蘇晚」<br>沒有機芯的鐘，不會走，也不會響。')}
+    if(k==='log'){addClue('log',0);doc('「十二月八日：師父又把〈霧鐘〉的設計稿署上他自己的名字。我畫了三年。」<br>「十二月九日：把鐘琴的傳動齒輪拆下清洗，收在抽屜裡。大齒輪和音樂盒搖柄，師父照例藏進他的機關裡了。」<br>「鐵門的鎖由鐘琴連動：要敲出音樂盒裡的〈霧鐘〉，鎖板才會鬆開，再把鎖板上的鐘面拼回原樣——師父說這是防賊用的。」')}
+    if(k==='drawer'){if(S.f.drawer2){doc('抽屜已經空了。');return}S.f.drawer2=1;['g30','g40','g50'].forEach(g=>{if(!S.inv.includes(g))S.inv.push(g)});sfx('pick');renderInv();doc('抽屜裡有三個大小不一的齒輪，你全收下了。');draw();save()}
+    updObj();
+  });
+  const play=()=>{S.f.melody=1;addClue('melody',0);playMelody(b=>draw(b));setMsg('音樂盒叮叮咚咚地奏出六個音。上方四盞小燈跟著亮起。');updObj();save()};
+  $('#bplay').onclick=play;
+  let cd=null;
+  sv.addEventListener('pointerdown',e=>{if(!S.f.crankOn||!e.target.closest('#mbox'))return;const p=svgPt(sv,e);cd={a:Math.atan2(p.y-200,p.x-135),acc:0};sv.setPointerCapture(e.pointerId)});
+  sv.addEventListener('pointermove',e=>{if(!cd)return;const p=svgPt(sv,e),a=Math.atan2(p.y-200,p.x-135);let d=a-cd.a;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;cd.a=a;cd.acc+=d;S.crk=((S.crk||0)+d*180/Math.PI)%360;const c=$('#crk');c&&c.setAttribute('transform',`rotate(${S.crk} 135 200)`);if(Math.abs(cd.acc)>Math.PI*1.6){cd.acc=0;sfx('gear');play()}});
+  sv.addEventListener('pointerup',()=>cd=null);
+  HS._benchDraw=draw;
+};
+DROPS.mbox=k=>{if(k!=='crank')return false;S.f.crankOn=1;take('crank');sfx('unlock');save();HS.bench();setMsg('搖柄裝上了。沿著圓圈拖動搖柄來轉動它，或按「轉動搖柄」。');return true};
+DROPS.bench=k=>{if(k!=='crank')return false;return DROPS.mbox(k)};
+
+// --- 大鐘面：三層圓環 ---
+HS.rings=()=>{
+  openCU('rings',`<h2>大鐘面的圓環</h2><p class="sub">拖動或點擊圓環來旋轉。讓發光的溝槽從中心一路接到頂端的開口。</p><svg class="cu" id="rv" viewBox="-245 -245 490 490" style="max-width:520px;margin:auto"></svg><div class="row" style="justify-content:center"><button class="btn" data-rb="0">內環 ↻</button><button class="btn" data-rb="1">中環 ↻</button><button class="btn" data-rb="2">外環 ↻</button></div><p class="msg"></p>`);
+  const sv=$('#rv'),sc=1.2;
+  const draw=()=>{sv.innerHTML=`<circle r="222" fill="#151b1b" stroke="#5a4a2a" stroke-width="10"/><circle r="214" fill="url(#gRose)" opacity=".35"/>`+ringScene(0,0,sc)};
+  draw();
+  const turn=(i,d)=>{if(S.f.rings)return;S.rings[i]=((S.rings[i]+d)%8+8)%8;sfx('slide');draw();check()};
+  const check=()=>{if(ringsOK()){S.f.rings=1;sfx('ok');setTimeout(()=>sfx('gear'),400);draw();setMsg('溝槽連通了！鐘面後方「喀啦」一聲，一個沉重的大齒輪滾了出來。');setTimeout(()=>give('g70','取得：<b>大齒輪</b>'),900);renderScene();updObj();save()}};
+  document.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>turn(+b.dataset.rb,1));
+  let rd=null;
+  const A_=e=>{const p=svgPt(sv,e);return {a:Math.atan2(p.y,p.x)*180/Math.PI,r:Math.hypot(p.x,p.y)}};
+  sv.addEventListener('pointerdown',e=>{if(S.f.rings)return;const q=A_(e);const i=q.r<40*sc?-1:q.r<85*sc?0:q.r<130*sc?1:q.r<175*sc?2:-1;if(i<0)return;rd={i,a0:q.a,d:0};sv.setPointerCapture(e.pointerId)});
+  sv.addEventListener('pointermove',e=>{if(!rd)return;let d=A_(e).a-rd.a0;if(d>180)d-=360;if(d<-180)d+=360;rd.d=d;const g=sv.querySelector(`[data-r="${rd.i}"]`);g&&g.setAttribute('transform',`rotate(${S.rings[rd.i]*45+d} 0 0)`)});
+  sv.addEventListener('pointerup',()=>{if(!rd)return;const r=rd;rd=null;const st=Math.round(r.d/45);turn(r.i,Math.abs(r.d)<8?1:st)});
+};
+
+// --- 齒輪牆 ---
+HS.gears=()=>{
+  openCU('gears',`<h2>齒輪傳動機構</h2><p class="sub">把齒輪從物品欄拖到空軸上（或點選齒輪再點空軸）。點擊已裝上的齒輪可以取下。相鄰齒輪必須剛好咬合。</p><svg class="cu" id="gv" viewBox="40 110 400 460" style="max-width:460px;margin:auto"></svg><p class="msg"></p>`);
+  drawGears();
+  $('#gv').addEventListener('click',e=>{if(sel)return;const g=e.target.closest('[data-pg]');if(!g)return;const i=+g.dataset.pg;if(S.f.powered||!S.pegs[i])return;S.inv.push(S.pegs[i]);S.pegs[i]=null;sfx('click');renderInv();drawGears();renderScene();save()});
+};
+function drawGears(){
+  const sp=S.f.powered?'spin':'';
+  let s=`<rect x="40" y="110" width="400" height="460" fill="#2b1e14"/><text x="${DRV.x}" y="${DRV.y-72}" text-anchor="middle" font-size="15" fill="#a99f88">驅動輪</text><g transform="translate(${DRV.x} ${DRV.y})">${gearG(DRV.r,'#8d9690',sp+' s1')}</g><line x1="${DRV.x}" y1="${DRV.y}" x2="${DRV.x}" y2="${DRV.y+260}" stroke="#555" stroke-width="3"/><rect x="${DRV.x-16}" y="${DRV.y+250}" width="32" height="50" fill="#4a4f4d"/>`;
+  PEGS.forEach((p,i)=>{const g=S.pegs[i];s+=`<g data-drop="peg${i}" data-pg="${i}" style="cursor:pointer">`+(g?`<g transform="translate(${p.x} ${p.y})">${gearG(GR[g],g==='g40'?'#8d9690':'url(#gBrass)',sp+(i%2?' s1':' s2'))}</g>`:`<circle cx="${p.x}" cy="${p.y}" r="34" fill="transparent" stroke="#8c6b2f" stroke-dasharray="6 6" stroke-width="2"/><circle cx="${p.x}" cy="${p.y}" r="10" fill="#111" stroke="#8c6b2f" stroke-width="3"/>`)+`</g>`});
+  s+=`<g transform="translate(${OUT.x} ${OUT.y})">${gearG(OUT.r,'#8d9690',sp+(S.f.powered?' s2':''))}</g><text x="${OUT.x+56}" y="${OUT.y+6}" font-size="15" fill="#a99f88">輸出輪 → 鐘錘</text>`;
+  const sv=$('#gv');sv.innerHTML=s;
+  sv.querySelectorAll('.spin').forEach(g=>{g.style.transformBox='fill-box';g.style.transformOrigin='center'});
+}
+function placeGear(i,k){
+  if(!GR[k]||S.f.powered)return false;
+  if(S.pegs[i])S.inv.push(S.pegs[i]);
+  S.pegs[i]=k;take(k);sfx('click');noise(.1,.2,1500);
+  drawGears();renderScene();
+  if(S.pegs.every(Boolean)){
+    if(S.pegs.join()===GANS.join()){S.f.powered=1;sfx('gear');setTimeout(()=>sfx('gear'),500);drawGears();renderScene();setMsg('齒輪全部咬合，整座機構轟隆隆地轉動起來！鐘錘接上動力了。');updObj()}
+    else{sfx('bad');setMsg('齒輪咬合不上，卡死了。有的太擠，有的碰不到。',true);$('#gv').classList.add('shake');setTimeout(()=>$('#gv')?.classList.remove('shake'),400)}
+  }else setMsg('');
+  save();return true;
+}
+[0,1,2].forEach(i=>DROPS['peg'+i]=k=>placeGear(i,k));
+DROPS.gears=k=>{if(!GR[k])return false;HS.gears();sel=k;renderInv();setMsg(`已選取「${ITEMS[k].n}」，點擊一根空軸把它裝上去。`);return 'keep'};
+
+// --- 五座鐘 ---
+const FIVE=['B 在說謊。','C 和 E 都說真話。','A 在說謊。','說真話的鐘恰好兩座。','D 說的是真話。'];
+HS.five=()=>{
+  addClue('five',0);
+  if(S.f.crank){openCU('five',`<h2>五座小鐘</h2><p class="sub">A 鐘的背蓋開著，裡面已經空了。</p>${fiveGrid(-1)}`);return}
+  let pick=-1;
+  openCU('five',`<h2>五座小鐘</h2><p class="sub">架上的銘牌寫著：「五座鐘裡，只有說真話的那一座，背後藏著東西。」選一座鐘打開它的背蓋。</p><div id="fg">${fiveGrid(-1)}</div><div class="row"><button class="btn pri" id="fo" disabled>打開背蓋</button></div><p class="msg"></p>`);
+  $('#fg').onclick=e=>{const c=e.target.closest('[data-fc]');if(!c)return;pick=+c.dataset.fc;sfx('click');$('#fg').innerHTML=fiveGrid(pick);$('#fo').disabled=false};
+  $('#fo').onclick=()=>{if(pick===0){S.f.crank=1;sfx('unlock');setMsg('背蓋打開了，裡面藏著一支小小的搖柄。');give('crank','取得：<b>音樂盒搖柄</b>');$('#fo').disabled=true;updObj();save()}else{sfx('bad');setMsg(`${'ABCDE'[pick]} 鐘的背蓋裡只有灰塵，齒輪還發出刺耳的嘎嘎聲。這座鐘在說謊。`,true)}};
+};
+function fiveGrid(p){return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">${FIVE.map((t,i)=>`<button data-fc="${i}" style="border:2px solid ${p===i?'var(--brass)':'var(--line)'};border-radius:12px;background:var(--panel);padding:10px;text-align:center"><svg viewBox="0 0 100 100" width="70" height="70">${faceSVG(50,50,40,[4,9,1,7,11][i],[20,35,5,50,15][i],false)}</svg><div class="serif" style="font-size:22px;color:var(--brass)">${'ABCDE'[i]}</div><div style="font-size:15px">「${t}」</div></button>`).join('')}</div>`}
+
+// --- 鐘架 ---
+HS.bells=()=>{
+  openCU('bells',`<h2>鐘架</h2><p class="sub">${S.f.powered?'點擊鐘，敲出音樂盒的旋律。':'鐘錘沒有接上動力，紋絲不動。'}</p><svg class="cu" id="blv" viewBox="0 0 640 330"></svg><p class="msg"></p>`);
+  const sv=$('#blv');
+  const draw=(hit=-1)=>{let s=`<rect width="640" height="330" fill="#141b1b"/><rect x="30" y="30" width="580" height="18" fill="#4a3020"/>`;
+    [[110,62],[250,54],[390,46],[520,38]].forEach(([x,r],i)=>{s+=`<g data-bl="${i}" style="cursor:pointer"><rect x="${x-66}" y="48" width="132" height="262" fill="transparent"/><line x1="${x}" y1="48" x2="${x}" y2="80" stroke="#333" stroke-width="4"/><g ${hit===i?'class="bell ring"':''} style="transform-box:fill-box;transform-origin:50% 0"><path d="M${x-r} ${80+r*2.3}q0-${r*2.3} ${r}-${r*2.3}t${r} ${r*2.3}z" fill="url(#gBrass)" stroke="#5a4520" stroke-width="3"/><rect x="${x-r-6}" y="${76+r*2.3}" width="${r*2+12}" height="10" rx="4" fill="#8c6b2f"/></g><text x="${x}" y="${300}" font-size="18" text-anchor="middle" fill="#a99f88">${i+1}</text></g>`});
+    MEL.forEach((_,i)=>s+=`<circle cx="${250+i*28}" cy="315" r="7" fill="${i<S.bin.length?'#f2c374':'#2a3332'}"/>`);
+    sv.innerHTML=s};
+  draw();
+  sv.addEventListener('click',e=>{const b=e.target.closest('[data-bl]');if(!b)return;const i=+b.dataset.bl;
+    if(!S.f.powered){sfx('bad');setMsg('鐘錘沒有動力。也許牆上的傳動機構少了什麼。',true);return}
+    if(S.f.bells){aInit();if(A.on&&A.ctx)bell(BELLF[i],.2);draw(i);return}
+    aInit();if(A.on&&A.ctx)bell(BELLF[i],.22);S.bin.push(i);draw(i);
+    const k=S.bin.length-1;
+    if(S.bin[k]!==MEL[k]){setTimeout(()=>{sfx('bad');setMsg('旋律不對，鐘聲亂成一團。',true);S.bin=[];draw()},350);return}
+    setMsg('');
+    if(S.bin.length===MEL.length){S.f.bells=1;save();setMsg('旋律完成——整座鐘樓轟然作響，第十三聲在石牆間迴盪。鐵門上的鎖板亮了起來。');setTimeout(()=>{chimes(13,.4,147);flash()},800);renderScene();updObj()}
+  });
+};
+
+// --- 鐵門：滑塊拼板 ---
+HS.door2=()=>{
+  if(S.f.door){if(!S.clues.includes('repair')||!S.clues.includes('log')){toast('離開前，再仔細看看工作台上還沒查過的東西。',4500);return}chapterDone(2);return}
+  if(!S.f.bells){openCU('door2',`<h2>鐵門</h2><p class="sub">門鎖上嵌著一塊打亂的鐘面拼板，卡得死死的，一動也不動。鎖板四周刻著小小的鐘鈴圖樣。</p>`);return}
+  if(!S.slide){let a=[0,1,2,3,4,5,6,7,8],b=8,prev=-1;for(let n=0;n<80||a.every((v,i)=>v===i);n++){const nb=[b-3,b+3,b%3?b-1:-1,b%3<2?b+1:-1].filter(x=>x>=0&&x<9&&x!==prev);const t=nb[Math.floor(Math.random()*nb.length)];a[b]=a[t];a[t]=8;prev=b;b=t}S.slide=a}
+  openCU('door2',`<h2>鐘面拼板</h2><p class="sub">點擊空格旁的拼板讓它滑動，把鐘面拼回原樣。</p><svg class="cu" id="slv" viewBox="0 0 330 330" style="max-width:420px;margin:auto"></svg><p class="msg"></p>`);
+  const img=`<g id="sImg"><rect width="300" height="300" fill="#2a1d10"/>${faceSVG(150,150,138,10,10)}</g>`;
+  const draw=()=>{let s=`<defs>${img}</defs><rect width="330" height="330" rx="10" fill="#1d2222" stroke="url(#gBrass)" stroke-width="6"/>`;
+    S.slide.forEach((t,p)=>{if(t===8)return;const x=15+(p%3)*100,y=15+Math.floor(p/3)*100,sx=(t%3)*100,sy=Math.floor(t/3)*100;
+      s+=`<g data-sp="${p}" style="cursor:pointer"><svg x="${x}" y="${y}" width="100" height="100" viewBox="${sx} ${sy} 100 100" style="pointer-events:none"><use href="#sImg"/></svg><rect x="${x+1}" y="${y+1}" width="98" height="98" fill="transparent" stroke="#1a130a" stroke-width="2"/></g>`});
+    $('#slv').innerHTML=s};
+  draw();
+  $('#slv').addEventListener('click',e=>{const g=e.target.closest('[data-sp]');if(!g||S.f.door)return;const p=+g.dataset.sp,b=S.slide.indexOf(8);
+    const adj=(Math.abs(p-b)===3)||(Math.abs(p-b)===1&&Math.floor(p/3)===Math.floor(b/3));if(!adj)return;
+    S.slide[b]=S.slide[p];S.slide[p]=8;sfx('slide');draw();save();
+    if(S.slide.every((v,i)=>v===i)){S.f.door=1;save();sfx('unlock');setTimeout(()=>sfx('door'),400);setMsg('最後一塊拼板歸位，鐵門的門閂緩緩退開。');addClue('final',0);setTimeout(()=>{closeCU();toast('鐵門打開了。門外是通往大廳的長廊。',5000)},1800);updObj()}});
+};
+
+/* ================= 終章：推理 ================= */
+const DED={
+ sus:[['li','沈立言'],['lin','林福'],['su','蘇晚']],
+ ev:[['watch','懷錶停在 11:47'],['tag','大廳落地鐘的修理吊牌'],['letter','燒焦的信'],['tavern','酒館老闆的證詞'],['log','蘇晚的工作日誌']],
+ mo:[['debt','還賭債、繼承家產'],['sell','盜賣古董鐘即將被揭發'],['credit','設計被師父據為己有']]
+};
+const EVCLUE={watch:'case',tag:'repair',letter:'letter',tavern:'t_li',log:'log'};
+const SLOT=[['sus','兇手是'],['ev','推翻兇手證詞的關鍵證據'],['mo','動機']];
+HS.board=()=>{
+  openCU('board',`<h2>推理板</h2><p class="sub">把卡片拖進三個欄位（或點選卡片再點欄位）。三格都填好後，提出你的結論。</p><div id="ded"></div><div class="row"><button class="btn pri" id="dgo">提出結論</button><button class="btn" id="dnote">翻閱筆記</button></div><p class="msg"></p>`);
+  let pick=null;
+  const lab=(g,id)=>DED[g].find(x=>x[0]===id)[1];
+  const draw=()=>{
+    const slots=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px">${SLOT.map(([g,t],i)=>`<div data-slot="${i}" style="min-height:92px;border:2px dashed ${S.deduce[i]?'var(--brass)':'var(--line)'};border-radius:12px;padding:10px;background:#0c1415"><div style="font-size:13px;color:var(--muted)">${t}</div><div class="serif" style="font-size:19px;margin-top:6px;color:var(--ink)">${S.deduce[i]?lab(g,S.deduce[i]):'——'}</div></div>`).join('')}</div>`;
+    const pool=['sus','ev','mo'].map((g,gi)=>`<div style="margin-top:6px;font-size:13px;color:var(--muted)">${['嫌疑人','證據','動機'][gi]}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${DED[g].filter(([id])=>g!=='ev'||S.clues.includes(EVCLUE[id])).map(([id,n])=>`<div class="dcard" data-g="${g}" data-id="${id}" style="touch-action:none;cursor:grab;padding:10px 14px;border-radius:10px;background:${pick&&pick.id===id?'#d0ab5f':'#e8dcc0'};color:#2a1d10;font-weight:500;min-height:44px;display:flex;align-items:center">${n}</div>`).join('')}</div>`).join('');
+    $('#ded').innerHTML=slots+pool;
+  };
+  draw();
+  const put=(g,id,slotEl)=>{const i=+slotEl.dataset.slot;if(SLOT[i][0]!==g){sfx('bad');setMsg('這張卡片不屬於這一欄。',true);return}S.deduce[i]=id;pick=null;sfx('page');setMsg('');draw();save()};
+  let cd=null;
+  $('#ded').addEventListener('pointerdown',e=>{const c=e.target.closest('.dcard');if(!c)return;cd={g:c.dataset.g,id:c.dataset.id,x:e.clientX,y:e.clientY,el:c,m:false};c.setPointerCapture(e.pointerId)});
+  $('#ded').addEventListener('pointermove',e=>{if(!cd)return;const dx=e.clientX-cd.x,dy=e.clientY-cd.y;if(Math.hypot(dx,dy)>6)cd.m=true;if(cd.m){cd.el.style.transform=`translate(${dx}px,${dy}px)`;cd.el.style.zIndex=5;cd.el.style.position='relative';cd.el.style.pointerEvents='none'}});
+  $('#ded').addEventListener('pointerup',e=>{if(!cd)return;const c=cd;cd=null;
+    if(!c.m){pick={g:c.g,id:c.id};sfx('click');draw();return}
+    c.el.style.pointerEvents='none';const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-slot]');
+    if(t)put(c.g,c.id,t);else draw()});
+  $('#ded').addEventListener('click',e=>{const s=e.target.closest('[data-slot]');if(s&&pick)put(pick.g,pick.id,s)});
+  $('#dnote').onclick=()=>$('#bNote').click();
+  $('#dgo').onclick=()=>{if(S.deduce.some(v=>!v)){sfx('bad');setMsg('三個欄位都要填上。',true);return}closeCU();ending()};
+};
+const SUSLINE=['沈立言把玩著懷錶鏈：「這房子早該賣了。不過那晚我真的不在。」','林福擦著手上的銀盃，沒有抬頭：「老爺的事，我比誰都難過。」','蘇晚眼眶泛紅：「師父的每一座鐘，我都修過。」'];
+[0,1,2].forEach(i=>HS['sus'+i]=()=>toast(SUSLINE[i],5000));
+
+/* ================= 流程：標題、劇情、章節、結局 ================= */
+let typeT=null;
+function story(k,h,txt,btns,stats){
+  playing=false;const st=$('#story');st.classList.add('on');$('#stK').textContent=k;$('#stH').textContent=h;
+  const el=$('#stT');el.textContent='';clearInterval(typeT);let i=0;const full=txt;
+  const fin=()=>{clearInterval(typeT);el.textContent=full};
+  typeT=setInterval(()=>{i+=2;el.textContent=full.slice(0,i);if(i>=full.length)fin()},28);
+  el.onclick=fin;
+  $('#stS').innerHTML=stats||'';
+  $('#stB').innerHTML='';btns.forEach(([t,fn,pri])=>{const b=document.createElement('button');b.className='btn'+(pri?' pri':'');b.textContent=t;b.onclick=()=>{fin();aInit();fn()};$('#stB').appendChild(b)});
+}
+const PRO=`1936 年冬，台北近郊的霧鐘館。
+
+鐘錶匠沈鐸三天前死在自家鐘樓的樓梯下。警方說，他是失足。
+
+今晚，郵局送來一封他生前寄存的信。他交代過：三天內若沒有親自取回，就寄給你——他多年的老友，一名私家偵探。
+
+「你讀到這封信時，我恐怕已經遭遇不測。這屋裡有人在變賣我的收藏，我知道是誰，他也察覺了。
+我不在信裡寫名字：沒有證據的指控，只會被當成老人的猜疑。證據我藏起來了，藏在只有用我的方法才打得開的地方——他一定會來找。
+午夜後再來，那時屋裡的人都睡了。信封裡是側門的鑰匙。書房的門一關上就會自己鎖死，別慌，我留了另一條路。」
+
+你從側門溜進屋，推開書房的門。鐘樓傳來午夜的鐘聲——霧鐘館的鐘，午夜會敲十三下。
+第十三聲落下時，一陣穿堂風把門甩上。喀噠，鎖死了。`;
+function chapterBase(n){
+  const keep={t:S.t,hints:S.hints,unlocked:S.unlocked,tier:S.tier};
+  const b=BASE();Object.assign(b,keep);
+  const ch1f={drawer:1,cabinet:1,gotLens:1,window:1,books:1,gotWind:1,ashes:1,letter:1,inscr:1,wound:1,clockset:1};
+  const ch2f={bench:1,drawer2:1,rings:1,powered:1,crank:1,crankOn:1,melody:1,bells:1,door:1};
+  if(n>=2){Object.assign(b.f,ch1f);b.clues.push('note13','diary1','window','inscr','letter');b.h=9;b.m=53;b.books=BOOKANS.slice()}
+  if(n>=3){Object.assign(b.f,ch2f);b.clues.push('repair','log','five','melody','final');b.pegs=GANS.slice();b.rings=[7,6,7]}
+  b.ch=n;return b;
+}
+function startChapter(n,reset){
+  if(reset)S=chapterBase(n);S.ch=n;S.done=false;
+  $('#title').style.display='none';$('#story').classList.remove('on');
+  sel=null;renderScene();renderInv();updObj();$('#clock').textContent=fmt(S.t);save();playing=true;
+  toast(['','第一章　書房：門鎖上了。四處看看，點擊可疑的地方。','第二章　鐘樓：齒輪、鐘琴與一扇鐵門。','終章　真相：天快亮了。所有人都在大廳等你的結論。'][n],5000);
+}
+function chapterDone(n){
+  S.unlocked=Math.max(S.unlocked,n+1);try{localStorage.setItem(KEY+'-unl',S.unlocked)}catch(e){}
+  S.inv=[];sel=null;save();sfx('ok');
+  const txt=n===1?'你踏上壁爐後的石階。牆壁裡傳來齒輪咬合的聲音，越往上越響。\n\n階梯盡頭，是沈鐸死去的地方——鐘樓的機械室。':'剛才那陣鐘琴的轟鳴，驚醒了整棟宅邸。\n鐵門外是通往大廳的長廊，窗外的霧開始變淡，天快亮了。\n\n沈立言、林福、蘇晚——三個人都在大廳等著你。';
+  story(`第${n===1?'一':'二'}章　完`,n===1?'通往鐘樓的階梯':'走出鐘樓',txt,[['繼續',()=>startChapter(n+1,false),1]],`<div><b>${fmt(S.t)}</b>調查時間</div><div><b>${S.clues.length}</b>已得線索</div><div><b>${S.hints}</b>使用提示</div>`);
+}
+function ending(){
+  const [s,e,m]=S.deduce;const name={li:'沈立言',lin:'林福',su:'蘇晚'}[s];
+  let k,h,t,good=false;
+  if(s==='lin'&&e==='tag'&&m==='sell'){good=true;k='真結局';h='第十三聲';
+    t='「大廳的鐘，那晚根本沒有機芯。」\n你把修理吊牌放在林福面前。\n\n老管家沉默了很久，才開口：「三十年……老爺連一句解釋都不肯聽。」\n那晚他上鐘樓求情，沈鐸轉身要走——他伸手推了一把。\n\n懷錶停在 11:47。他知道屋裡每座鐘都快十三分鐘，大廳的鐘敲十二下，正好就是 11:47——他替自己編了一段天衣無縫的證詞。\n他只是不知道，那天下午他進城時，大廳那座鐘的機芯已經被拆走了。那一晚，它一聲也沒響過。\n\n之後他翻遍書房，只找到那封信，揉成一團丟進壁爐。其他的，他一樣也打不開。\n\n天亮了。蘇晚爬上鐘樓，把大鐘撥慢了十三分鐘。從今天起，霧鐘館的時間分秒不差。'}
+  else if(s==='lin'){k='結局二';h='證據呢';t='你指向林福。\n\n老管家平靜地看著你：「證據呢，偵探先生？」\n你的推理有漏洞，他三言兩語就駁倒了。三天後，案子仍以意外結案。\n\n你知道是他——但知道和證明，是兩回事。'}
+  else{k='結局三';h='霧未散';t=`你指向${name}。\n\n`+(s==='li'?'立言大笑：「酒館裡二十個人都看見我了。」他的不在場證明無懈可擊。':'蘇晚臉色蒼白：「我恨過他，可我沒有殺他。」她說的每一個時間，都對得上。')+'\n\n人群散去後，你注意到林福獨自站在窗邊，擦著一隻早已發亮的銀盃。\n真兇，仍在這棟房子裡。'}
+  if(good){S.done=true;try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['fogbell']){_gd['fogbell']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}chimes(6,.6,262)}else sfx('bad');
+  const stars=good?(S.hints<=2?3:S.hints<=6?2:1):0;
+  const st=`<div><b>${fmt(S.t)}</b>調查時間</div><div><b>${S.hints}</b>使用提示</div>${good?`<div><b>${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</b>評價</div>`:''}`;
+  save();
+  story(k,h,t,good?[['回到標題',showTitle,1],['再玩一次',newGame]]:[['重新推理',()=>startChapter(3,false),1],['回到標題',showTitle]],st);
+}
+function newGame(){const u=S.unlocked;S=BASE();S.unlocked=Math.max(u,stUnl());story('序章','霧鐘館',PRO,[['走進書房',()=>startChapter(1,false),1]]);$('#title').style.display='none';save()}
+function stUnl(){try{return +localStorage.getItem(KEY+'-unl')||1}catch(e){return 1}}
+function showTitle(){
+  playing=false;closeCU();$('#story').classList.remove('on');$('#title').style.display='grid';$('#chs').classList.remove('on');
+  const sv=load();$('#tCont').hidden=!(sv&&sv.ch>=1&&!sv.done);
+}
+$('#tNew').onclick=()=>{aInit();newGame()};
+$('#tCont').onclick=()=>{aInit();const v=load();if(v){S=Object.assign(BASE(),v);startChapter(S.ch,false)}};
+$('#tSel').onclick=()=>{const u=Math.max(stUnl(),S.unlocked||1);const c=$('#chs');c.innerHTML=['第一章・書房','第二章・鐘樓','終章・真相'].map((t,i)=>`<button data-c="${i+1}" ${i+1>u?'disabled':''}>${t}${i+1>u?'（未解鎖）':''}</button>`).join('');c.classList.toggle('on')};
+$('#chs').onclick=e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;aInit();S.t=0;S.hints=0;S.tier={};S.unlocked=stUnl();startChapter(+b.dataset.c,true)};
+
+/* ---- 標題插畫 ---- */
+$('#titleArt').innerHTML=DEFS+`<rect width="1400" height="800" fill="url(#gNight)"/><circle cx="1300" cy="110" r="58" fill="#e9ecdf" opacity=".9"/><circle cx="1300" cy="110" r="130" fill="#e9ecdf" opacity=".08"/>
+<path d="M0 560q200-60 400-20t400 0 600-30v290H0z" fill="#1a2a2e"/>
+<g transform="translate(450 0)"><g fill="#0a1214"><rect x="560" y="120" width="180" height="520"/><path d="M540 130l110-90 110 90z"/><rect x="380" y="360" width="640" height="300"/><path d="M360 370l140-90h400l140 90z"/><rect x="240" y="440" width="180" height="220"/><path d="M230 450l100-70 100 70z"/></g>
+<circle cx="650" cy="230" r="58" fill="#f2c374" opacity=".85"/><circle cx="650" cy="230" r="120" fill="#f2c374" opacity=".1"/>${handsSVG(650,230,58,11,47,'#3a2410')}
+${[[450,420],[520,420],[790,420],[860,420],[930,420],[300,500]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="34" height="56" fill="#f2c374" opacity="${[.7,.25,.6,.2,.45,.35][i]}"/>`).join('')}
+</g>
+<path d="M0 640q300-40 700-10t700-20v190H0z" fill="#c2cdc9" opacity=".16"/><path d="M0 700q350-50 700 0t700-10v110H0z" fill="#c2cdc9" opacity=".22"/>
+<rect width="1400" height="800" fill="url(#gVig)"/>`;
+
+/* ---- 啟動 ---- */
+const setIB=()=>document.documentElement.style.setProperty('--ib',$('#inv').offsetHeight+'px');
+const roIB=new ResizeObserver(setIB);roIB.observe($('#inv'));setIB();
+let panDone=false,zoomed=false,progScroll=0;
+try{zoomed=localStorage.getItem(KEY+'-zoom')==='1'}catch(e){}
+const fitStage=()=>{const w=$('#stagewrap'),st=$('#stage'),W=w.clientWidth,H=w.clientHeight;if(!W||!H)return;
+  const narrow=W/H<1.25;document.body.classList.toggle('portrait',narrow);
+  $('#zTx').textContent=zoomed?'全景':'放大';$('#zpl').style.display=zoomed?'none':'';
+  if(narrow&&zoomed){const sw=Math.round(Math.max(W*1.2,Math.min(H*1.75,W*2.4)));st.style.width=sw+'px';w.classList.add('pan');if(!panDone){progScroll=Date.now();w.scrollLeft=(sw-W)/2;panDone=true;$('#panhint').style.opacity='';setTimeout(()=>{$('#panhint').style.opacity=0},5000)}}
+  else{st.style.width='100%';w.classList.remove('pan');panDone=false}};
+$('#bZoom').onclick=()=>{zoomed=!zoomed;sfx('click');try{localStorage.setItem(KEY+'-zoom',zoomed?'1':'0')}catch(e){}panDone=false;fitStage()};
+const roSt=new ResizeObserver(fitStage);roSt.observe($('#stagewrap'));
+$('#stagewrap').addEventListener('scroll',()=>{if(Date.now()-progScroll<400)return;const h=$('#panhint');if(h)h.style.opacity=0});
+function boot(){S.unlocked=stUnl();showTitle()}
+try{window.claude?.hot?.ready?window.claude.hot.ready(()=>boot()):boot()}catch(e){boot()}
+window.__G={get S(){return S},set S(v){S=v},HS,DROPS,startChapter,renderScene,useItem,placeGear,ringsOK,goal};
+}
+</script>
+</body></html>

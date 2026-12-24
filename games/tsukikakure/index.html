@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>月隱之藏</title>
+<meta name="claude:search" content="日式尋寶解碼的密室逃脫網頁遊戲。中秋夜，玩家在祖母留下的老町家裡，跟著藏頭信、十二支時鐘、四季祕密箱、神社算額與籤詩、竹林方位暗號和三片古地圖，一層層找到藏起來的寶物與真相。七個場景、三種結局、可收集的紙鶴與分層提示，支援手機直向畫面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE a quiet mid-autumn night treasure hunt, warm and a little wistful at the end
+   IDEA a grandmother's hand-drawn treasure map on washi, sealed with red zodiac stamps
+   PICTURE each place drawn as a layered SVG scene under the full moon
+   COLOUR night indigo #121a2c ground, washi #f1e8d6 ink, moon gold #f3d27a, seal vermilion #e0533a
+   TYPE Noto Serif TC display + Noto Sans TC text
+   LAYOUT phone: top bar, place chips, square scene, fixed story strip, inventory; wide: scene left, text and inventory right */
+:root{color-scheme:dark;--bg:#121a2c;--deep:#0b1120;--ink:#f1e8d6;--dim:#a9b0c2;--gold:#f3d27a;--red:#e0533a;--line:#2a3554;--panel:#18223a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#app{height:100%;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"top" "nav" "stage" "msg" "inv";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--deep)}
+#top h1{font:900 18px/1.1 "Noto Serif TC",serif;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cranes{display:flex;gap:3px}
+.cr{width:24px;height:26px;border-radius:5px;border:1px dashed #3d4a6e;display:grid;place-items:center;font:700 13px "Noto Serif TC",serif;color:#5a2418}
+.cr.on{border:0;background:linear-gradient(160deg,#fff7e8,#f0d2c0)}
+.tb{min-width:44px;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:14px}
+.tb:active{transform:translateY(1px)}
+#nav{grid-area:nav;display:flex;gap:6px;overflow-x:auto;padding:6px 12px;background:var(--deep);scrollbar-width:none}
+#nav button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;font-size:14px;color:var(--dim)}
+#nav button.cur{background:var(--gold);color:#1d1606;border-color:var(--gold);font-weight:700}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:#000}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden}
+.h{fill:#fff;fill-opacity:0;cursor:pointer}
+.h:hover{fill-opacity:.07}
+#msg{grid-area:msg;height:98px;position:relative;z-index:25;border-top:1px solid var(--line);background:var(--deep)}
+#mbox{position:absolute;left:0;right:0;bottom:0;height:100%;overflow:hidden;padding:9px 14px 8px;background:var(--deep);font-size:15.5px;line-height:1.65;cursor:pointer}
+#msg.open #mbox{height:auto;max-height:60dvh;overflow-y:auto;border-top:1px solid var(--gold);box-shadow:0 -12px 30px #000a;overscroll-behavior:contain}
+#more{position:absolute;right:8px;bottom:6px;display:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--gold);background:var(--deep);color:var(--gold);font-size:13px;font-weight:700}
+#msg.over #more{display:block}
+#msg.over:not(.open) #mbox::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,var(--deep))}
+#mbox.flash{animation:fl .7s}
+@keyframes fl{from{background:#2c2a1c}}
+#app.cuon #msg{display:none}
+#msg b{color:var(--gold);font-weight:700}
+#goal{color:var(--dim);font-size:13px;margin-top:4px}
+#inv{grid-area:inv;height:76px;flex-wrap:nowrap;display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#080d19;border-top:1px solid var(--line);min-height:76px;position:relative;z-index:30}
+#inv .empty{color:var(--dim);font-size:13px;align-self:center;padding-left:4px}
+.it{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-x;flex:none;width:64px;height:60px;border-radius:10px;border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;line-height:1.2;padding:2px;white-space:nowrap}
+.it svg{width:30px;height:30px}
+.it.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset;background:#2c2a1c}
+#cu{position:absolute;inset:0;background:rgba(6,10,20,.92);display:none;overflow-y:auto;padding:10px;z-index:20;overscroll-behavior:contain}
+#cu.on{display:block}
+.pn{max-width:560px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px}
+.pn h2{font:700 20px/1.2 "Noto Serif TC",serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pn p{margin:6px 0}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;font-size:18px;flex:none}
+.paper{background:#f1e8d6;color:#2a2118;border-radius:6px;padding:12px 14px;font-family:"Noto Serif TC",serif;line-height:1.8}
+.paper b{color:#a3311d}
+.paper table{border-collapse:collapse;width:100%}
+.paper td{border-bottom:1px solid #cbbd9d;padding:3px 6px}
+.tate{writing-mode:vertical-rl;white-space:nowrap;overflow-x:auto;font-size:16px;line-height:2.1;letter-spacing:.06em;max-height:none;margin:0 auto}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:700}
+.btn.pri{background:var(--gold);color:#1d1606}
+.btn.dng{border-color:var(--red);color:var(--red)}
+.btn.sm{min-height:40px;padding:6px 10px;font-size:14px}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:56px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--deep)}
+.dial .v{width:56px;height:60px;border-radius:8px;background:#f1e8d6;color:#1d1810;display:grid;place-items:center;font:900 28px/1 "Noto Serif TC",serif;text-align:center}
+.dial .v small{display:block;font:500 12px "Noto Sans TC",sans-serif;color:#6b5a40;margin-top:2px}
+.grid{display:grid;gap:6px;margin:10px auto;width:min(100%,330px,46dvh)}
+.cell{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:#1d2a46;display:grid;place-items:center;font:700 18px "Noto Serif TC",serif;line-height:1.1;padding:0}
+.cell small{display:block;font:400 11px "Noto Sans TC",sans-serif;color:var(--dim)}
+.drw{aspect-ratio:auto;min-height:58px;background:#5a3d27;border-color:#2c1d12;color:#f1e8d6}
+.drw.no{opacity:.45}
+.bam{background:#1f3326}
+.bam.dug{background:#2a2118;color:#8a7658}
+.bam.st{background:#5a2a20;color:#f1e8d6}
+.panel4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px auto;max-width:330px}
+.yose{min-height:88px;border-radius:10px;border:2px solid #2c1d12;background:repeating-linear-gradient(45deg,#8a6a48 0 10px,#6b4a30 10px 20px);color:#fff7e6;font:700 18px "Noto Serif TC",serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-shadow:0 1px 2px #000}
+.yose.done{background:#2a1d12;color:var(--gold);border-color:var(--gold)}
+.yose svg{width:34px;height:34px}
+.mp{display:flex;flex-direction:column;gap:0;margin:10px auto;max-width:360px}
+.mslot{display:flex;align-items:center;gap:8px}
+.mslot svg{flex:1;display:block;border-radius:2px}
+.mbtns{display:flex;flex-direction:column;gap:6px;flex:none;width:84px}.mbtns .btn{white-space:nowrap;padding:6px 6px;font-size:13px}
+.join{height:16px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--dim);margin-right:92px}
+.join.ok{color:#8fd18f}
+.note{font-size:13px;color:var(--dim)}
+#ov{position:fixed;inset:0;z-index:50;background:radial-gradient(120% 80% at 50% 0%,#24305a,#0b1120 70%);display:none;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 18px 28px}
+#ov.on{display:block}
+.ovb{max-width:620px;margin:0 auto}
+.ovb h1{font:900 clamp(34px,9vw,52px)/1.05 "Noto Serif TC",serif;margin:18px 0 4px;letter-spacing:-.02em}
+.ovb h2{font:700 24px/1.2 "Noto Serif TC",serif;margin:16px 0 8px;color:var(--gold)}
+.ovb p{font-size:16.5px;line-height:1.85;margin:10px 0}
+.ovb .sub{color:var(--dim)}
+.ends{display:grid;gap:8px;margin:12px 0}
+.end{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#141d33}
+.end b{font-family:"Noto Serif TC",serif;font-size:17px}
+.end.got b{color:var(--gold)}
+.end span{display:block;font-size:13.5px;color:var(--dim)}
+.art{display:block;width:100%;max-height:34vh;margin:8px 0}
+.shake{animation:sk .3s}
+@keyframes sk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.sway{animation:sw 5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes sw{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+@media (prefers-reduced-motion:reduce){.sway{animation:none}}
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+#app{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "nav nav" "stage msg" "stage inv"}
+#msg{height:auto;border-left:1px solid var(--line);border-top:0}#mbox{position:static;height:auto;overflow:visible;font-size:16px;cursor:default}#more{display:none!important}#msg.over:not(.open) #mbox::after{display:none}#app.cuon #msg{display:block}
+#inv{height:auto;flex-wrap:wrap;align-content:flex-start;border-left:1px solid var(--line);max-height:40vh;overflow-y:auto}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>月隱之藏</h1>
+    <div id="cranes" title="紙鶴"></div>
+    <button class="tb" id="bNote">筆記</button>
+    <button class="tb" id="bHint">提示</button>
+    <button class="tb" id="bMenu">☰</button>
+  </header>
+  <nav id="nav"></nav>
+  <main id="stage">
+    <svg id="scene" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="cu"></div>
+  </main>
+  <section id="msg"><div id="mbox"><div id="mt"></div><div id="goal"></div></div><button id="more">展開 ▲</button></section>
+  <section id="inv"></section>
+</div>
+<div id="ov"></div>
+<script>
+{
+const CK='tsukikakure-cp',KEY='tsukikakure-v1',EK='tsukikakure-endings',SK='tsukikakure-snd';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const $=s=>document.querySelector(s);
+const ROOMS={ima:'茶間',niwa:'庭園',kura:'倉庫',cha:'茶室',jinja:'稻荷神社',take:'竹林',muro:'地下石室'};
+const ROOMBG={ima:'#3a2c1c',niwa:'#121a2c',kura:'#1c1812',cha:'#2c2418',jinja:'#0f1626',take:'#0e1a14',muro:'#16140f'};
+const CR=['你','是','我','的','寶'];
+const SHI=[['子','鼠'],['丑','牛'],['寅','虎'],['卯','兔'],['辰','龍'],['巳','蛇'],['午','馬'],['未','羊'],['申','猴'],['酉','雞'],['戌','狗'],['亥','豬']];
+const ITEMS={
+ amakey:['雨戶鑰匙','小小的銅鑰匙，掛著寫了「緣側」的木牌。'],
+ mapA:['地圖碎片一','撕下來的舊地圖，畫著白萩屋。角落蓋著紅色的「兔」印。'],
+ lantern:['提燈','紙糊的提燈，裡面有一截蠟燭。'],
+ matches:['火柴','佛壇抽屜裡的火柴，平常拿來點線香。'],
+ kurakey:['倉庫鑰匙','又大又重的鐵鑰匙，倉庫的門鎖用的。'],
+ mapB:['地圖碎片二','畫著倉庫和井的地圖碎片。角落蓋著紅色的「雞」印。'],
+ shovel:['鏟子','一把舊鏟子，木柄磨得發亮。'],
+ scissors:['剪刀','裁布用的大剪刀，很利。'],
+ rake:['竹耙','整理枯山水用的竹耙，長長的。'],
+ mapC:['地圖碎片三','畫著月見池的地圖碎片。角落蓋著紅色的「龍」印。'],
+ fullmap:['完整寶圖','三片拼起來的寶圖。X 畫在月見池小橋旁的石燈籠。生肖印由北到南：兔、雞、龍。']};
+const SHORT={mapA:'碎片一',mapB:'碎片二',mapC:'碎片三',fullmap:'寶圖'};
+const ICON={
+ amakey:'<circle cx="12" cy="20" r="7" fill="none" stroke="#d9a63f" stroke-width="3.5"/><path d="M19 20h16M30 20v6M35 20v5" stroke="#d9a63f" stroke-width="3.5"/><rect x="2" y="28" width="12" height="9" fill="#c9a46a"/>',
+ mapA:'<path d="M6 8h28v22l-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#eadcbc"/><path d="M14 12l5-4 5 4zM20 16v14" stroke="#8b2b1d" stroke-width="2" fill="#6b4a30"/><rect x="25" y="20" width="7" height="7" fill="#c8371e"/>',
+ mapB:'<path d="M6 8h28v22l-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#eadcbc"/><path d="M14 8q0 10 14 22" stroke="#8b2b1d" stroke-width="2" fill="none"/><circle cx="28" cy="14" r="3" fill="none" stroke="#555" stroke-width="1.5"/><rect x="8" y="20" width="7" height="7" fill="#c8371e"/>',
+ mapC:'<path d="M6 8h28v22l-4 3-4-3-4 3-4-3-4 3-4-3-4 3z" fill="#eadcbc"/><ellipse cx="20" cy="24" rx="11" ry="5" fill="#9cc0c8"/><path d="M22 12l4 4m0-4l-4 4" stroke="#c8371e" stroke-width="2"/><rect x="8" y="10" width="7" height="7" fill="#c8371e"/>',
+ fullmap:'<rect x="9" y="4" width="22" height="32" fill="#eadcbc"/><path d="M14 8q8 8 0 14t8 10" stroke="#8b2b1d" stroke-width="2" fill="none"/><path d="M20 28l4 4m0-4l-4 4" stroke="#c8371e" stroke-width="2"/><rect x="5" y="3" width="30" height="4" rx="2" fill="#6b4a30"/><rect x="5" y="34" width="30" height="4" rx="2" fill="#6b4a30"/>',
+ lantern:'<path d="M20 2v4" stroke="#333" stroke-width="2"/><rect x="13" y="6" width="14" height="4" fill="#222"/><ellipse cx="20" cy="21" rx="11" ry="12" fill="#f4ecd8"/><path d="M9 17h22M9 21h22M9 25h22" stroke="#d1c6ad" stroke-width="1.2"/><path d="M14 13q6 4 12 0M14 29q6-4 12 0" fill="none" stroke="#c8371e" stroke-width="2"/><rect x="13" y="32" width="14" height="4" fill="#222"/>',
+ matches:'<rect x="8" y="16" width="24" height="16" rx="2" fill="#2f5d8a"/><rect x="8" y="16" width="24" height="5" fill="#e9d8a6"/><line x1="20" y1="18" x2="32" y2="6" stroke="#e9d8a6" stroke-width="2.5"/><circle cx="32" cy="6" r="3" fill="#e0533a"/>',
+ kurakey:'<circle cx="11" cy="20" r="8" fill="none" stroke="#6e7a86" stroke-width="4"/><path d="M19 20h18M28 20v8M34 20v6" stroke="#6e7a86" stroke-width="4"/>',
+ shovel:'<path d="M8 32 L26 14" stroke="#a7834a" stroke-width="4" stroke-linecap="round"/><path d="M24 10 l8 -6 l4 4 l-6 8z" fill="#8f9aa3"/><path d="M5 30h8v6H5z" fill="#a7834a"/>',
+ scissors:'<circle cx="10" cy="30" r="5" fill="none" stroke="#c8371e" stroke-width="3"/><circle cx="22" cy="32" r="5" fill="none" stroke="#c8371e" stroke-width="3"/><path d="M13 26 L32 6M19 28 L34 10" stroke="#b9c7c4" stroke-width="3"/>',
+ rake:'<path d="M30 36 L14 10" stroke="#c9a46a" stroke-width="3"/><path d="M4 12 L22 4" stroke="#c9a46a" stroke-width="3"/><path d="M6 12v6M10 10v6M14 9v6M18 7v6M22 5v6" stroke="#c9a46a" stroke-width="2"/>'};
+const CLUES={
+ letter:['祖母的信','給我的孫子：<br>鎮上的人都說，白萩屋藏著「月見金」。他們只說對了一半。<br>寶物在哪裡，我用小時候教你的那些遊戲藏起來了。一道線索接一道，跟著走就會找到。<br><b>第一道：</b>我每天「午後二時」喝茶。那個時辰，就是打開我櫃子的那一格。<br>——澄'],
+ clock:['和時計（柱上的老鐘）','鐘面不是數字，是十二支。每一支管兩個小時：<table><tr><td>子 鼠 23–1 時</td><td>午 馬 11–13 時</td></tr><tr><td>丑 牛 1–3 時</td><td>未 羊 13–15 時</td></tr><tr><td>寅 虎 3–5 時</td><td>申 猴 15–17 時</td></tr><tr><td>卯 兔 5–7 時</td><td>酉 雞 17–19 時</td></tr><tr><td>辰 龍 7–9 時</td><td>戌 狗 19–21 時</td></tr><tr><td>巳 蛇 9–11 時</td><td>亥 豬 21–23 時</td></tr></table>鐘的背面還刻著方位：<b>子＝北　卯＝東　午＝南　酉＝西</b>'],
+ note2:['抽屜裡的字條','<b>第二道：</b>井底的竹筒裡，有我寫給你的信。'],
+ acro:['井底竹筒裡的信','<div class="tate">鹿兒島的親戚寄來新茶，我留了一罐給你。<br>威風凜凜的黑川先生又來問房子的事了。<br>裡裡外外，他都想看一遍，我沒讓他進門。<br>有些東西，不是用錢買得到的。<br>倉庫裡的老東西，我都捨不得丟。<br>鑰匙這種東西，我總是藏得連自己都忘了。<br>——澄　還記得小時候我們玩的藏頭遊戲嗎？</div>'],
+ saiji:['歲時記（記季節詞語的書）','翻開的那頁用紅筆圈了起來：<table><tr><td>春</td><td>梅、櫻、油菜花</td></tr><tr><td>夏</td><td>紫陽花、牽牛花、螢</td></tr><tr><td>秋</td><td>萩、紅葉、芒草</td></tr><tr><td>冬</td><td>椿、水仙、雪</td></tr></table>'],
+ boxrule:['祕密箱上的刻字','「四季之箱」<br>從<b>春天</b>開始，依季節的順序推開四塊木片。<br>順序錯了，木片會全部彈回原位。'],
+ note4:['祕密箱裡的字條','<b>第四道：</b>去後山的稻荷神社，求一支「尋物」的籤。<br>後門被舊繩子綁死了，剪開就好。'],
+ sangaku:['算額（神社裡掛的算術題匾額）','「鶴與龜同在一池。<br>頭，共<b>十</b>個；腳，共<b>三十二</b>隻。<br>問：龜幾隻？鶴幾隻？」<br><br>匾額下方的小字：<br>求「尋物」之籤者，籤號＝<b>龜的數目、鶴的數目</b>，依序寫成兩位數。<br>（例：龜 2、鶴 8，就抽 28 號。但這個例子算不出三十二隻腳。）'],
+ kuji:['第六十四番籤　大吉','願望：終將實現。<br>等人：已在身邊。<br>尋物：自竹林<b>地藏</b>起，<br><b>卯</b>三步，<b>子</b>二步，<b>酉</b>一步，<b>子</b>一步。<br>所止之處，掘之。'],
+ note6:['鐵盒裡的字條','<b>最後一道：</b>在月光下，把三片地圖拼起來。<br>茶室的圓窗，月亮最亮。'],
+ map:['完整寶圖','三片地圖拼起來，道路從白萩屋一路連到月見池。<br><b>X</b> 畫在池上小橋旁的石燈籠。<br>生肖印由北到南：<b>兔、雞、龍</b>。'],
+ lockrule:['石燈籠底座的轉盤','三個石環，每環刻著十二支。<br>「依寶圖上的生肖印，由北到南，轉動三環。」'],
+ truth:['祖母最後的信','你找到了。<br>白萩屋的「月見金」，是曾祖父留下的一千兩。六十年前那場大火燒掉了半個霞野町，我把金子一點一點換成錢：學校的屋頂、鄰居的債，後來又成立了「白萩獎學金」。<br>帳簿上每一筆都寫著。你翻到最後一頁看看。<br>……對，你大學四年的那筆匿名獎學金，也是。<br>金子只剩箱底這一枚了。但白萩屋真正的寶物，從來不在這個箱子裡。<br>房子要賣要留，都由你決定。<br>——澄']};
+const ENDS={
+ E1:['你是我的寶','真結局','拒絕黑川，並找齊五隻紙鶴。'],
+ E2:['月見之夜','好結局','屋裡還有沒找到的東西。'],
+ E3:['賣掉的月亮','壞結局','黑川出了很好的價錢。']};
+const ORDER=['E1','E2','E3'];
+function fresh(){return{room:'ima',f:{},inv:[],sel:null,clues:[],cranes:[],choice:null,hints:0,hk:'',ht:0,kuji:[0,0],ring:[0,0,0],bx:0,dug:[],mo:[2,0,1],mf:[0,1,0],msg:''}}
+let S=fresh();
+const has=i=>S.inv.includes(i);
+const give=i=>{if(!has(i))S.inv.push(i)};
+const take=i=>{S.inv=S.inv.filter(x=>x!==i);if(S.sel===i)S.sel=null};
+const clue=c=>{if(!S.clues.includes(c))S.clues.push(c)};
+const crane=n=>{if(!S.cranes.includes(n)){S.cranes.push(n);beep('crane');return true}return false};
+function save(){ls.set(KEY,JSON.stringify(S))}
+function endsGot(){try{return JSON.parse(ls.get(EK)||'[]')}catch(e){return[]}}
+function say(t){S.msg=t}
+function cps(){try{return JSON.parse(ls.get(CK)||'{}')||{}}catch(e){return{}}}
+function cpSave(){const c=cps();const x=JSON.parse(JSON.stringify(S));delete x.f.ended;x.sel=null;x.choice=null;c.c1=x;ls.set(CK,JSON.stringify(c))}
+function cpList(){const c=cps().c1;if(!c)return'';return`<h2>從抉擇點開始</h2><p class="sub" style="margin-top:0">不用從頭玩，直接回到黑川出現的那一刻，物品和紙鶴都會保留。</p><div class="ends"><button class="end" data-cp="1" style="text-align:left;width:100%;color:inherit;font:inherit;cursor:pointer"><b style="color:var(--gold)">最後抉擇</b><span>地下石室，黑川帶著合約來了。</span><span>紙鶴 ${c.cranes.length}/5</span></button></div>`}
+function bindCp(el){el.querySelectorAll('[data-cp]').forEach(b=>b.onclick=loadCp)}
+function loadCp(){const c=cps().c1;if(!c)return;ac();S=Object.assign(fresh(),JSON.parse(JSON.stringify(c)));hideOv();S.room='muro';say('樓梯上傳來腳步聲。');save();render();openKuro()}
+
+/* ---------- audio ---------- */
+let AC=null,snd=ls.get(SK)!=='0',bugT=null;
+function ac(){if(!snd)return null;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();bugs()}if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+function bugs(){clearInterval(bugT);bugT=setInterval(()=>{if(!snd||!AC||document.hidden)return;const r=S.room;if(r==='muro'||r==='kura'||r==='ima')return;for(let i=0;i<3;i++)tone(4200+Math.random()*300,.05,'triangle',.012,i*.09)},2600)}
+function tone(fr,dur,type,vol,delay){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(delay||0);o.type=type||'sine';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.15,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function beep(k){if(k==='ok'){tone(587,.3,'triangle');tone(880,.45,'triangle',.12,.12)}else if(k==='no'){tone(160,.2,'square',.06)}else if(k==='crane'){[784,988,1175].forEach((f,i)=>tone(f,.6,'sine',.1,i*.1))}else if(k==='tap'){tone(420,.06,'triangle',.05)}else if(k==='big'){[440,523,659,880].forEach((f,i)=>tone(f,1.4,'triangle',.1,i*.18))}else if(k==='bell'){[1320,1980].forEach((f,i)=>tone(f,1.2,'sine',.08,i*.05))}else if(k==='shishi'){tone(220,.15,'square',.08);tone(140,.2,'triangle',.1,.02)}}
+function setSnd(v){snd=v;ls.set(SK,v?'1':'0');if(v)ac()}
+
+/* ---------- scenes ---------- */
+const H=(id,x,y,w,h,r)=>`<rect class="h" data-h="${id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||8}"/>`;
+const GRAD=`<defs>
+<linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1226"/><stop offset="1" stop-color="#2a3a66"/></linearGradient>
+<linearGradient id="gWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4a66"/><stop offset="1" stop-color="#132238"/></linearGradient>
+<radialGradient id="gMoon"><stop offset="0" stop-color="#fff6d6"/><stop offset=".55" stop-color="#f3d27a"/><stop offset="1" stop-color="#f3d27a" stop-opacity="0"/></radialGradient>
+<radialGradient id="gGlow"><stop offset="0" stop-color="#ffd987" stop-opacity=".85"/><stop offset="1" stop-color="#ffc85a" stop-opacity="0"/></radialGradient>
+<pattern id="pTat" width="250" height="125" patternUnits="userSpaceOnUse"><rect width="250" height="125" fill="#b3a66c"/><path d="M0 0h250M0 125h250" stroke="#4a3f22" stroke-width="10"/><path d="M0 30h250M0 70h250M0 100h250" stroke="#a39760" stroke-width="2"/></pattern>
+<pattern id="pShoji" width="60" height="80" patternUnits="userSpaceOnUse"><rect width="60" height="80" fill="#efe6cc"/><path d="M0 0h60v80" fill="none" stroke="#7a5a3a" stroke-width="5"/></pattern>
+<pattern id="pGravel" width="200" height="40" patternUnits="userSpaceOnUse"><rect width="200" height="40" fill="#8a8678"/><path d="M0 20 Q50 10 100 20 T200 20" stroke="#a7a395" stroke-width="3" fill="none"/></pattern>
+<pattern id="pStone" width="140" height="80" patternUnits="userSpaceOnUse"><rect width="140" height="80" fill="#4b473e"/><path d="M0 40h140M0 80h140M70 0v40M0 40v40M140 40v40" stroke="#2a2822" stroke-width="5"/></pattern>
+<pattern id="pBam" width="30" height="200" patternUnits="userSpaceOnUse"><rect width="30" height="200" fill="#8a7a48"/><rect x="0" width="4" height="200" fill="#5f5230"/><rect y="90" width="30" height="6" fill="#5f5230"/></pattern>
+</defs>`;
+const craneSvg=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-22 4 L0 -6 L22 4 L0 10Z" fill="#fff7e8" stroke="#c9b28c" stroke-width="1.5"/><path d="M0 -6 L-6 -26 L0 -8 L6 -26Z" fill="#f6e0d2" stroke="#c9b28c" stroke-width="1.2"/><path d="M-22 4 L-30 -10 L-26 -12" fill="none" stroke="#c9b28c" stroke-width="2.5"/></g>`;
+const toro=(x,y,s,lit)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-8" y="40" width="16" height="50" fill="#6d6a5e"/><rect x="-26" y="86" width="52" height="12" fill="#5d5a4e"/><rect x="-20" y="30" width="40" height="12" fill="#6d6a5e"/><rect x="-14" y="2" width="28" height="28" fill="${lit?'#ffe7a1':'#2a2a24'}" stroke="#6d6a5e" stroke-width="6"/><path d="M-34 4 L0 -18 L34 4Z" fill="#7d7a6e"/><circle cx="0" cy="-22" r="5" fill="#7d7a6e"/></g>`;
+
+function sIma(){const f=S.f;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1200" fill="#b9a27a"/><rect x="-600" y="-600" width="2200" height="660" fill="#3a2a1c"/>
+<rect x="-600" y="40" width="2200" height="30" fill="#4a3322"/>
+<rect x="-600" y="580" width="2200" height="1100" fill="url(#pTat)"/><rect x="-600" y="572" width="2200" height="16" fill="#4a3322"/>
+<rect x="50" y="80" width="260" height="500" fill="#a58d64"/><rect x="40" y="560" width="280" height="22" fill="#5c4029"/>
+<rect x="128" y="100" width="104" height="18" fill="#5c4029"/><rect x="134" y="118" width="92" height="350" fill="#efe6d0" stroke="#7a5a3a" stroke-width="4"/>
+<circle cx="180" cy="200" r="34" fill="#f3d27a" opacity=".8"/><text x="180" y="300" font-size="54" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">月</text><text x="180" y="360" font-size="28" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC">見</text><rect x="128" y="466" width="104" height="14" fill="#5c4029"/>
+${!S.cranes.includes(0)?`<path d="M222 470 L238 478 L224 486Z" fill="#fff7e8" stroke="#c9b28c" stroke-width="1.5"/>`:''}
+<rect x="345" y="0" width="50" height="580" fill="#5c4029"/>
+<rect x="320" y="150" width="100" height="250" rx="8" fill="#4a3322" stroke="#2c1d12" stroke-width="5"/>
+<circle cx="370" cy="220" r="42" fill="#efe6d0" stroke="#c9a46a" stroke-width="4"/>${SHI.map((z,i)=>{const a=(i*30-90)*Math.PI/180;return`<text x="${370+33*Math.cos(a)}" y="${226+33*Math.sin(a)}" font-size="11" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC">${z[0]}</text>`}).join('')}
+<path d="M370 220 L370 196 M370 220 L388 232" stroke="#2a2118" stroke-width="3" stroke-linecap="round"/>
+<rect x="352" y="280" width="36" height="100" fill="#2c1d12"/><path d="M370 285 V360" stroke="#c9a46a" stroke-width="2"/><circle cx="370" cy="362" r="10" fill="#c9a46a"/>
+${!f.lantern?`<g class="sway"><path d="M500 60 V100" stroke="#222" stroke-width="3"/><rect x="478" y="100" width="44" height="12" fill="#222"/><ellipse cx="500" cy="168" rx="42" ry="58" fill="#f4ecd8"/>${[0,1,2,3,4].map(i=>`<path d="M459 ${128+i*20} Q500 ${124+i*20} 541 ${128+i*20}" stroke="#d1c6ad" stroke-width="2" fill="none"/>`).join('')}<text x="500" y="182" font-size="34" text-anchor="middle" fill="#c8371e" font-family="Noto Serif TC" font-weight="900">萩</text><rect x="478" y="222" width="44" height="12" fill="#222"/></g>`:''}
+${f.amado?`<rect x="580" y="80" width="390" height="500" fill="url(#gSky)"/><circle cx="830" cy="200" r="110" fill="url(#gMoon)"/><circle cx="830" cy="200" r="52" fill="#fff3c8"/><path d="M580 430 h390 v150 h-390z" fill="#1d2a20"/><rect x="580" y="380" width="390" height="70" fill="url(#pBam)"/>`:`<rect x="580" y="80" width="390" height="500" fill="#5a3f28"/>${[0,1,2,3,4,5].map(i=>`<rect x="${588+i*64}" y="86" width="56" height="488" fill="#6b4a30" stroke="#3a2716" stroke-width="3"/>`).join('')}<rect x="760" y="300" width="30" height="40" rx="4" fill="#c9a46a"/>`}
+<rect x="570" y="70" width="410" height="520" fill="none" stroke="#3a2716" stroke-width="14"/>
+<rect x="40" y="620" width="250" height="280" fill="#6b4a30" stroke="#2c1d12" stroke-width="6"/>
+${[0,1,2].map(r=>[0,1,2,3].map(c=>`<rect x="${52+c*58}" y="${632+r*88}" width="52" height="80" fill="${f.tansu&&r===1&&c===3?'#2c1d12':'#7a5638'}" stroke="#3a2716" stroke-width="3"/><circle cx="${78+c*58}" cy="${672+r*88}" r="6" fill="#c9a46a"/>`).join('')).join('')}
+<ellipse cx="520" cy="800" rx="170" ry="44" fill="#5c4029"/><ellipse cx="520" cy="790" rx="170" ry="44" fill="#7a5638"/><rect x="420" y="820" width="16" height="70" fill="#4a3322"/><rect x="604" y="820" width="16" height="70" fill="#4a3322"/>
+<rect x="470" y="770" width="90" height="34" fill="#f1e8d6" transform="rotate(-6 515 787)"/><path d="M484 780h60M484 792h48" stroke="#8a7658" stroke-width="3" transform="rotate(-6 515 787)"/><rect x="580" y="768" width="26" height="20" rx="3" fill="#4a6a5a"/>
+<rect x="760" y="640" width="200" height="260" fill="#1d150e" stroke="#c9a46a" stroke-width="4"/><path d="M760 640 l100 -40 l100 40z" fill="#2c1d12"/><rect x="785" y="670" width="150" height="130" fill="#3a2716"/><rect x="845" y="700" width="30" height="50" fill="#c9a46a" opacity=".6"/><rect x="790" y="820" width="140" height="40" fill="#4a3322" stroke="#c9a46a" stroke-width="2"/><circle cx="860" cy="840" r="5" fill="#c9a46a"/>
+`+H('scroll',110,90,140,400)+H('clock',310,140,120,260)+H('lantern',440,50,120,200)+H('amado',570,250,410,340)+H('amadoTop',570,70,410,180)+H('tansu',30,610,270,300)+H('letter',360,730,320,140)+H('butsu',750,590,220,320)}
+
+function sNiwa(){const f=S.f;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1200" fill="#0b1226"/><rect x="-600" y="0" width="2200" height="600" fill="url(#gSky)"/>
+<circle cx="170" cy="130" r="150" fill="url(#gMoon)" opacity=".7"/><circle cx="170" cy="130" r="58" fill="#fff3c8"/>
+<path d="M-600 330 Q200 250 480 320 T1600 300 V600 H-600Z" fill="#14202a"/>
+<rect x="-600" y="360" width="2200" height="170" fill="url(#pBam)"/><rect x="-600" y="355" width="2200" height="14" fill="#5f5230"/>
+<rect x="-600" y="520" width="2200" height="1100" fill="url(#pGravel)"/>
+<g><rect x="20" y="250" width="250" height="370" fill="#e9e4d6"/><path d="M0 260 L145 170 L290 260Z" fill="#1d1d22"/><rect x="0" y="250" width="290" height="16" fill="#2a2a30"/><rect x="20" y="560" width="250" height="60" fill="#2a2a30"/><path d="M20 470h250M20 490h250" stroke="#2a2a30" stroke-width="4" stroke-dasharray="12 8"/>
+<rect x="95" y="400" width="100" height="160" fill="${f.kura?'#0c0a08':'#3a3a40'}" stroke="#1d1d22" stroke-width="6"/>${f.kura?'':'<rect x="132" y="460" width="26" height="30" rx="4" fill="#8f9aa3"/>'}<circle cx="145" cy="320" r="26" fill="none" stroke="#2a2a30" stroke-width="5"/><text x="145" y="330" font-size="26" text-anchor="middle" fill="#2a2a30" font-family="Noto Serif TC" font-weight="900">萩</text></g>
+<rect x="450" y="380" width="110" height="160" fill="${f.gate?'#0b1226':'#6b4a30'}" stroke="#3a2716" stroke-width="6"/>${f.gate?'<path d="M470 540 L505 400 L540 540" stroke="#4b473e" stroke-width="6" fill="none"/>':'<path d="M450 410 L560 520 M560 410 L450 520" stroke="#c9a46a" stroke-width="9"/><circle cx="505" cy="465" r="12" fill="#a7834a"/>'}
+${!has('rake')&&!f.rakeTaken?'<path d="M420 560 L380 370" stroke="#c9a46a" stroke-width="7"/><path d="M350 378 L410 360" stroke="#c9a46a" stroke-width="7"/>':''}
+<g><rect x="300" y="470" width="14" height="140" fill="#4a3322"/><rect x="398" y="470" width="14" height="140" fill="#4a3322"/><path d="M285 480 L356 440 L427 480Z" fill="#3a2716"/><ellipse cx="356" cy="610" rx="66" ry="16" fill="#4b473e"/><rect x="290" y="580" width="132" height="34" fill="#6d6a5e"/><ellipse cx="356" cy="580" rx="66" ry="14" fill="#2a2822"/><path d="M356 480 V545" stroke="#c9a46a" stroke-width="3"/><rect x="342" y="540" width="28" height="22" fill="#6b4a30"/></g>
+${toro(460,560,.9,f.map)}
+<g><rect x="610" y="610" width="120" height="40" rx="12" fill="#6d6a5e"/><ellipse cx="670" cy="612" rx="54" ry="10" fill="#2f4a66"/><path d="M700 560 L620 600" stroke="#8a9a48" stroke-width="16" stroke-linecap="round"/><rect x="710" y="570" width="10" height="40" fill="#6b5a30"/></g>
+<ellipse cx="520" cy="830" rx="330" ry="120" fill="#4b473e"/><ellipse cx="520" cy="825" rx="310" ry="104" fill="url(#gWater)"/><ellipse cx="560" cy="800" rx="70" ry="14" fill="#fff3c8" opacity=".25"/>
+<path d="M500 840 Q590 760 680 840" stroke="#a33a2a" stroke-width="18" fill="none"/><path d="M500 840 Q590 774 680 840" stroke="#c8543a" stroke-width="5" fill="none"/>
+${toro(720,720,.9,f.lid)}${f.lid?'<rect x="690" y="808" width="60" height="16" fill="#0a0806"/>':''}
+${!S.cranes.includes(1)?`<ellipse cx="380" cy="868" rx="36" ry="10" fill="#3f6a3a"/>${craneSvg(380,856,.9)}`:'<ellipse cx="380" cy="868" rx="36" ry="10" fill="#3f6a3a"/>'}
+<g><rect x="770" y="320" width="210" height="240" fill="#c9b690"/><path d="M750 330 Q875 230 1000 330Z" fill="#7a6a3e"/><circle cx="875" cy="430" r="52" fill="${f.map?'#ffe7a1':'#f3e3b0'}" stroke="#5c4029" stroke-width="6"/><path d="M875 378v104M823 430h104" stroke="#5c4029" stroke-width="3"/><rect x="900" y="500" width="50" height="50" fill="#3a2716"/></g>
+${toro(880,640,.8,false)}
+<rect x="-600" y="940" width="2200" height="700" fill="#5c4029"/><path d="M-600 942h2200" stroke="#3a2716" stroke-width="6"/><text x="500" y="985" font-size="22" text-anchor="middle" fill="#efe6d0" font-family="Noto Sans TC">↓ 回茶間</text>
+`+H('kura',20,170,260,450)+H('gate',440,370,130,180)+H('rake',340,350,90,220)+H('well',280,430,150,200)+H('lA',425,530,75,110)+H('shishi',600,550,140,110)+H('cha',760,240,230,320)+H('lC',840,610,80,110)+H('pond',190,700,470,240)+H('lB',680,690,90,130)+H('house',0,930,1000,70)}
+
+function sKura(){const f=S.f,L=f.kuraLit;let o=GRAD+`
+<rect x="-600" y="-600" width="2200" height="1300" fill="#e4ddcc"/><rect x="-600" y="-600" width="2200" height="700" fill="#3a2a1e"/>
+${[0,1,2].map(i=>`<rect x="-600" y="${110+i*190}" width="2200" height="20" fill="#3a2a1e"/>`).join('')}<rect x="300" y="100" width="24" height="600" fill="#3a2a1e"/><rect x="660" y="100" width="24" height="600" fill="#3a2a1e"/>
+<rect x="-600" y="700" width="2200" height="900" fill="#5c4029"/>${[0,1,2,3,4].map(i=>`<path d="M-600 ${720+i*60}h2200" stroke="#4a3322" stroke-width="3"/>`).join('')}
+<rect x="40" y="180" width="230" height="400" fill="#4a3322"/>${[0,1,2].map(r=>`<rect x="40" y="${300+r*120}" width="230" height="12" fill="#2c1d12"/>${[0,1,2,3,4,5].map(c=>`<rect x="${52+c*34}" y="${210+r*120+(c%2)*8}" width="26" height="${90-(c%2)*8}" fill="${['#7a2a20','#2f4a66','#5a6a3a','#8a6a3a','#4a3a5a','#2a2a2a'][(c+r)%6]}"/>`).join('')}`).join('')}
+<rect x="92" y="430" width="30" height="82" fill="#c9a46a"/><text x="107" y="490" font-size="16" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" writing-mode="tb">歲時</text>
+<rect x="60" y="720" width="300" height="150" fill="#4a2e1e" stroke="#2c1d12" stroke-width="6"/><rect x="50" y="700" width="320" height="30" fill="#5c3a24"/><rect x="190" y="740" width="40" height="30" fill="#c9a46a"/>
+${f.tools?'<rect x="70" y="730" width="280" height="10" fill="#120c07"/>':''}
+<rect x="420" y="640" width="200" height="16" fill="#6b4a30"/><rect x="436" y="656" width="14" height="80" fill="#4a3322"/><rect x="590" y="656" width="14" height="80" fill="#4a3322"/>
+${f.box?'<rect x="470" y="580" width="100" height="60" fill="#2a1d12" stroke="#f3d27a" stroke-width="2"/>':'<rect x="470" y="580" width="100" height="60" fill="#8a6a48" stroke="#2c1d12" stroke-width="3"/><path d="M470 600h100M470 620h100M495 580v60M520 580v60M545 580v60" stroke="#6b4a30" stroke-width="4"/>'}
+<g><rect x="770" y="680" width="140" height="40" fill="#2c1d12"/><path d="M790 440 h100 l10 240 h-120z" fill="#3a3a40"/>${[0,1,2,3,4].map(i=>`<path d="M790 ${470+i*40} h110" stroke="#a33a2a" stroke-width="5"/>`).join('')}<path d="M780 400 Q840 330 900 400 Z" fill="#2a2a30"/><path d="M800 380 L760 300 M880 380 L920 300" stroke="#c9a46a" stroke-width="8"/><rect x="815" y="400" width="50" height="40" fill="#1a1a1e"/><path d="M760 420 h160 v20 h-160z" fill="#2a2a30"/>
+${!S.cranes.includes(2)?craneSvg(840,350,1):''}</g>
+<rect x="420" y="880" width="160" height="120" fill="#0b1226"/><text x="500" y="955" font-size="22" text-anchor="middle" fill="#a9b0c2" font-family="Noto Sans TC">↓ 庭園</text>`;
+if(!L)o+=`<rect x="-600" y="-600" width="2200" height="2200" fill="#030407" opacity=".94"/><path d="M420 880h160v120H420z" fill="#4a5a80" opacity=".4"/><text x="500" y="520" fill="#7a86a8" font-size="28" text-anchor="middle" font-family="Noto Sans TC">倉庫裡沒有窗，一片漆黑。</text>`+H('dark',0,0,1000,870)+H('out',400,870,200,130);
+else o+=`<circle cx="500" cy="560" r="520" fill="url(#gGlow)" opacity=".22"/>`+H('shelf',30,170,250,420)+H('chest',40,690,340,190)+H('box',420,560,200,100)+H('armor',740,280,200,460)+H('out',400,870,200,130);
+return o}
+
+function sCha(){const f=S.f;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1200" fill="#c9b690"/><rect x="-600" y="-600" width="2200" height="640" fill="#4a3a24"/><rect x="-600" y="30" width="2200" height="20" fill="#3a2716"/>
+<rect x="-600" y="640" width="2200" height="1000" fill="url(#pTat)"/><rect x="-600" y="632" width="2200" height="14" fill="#3a2716"/>
+<circle cx="560" cy="330" r="220" fill="#3a2716"/><circle cx="560" cy="330" r="206" fill="${f.map?'#fff0c0':'#e8dcb4'}"/>
+<g opacity=".55">${[0,1,2,3,4,5,6].map(i=>`<path d="M${380+i*60} 120v420" stroke="#7a5a3a" stroke-width="4"/>`).join('')}${[0,1,2,3,4,5].map(i=>`<path d="M340 ${160+i*70}h440" stroke="#7a5a3a" stroke-width="4"/>`).join('')}</g>
+<circle cx="610" cy="270" r="70" fill="#fffbe8" opacity=".75"/>
+<path d="M360 540 Q560 600 760 540" fill="none"/>
+${f.map?'<path d="M400 640 L380 990 H740 L720 640Z" fill="#fff3c8" opacity=".18"/>':''}
+<rect x="40" y="100" width="190" height="540" fill="#a58d64"/><rect x="30" y="620" width="210" height="24" fill="#5c4029"/>
+<rect x="90" y="140" width="90" height="16" fill="#5c4029"/><rect x="96" y="156" width="78" height="310" fill="#efe6d0" stroke="#7a5a3a" stroke-width="4"/><text x="135" y="220" font-size="36" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">一</text><text x="135" y="290" font-size="36" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">期</text><text x="135" y="360" font-size="36" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">一</text><text x="135" y="430" font-size="36" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="900">會</text>
+<path d="M135 560 q-20 -60 0 -80 q20 20 0 80" fill="#6a2a4a"/><rect x="120" y="560" width="30" height="50" rx="8" fill="#3a5a4a"/>
+<rect x="480" y="760" width="160" height="160" fill="#2a2118"/><rect x="492" y="772" width="136" height="136" fill="#6d6a5e"/><ellipse cx="560" cy="780" rx="70" ry="22" fill="#1d1d22"/><path d="M500 790 Q560 880 620 790Z" fill="#1d1d22"/><rect x="545" y="740" width="30" height="18" rx="4" fill="#3a3a40"/>
+<rect x="830" y="820" width="140" height="140" fill="#0b1226" stroke="#3a2716" stroke-width="8"/><text x="900" y="900" font-size="20" text-anchor="middle" fill="#a9b0c2" font-family="Noto Sans TC">↘ 出去</text>
+`+H('window',340,110,440,440,200)+H('scroll',60,120,170,500)+H('kama',470,720,180,210)+H('out',820,810,170,170)}
+
+function sJinja(){const f=S.f;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="1200" fill="#0b1226"/><rect x="-600" y="0" width="2200" height="620" fill="url(#gSky)"/>
+<circle cx="840" cy="110" r="120" fill="url(#gMoon)" opacity=".6"/><circle cx="840" cy="110" r="46" fill="#fff3c8"/>
+<path d="M-600 300 Q-100 160 200 260 Q420 120 640 240 Q860 140 1600 260 V620 H-600Z" fill="#0f1a1a"/>
+<rect x="-600" y="600" width="2200" height="1000" fill="#4b473e"/><path d="M-600 600h2200" stroke="#2a2822" stroke-width="6"/>
+<g><path d="M260 250 L500 170 L740 250Z" fill="#2a2a30"/><rect x="290" y="250" width="420" height="260" fill="#6b4a30"/><rect x="290" y="250" width="420" height="20" fill="#3a2716"/><rect x="310" y="500" width="380" height="30" fill="#5c4029"/>
+<rect x="320" y="300" width="150" height="100" fill="#d8c89c" stroke="#3a2716" stroke-width="6"/><text x="395" y="330" font-size="16" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC" font-weight="700">算額</text><circle cx="360" cy="365" r="12" fill="none" stroke="#2a2118" stroke-width="2"/><ellipse cx="420" cy="368" rx="18" ry="11" fill="none" stroke="#2a2118" stroke-width="2"/><path d="M340 385h110" stroke="#2a2118" stroke-width="2"/>
+<path d="M500 250 V420" stroke="#c9a46a" stroke-width="8"/><path d="M490 250 V420" stroke="#e0533a" stroke-width="4"/><circle cx="500" cy="262" r="20" fill="#d9a63f"/>
+<rect x="440" y="440" width="120" height="60" fill="#4a3322" stroke="#2c1d12" stroke-width="4"/><path d="M450 450h100M450 462h100M450 474h100" stroke="#2c1d12" stroke-width="3"/>
+<rect x="580" y="390" width="80" height="100" rx="6" fill="#8a6a48" stroke="#3a2716" stroke-width="4"/><path d="M620 390 v-30" stroke="#d9c89c" stroke-width="6"/><text x="620" y="450" font-size="18" text-anchor="middle" fill="#f1e8d6" font-family="Noto Serif TC" writing-mode="tb">籤</text></g>
+<g><rect x="200" y="740" width="90" height="40" fill="#6d6a5e"/><path d="M210 740 q10 -120 40 -160 q10 -40 20 0 q30 40 30 160z" fill="#d8d4c4"/><path d="M240 600 l-8 -24 l14 12 l10 -12 l-2 26z" fill="#d8d4c4"/><rect x="225" y="640" width="40" height="12" fill="#c8371e"/></g>
+<g><rect x="710" y="740" width="90" height="40" fill="#6d6a5e"/><path d="M720 740 q10 -120 40 -160 q10 -40 20 0 q30 40 30 160z" fill="#d8d4c4"/><path d="M750 600 l-8 -24 l14 12 l10 -12 l-2 26z" fill="#d8d4c4"/><rect x="735" y="640" width="40" height="12" fill="#c8371e"/></g>
+<g><path d="M860 560 h130 M860 620 h130" stroke="#3a2716" stroke-width="6"/><rect x="866" y="540" width="8" height="160" fill="#3a2716"/><rect x="976" y="540" width="8" height="160" fill="#3a2716"/>${[0,1,2,3,4,5].map(i=>`<rect x="${880+i*16}" y="${556+(i%2)*60}" width="9" height="22" fill="#f4ecd8"/>`).join('')}${!S.cranes.includes(3)?craneSvg(930,600,.7):''}</g>
+<rect x="150" y="80" width="40" height="920" fill="#c8371e"/><rect x="810" y="80" width="40" height="920" fill="#c8371e"/><path d="M60 70 Q500 40 940 70 L950 110 Q500 80 50 110Z" fill="#2a1a16"/><rect x="100" y="150" width="800" height="28" fill="#c8371e"/>
+<path d="M0 560 L120 520 V780 L0 820Z" fill="#14231a"/><text x="60" y="690" font-size="20" text-anchor="middle" fill="${f.kuji?'#a9d1a0':'#5f6a6a'}" font-family="Noto Sans TC" writing-mode="tb">竹林</text>
+<path d="M300 880h400l40 120H260z" fill="#6d6a5e"/><text x="500" y="955" font-size="22" text-anchor="middle" fill="#efe6d0" font-family="Noto Sans TC">↓ 回庭園</text>
+`+H('sangaku',310,290,170,120)+H('bell',475,180,50,250)+H('saisen',430,430,140,80)+H('kujibox',570,350,100,150)+H('foxL',195,560,110,230)+H('foxR',705,560,110,230)+H('rack',850,520,150,200)+H('path',0,500,140,330)+H('steps',300,870,400,130)}
+
+const DIG=[1,2];
+function sTake(){const f=S.f;let st='';for(let i=0;i<22;i++){const x=(i*53+i*i*7)%1100-50,w=26+(i%4)*8,c=['#3f6a3a','#4f7a42','#2f5a32','#5a8a4a'][i%4];st+=`<rect x="${x}" y="-600" width="${w}" height="1500" fill="${c}"/>${[0,1,2,3,4].map(k=>`<rect x="${x}" y="${(k*170+i*37)%900}" width="${w}" height="6" fill="#1f3a1f"/>`).join('')}`}
+return GRAD+`<rect x="-600" y="-600" width="2200" height="2200" fill="#0e1a14"/><rect x="-600" y="-600" width="2200" height="1300" fill="#132a1c"/>
+${[0,1,2].map(i=>`<path d="M${200+i*260} -100 L${320+i*260} -100 L${420+i*240} 1000 L${300+i*240} 1000Z" fill="#fff3c8" opacity=".05"/>`).join('')}
+${st}<rect x="-600" y="700" width="2200" height="900" fill="#2d3a24"/><path d="M-600 700 Q500 660 1600 700" fill="#2d3a24"/>
+${[...Array(14)].map((_,i)=>`<ellipse cx="${(i*83)%1000}" cy="${740+(i*47)%220}" rx="${30+(i%3)*14}" ry="8" fill="#3d4a2e"/>`).join('')}
+${f.dig?'<ellipse cx="560" cy="800" rx="60" ry="20" fill="#1a140c"/><rect x="530" y="770" width="60" height="30" fill="#5a5a60"/>':''}
+<g><ellipse cx="140" cy="900" rx="70" ry="14" fill="#1a1a14"/><rect x="95" y="840" width="90" height="60" rx="6" fill="#6d6a5e"/><path d="M110 840 q-6 -110 30 -120 q36 10 30 120z" fill="#8a877a"/><circle cx="140" cy="705" r="30" fill="#8a877a"/><path d="M112 760 q28 40 56 0 l-4 30 h-48z" fill="#c8371e"/>
+${!S.cranes.includes(4)?`<path d="M90 690 L140 660 L190 690Z" fill="#c9a46a"/>${craneSvg(140,670,.55)}`:'<path d="M90 690 L140 660 L190 690Z" fill="#c9a46a"/>'}</g>
+<rect x="380" y="0" width="240" height="70" fill="#0b1226" opacity=".6"/><text x="500" y="45" font-size="22" text-anchor="middle" fill="#a9b0c2" font-family="Noto Sans TC">↑ 回神社</text>
+`+H('ground',240,640,760,360)+H('jizo',60,640,170,280)+H('out',380,0,240,80)}
+
+function sMuro(){const f=S.f;return GRAD+`
+<rect x="-600" y="-600" width="2200" height="2200" fill="url(#pStone)"/><rect x="-600" y="-600" width="2200" height="2200" fill="#000" opacity=".35"/>
+<rect x="-600" y="760" width="2200" height="900" fill="#2a2822"/>
+${[0,1,2,3,4].map(i=>`<path d="M${720+i*50} ${60+i*90} h220 v40 h-220z" fill="#5d5a4e" stroke="#2a2822" stroke-width="4"/>`).join('')}
+<path d="M760 0 h240 v40 h-240z" fill="#fff3c8" opacity=".25"/>
+<circle cx="500" cy="600" r="420" fill="url(#gGlow)" opacity=".25"/>
+<rect x="140" y="560" width="30" height="80" fill="#efe6d0"/><ellipse cx="155" cy="548" rx="8" ry="16" fill="#ffb347"/><circle cx="155" cy="548" r="60" fill="url(#gGlow)" opacity=".5"/>
+<g><rect x="330" y="${f.chest?560:600}" width="340" height="${f.chest?40:0}" fill="#3a2716" transform="${f.chest?'rotate(-8 330 600)':''}"/><rect x="330" y="600" width="340" height="190" fill="#4a2e1e" stroke="#1a110a" stroke-width="6"/>${f.chest?'<rect x="345" y="606" width="310" height="40" fill="#120c07"/><ellipse cx="500" cy="626" rx="26" ry="12" fill="#f3d27a"/>':'<rect x="330" y="600" width="340" height="40" fill="#5c3a24" stroke="#1a110a" stroke-width="4"/>'}${[0,1,2].map(i=>`<rect x="${360+i*120}" y="600" width="18" height="190" fill="#3a3a40"/>`).join('')}<circle cx="500" cy="710" r="30" fill="none" stroke="#c9a46a" stroke-width="5"/><text x="500" y="720" font-size="26" text-anchor="middle" fill="#c9a46a" font-family="Noto Serif TC" font-weight="900">萩</text></g>
+<rect x="60" y="200" width="200" height="140" fill="#3b382f"/><text x="160" y="260" font-size="18" text-anchor="middle" fill="#a9a28c" font-family="Noto Serif TC">白萩屋</text><text x="160" y="295" font-size="16" text-anchor="middle" fill="#a9a28c" font-family="Noto Serif TC">天保三年 築</text>
+<text x="860" y="30" font-size="20" text-anchor="middle" fill="#efe6d0" font-family="Noto Sans TC">↑ 回庭園</text>
+`+H('chest',320,540,360,260)+H('stone',50,190,220,160)+H('out',700,0,300,320)}
+
+const SCN={ima:sIma,niwa:sNiwa,kura:sKura,cha:sCha,jinja:sJinja,take:sTake,muro:sMuro};
+
+/* ---------- rules ---------- */
+function unlocked(r){const f=S.f;return r==='ima'||((r==='niwa'||r==='cha')&&f.amado)||(r==='kura'&&f.kura)||(r==='jinja'&&f.gate)||(r==='take'&&f.kuji)||(r==='muro'&&f.lid)}
+function go(r){S.room=r;S.sel=null;closeCU();const t={ima:'回到茶間。榻榻米上灑著一片月光。',niwa:'中秋的月亮又圓又亮。蟲聲很吵，池面一點風也沒有。',kura:'倉庫的門很重，裡面一股樟腦和舊紙的味道。',cha:'庭園一角的小茶室，要彎腰才進得來。',jinja:'石階盡頭是一座小小的稻荷神社。朱紅的鳥居在月光下發亮。',take:'竹林裡很暗，竹葉沙沙作響。小路邊站著一尊石地藏。',muro:'石階往下通到一間石室，牆角點著一截蠟燭。'};
+ if(r==='kura'&&!S.f.kuraLit)say(t.kura+'什麼都看不見。');else say(t[r]);beep('tap')}
+function craneMsg(n,where){return `${where}一隻<b>紙鶴</b>。翅膀內側好像寫了一個字……拆開一看：<b>「${CR[n]}」</b>。（紙鶴 ${S.cranes.length}/5）`}
+function TAP(id){const f=S.f,r=S.room;
+ switch(r+':'+id){
+ case'ima:letter':clue('letter');f.readLetter=1;openClue('letter');say('祖母的字。她說的「遊戲」，你隱約記得：小時候，她總是把點心藏起來，留紙條讓你找。');break;
+ case'ima:clock':clue('clock');openClue('clock');break;
+ case'ima:tansu':if(f.tansu)say('「未」那一格已經空了。');else openTansu();break;
+ case'ima:scroll':if(!S.cranes.includes(0)){crane(0);say(craneMsg(0,'掛軸下緣夾著'))}else say('掛軸上寫著「月見」，是祖母的字。');break;
+ case'ima:lantern':if(!f.lantern){f.lantern=1;give('lantern');say('你取下玄關的<b>提燈</b>。裡面有一截蠟燭，還沒點。')}break;
+ case'ima:butsu':if(!f.matches){f.matches=1;give('matches');say('佛壇前擺著祖母的照片，她在笑。下方的小抽屜裡有一盒<b>火柴</b>。')}else say('照片裡的祖母在笑。');break;
+ case'ima:amado':case'ima:amadoTop':if(f.amado){go('niwa');return}say('通往緣側的雨戶從裡面鎖著，鎖孔很小，需要鑰匙。');break;
+ case'niwa:house':go('ima');return;
+ case'niwa:kura':if(f.kura){go('kura');return}say('白牆黑瓦的倉庫，門上一把大鐵鎖。');break;
+ case'niwa:gate':if(f.gate){go('jinja');return}say('竹籬上的後門被粗麻繩一圈圈綁死了，結打得死緊。門外是往後山的石階。');break;
+ case'niwa:rake':if(!f.rakeTaken){f.rakeTaken=1;give('rake');say('你拿起靠在竹籬上的<b>竹耙</b>。')}break;
+ case'niwa:well':if(!f.well){f.well=1;clue('acro');openClue('acro');say('你轉動轆轤，吊桶升上來，裡面有個封了蠟的竹筒。竹筒裡是一封<b>直式</b>的信，要從右邊讀起。')}else openClue('acro');break;
+ case'niwa:shishi':if(!f.kurakey&&f.well){f.kurakey=1;give('kurakey');beep('shishi');say('你按住鹿威的竹筒，把水倒乾。竹筒底部卡著一把<b>倉庫鑰匙</b>！')}else{beep('shishi');say(f.kurakey?'鹿威「叩」地敲了一聲。':'這是「鹿威」：竹筒裝滿水就倒下來，「叩」地敲一下石頭，再翹回去。')}break;
+ case'niwa:pond':say(S.cranes.includes(1)?'池面映著月亮。':'月見池。池中央的荷葉上停著一個白白的小東西，手搆不到。');break;
+ case'niwa:lA':case'niwa:lC':say(f.map?'寶圖上的 X 不是這一座。':'一座長了青苔的石燈籠。');break;
+ case'niwa:lB':if(f.lid){go('muro');return}if(!f.map)say('小橋旁的石燈籠。底座好像刻著一圈一圈的東西，被青苔蓋住了。');else{clue('lockrule');openLock()}break;
+ case'niwa:cha':go('cha');return;
+ case'kura:dark':say('伸手不見五指。需要光。');break;
+ case'kura:out':go('niwa');return;
+ case'kura:shelf':clue('saiji');openClue('saiji');say('書架上有一本《歲時記》，夾著書籤。');break;
+ case'kura:chest':if(!f.tools){f.tools=1;give('shovel');give('scissors');say('長持裡是祖母的舊衣服，底下壓著一把<b>鏟子</b>和一把<b>剪刀</b>。')}else say('長持裡只剩舊衣服。');break;
+ case'kura:box':if(f.box)say('祕密箱已經空了。');else{clue('boxrule');openBox()}break;
+ case'kura:armor':if(!S.cranes.includes(2)){crane(2);say(craneMsg(2,'舊盔甲的頭盔上停著'))}else say('一套舊盔甲，祖母說是曾祖父的寶貝。');break;
+ case'cha:window':if(f.map)say('月光透過圓窗，照在拼好的寶圖上。');else if(['mapA','mapB','mapC'].every(has))openMap();else say(`月光從圓窗透進來，在榻榻米上畫了一個亮亮的圓。（地圖碎片 ${['mapA','mapB','mapC'].filter(has).length}/3）`);break;
+ case'cha:scroll':say('掛軸寫著「一期一會」。花入裡插著一枝萩花。');break;
+ case'cha:kama':say('爐上的茶釜是冷的。祖母以前每天下午兩點，就在這裡喝茶。');break;
+ case'cha:out':go('niwa');return;
+ case'jinja:sangaku':clue('sangaku');openClue('sangaku');break;
+ case'jinja:bell':beep('bell');say('你搖了搖鈴，清脆的鈴聲在林子裡散開。');break;
+ case'jinja:saisen':say('賽錢箱。你投了一枚硬幣，拍了兩下手。');break;
+ case'jinja:kujibox':if(f.kuji)openClue('kuji');else{clue('sangaku');openKuji()}break;
+ case'jinja:foxL':case'jinja:foxR':say('石狐狸圍著紅色的圍兜，表情很神氣。');break;
+ case'jinja:rack':if(!S.cranes.includes(3)){crane(3);say(craneMsg(3,'綁籤的繩子上，混在籤紙中間的是'))}else say('繩子上綁滿了別人的籤。');break;
+ case'jinja:path':if(f.kuji){go('take');return}say('往竹林的小路。竹林那麼大，不知道要往哪裡找。');break;
+ case'jinja:steps':go('niwa');return;
+ case'take:out':go('jinja');return;
+ case'take:jizo':if(!S.cranes.includes(4)){crane(4);say(craneMsg(4,'地藏的斗笠底下藏著'))}else say('石地藏靜靜站著，圍著紅圍兜。籤上說的起點就是這裡。');break;
+ case'take:ground':if(f.dig)say('已經挖過了。');else if(!has('shovel'))say('竹林的土很硬，徒手挖不動。');else{clue('kuji');openDig()}break;
+ case'muro:stone':say('石牆上刻著「白萩屋　天保三年築」。這個石室比房子還老。');break;
+ case'muro:chest':if(!f.chest)openChest();else if(!S.choice)openKuro();else openClue('truth');break;
+ case'muro:out':if(f.chest&&!S.choice){openKuro();return}go('niwa');return;
+ }}
+function USE(id,it){const f=S.f,r=S.room;const k=r+':'+id+':'+it;
+ switch(k){
+ case'ima:amado:amakey':case'ima:amadoTop:amakey':f.amado=1;take('amakey');beep('ok');say('雨戶「嘎啦啦」地推開了。外面是庭園，滿月掛在天上。');return;
+ case'niwa:kura:kurakey':if(f.kura)return false;f.kura=1;take('kurakey');beep('ok');say('大鐵鎖「喀」地彈開。倉庫的門開了。');return;
+ case'niwa:gate:scissors':if(f.gate)return false;f.gate=1;beep('ok');say('你把爛麻繩一段段剪斷。後門開了，石階往上通到<b>稻荷神社</b>。');return;
+ case'niwa:pond:rake':if(S.cranes.includes(1))return false;crane(1);say(craneMsg(1,'你用竹耙把荷葉慢慢撥到岸邊。上面是'));return;
+ case'kura:dark:matches':if(!has('lantern')){say('火柴一下就燒完了。需要能一直亮著的東西。');return}f.kuraLit=1;beep('ok');say('你點亮提燈。倉庫裡：書架、長持、一張小桌，桌上有個木頭盒子，角落站著一套舊盔甲。');return;
+ case'kura:dark:lantern':if(!has('matches')){say('提燈裡的蠟燭還沒點。');return}f.kuraLit=1;beep('ok');say('你用火柴點亮提燈。倉庫裡：書架、長持、一張小桌，桌上有個木頭盒子，角落站著一套舊盔甲。');return;
+ case'take:ground:shovel':TAP('ground');return;
+ }
+ return false}
+function act(id){if(S.sel){const it=S.sel;S.sel=null;const r=USE(id,it);if(r===false){say(`${ITEMS[it][0]}在這裡用不上。`);beep('no')}}else TAP(id);save();render(true)}
+
+/* ---------- closeups ---------- */
+const cu=$('#cu');
+function openCU(title,html,mount){cu.innerHTML=`<div class="pn"><h2><span>${title}</span><button class="x" data-x>✕</button></h2>${html}</div>`;cu.classList.add('on');$('#app').classList.add('cuon');$('#msg').classList.remove('open');cu.scrollTop=0;cu.querySelector('[data-x]').onclick=()=>{closeCU();render()};if(mount)mount(cu)}
+function closeCU(){cu.classList.remove('on');cu.innerHTML='';$('#app').classList.remove('cuon')}
+function openClue(c){openCU(CLUES[c][0],`<div class="paper">${CLUES[c][1]}</div>${c==='acro'?'<p class="note">直式信：一行是一直排，從最右邊那一行讀起。</p>':''}`)}
+function shakeEl(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');beep('no')}
+function done(msg,fn){beep('ok');setTimeout(()=>{closeCU();fn&&fn();say(msg);save();render()},450)}
+function openTansu(){const draw=el=>{el.querySelector('.grid').innerHTML=SHI.map((z,i)=>`<button class="cell drw" data-i="${i}">${z[0]}<small style="color:#e9d8b6">${z[1]}</small></button>`).join('')};
+ openCU('祖母的櫃子（箪笥）',`<p>十二個小抽屜，每一格刻著一個十二支。祖母的信說：<b>「午後二時」那個時辰</b>，就是要打開的那一格。</p><p class="note">十二支怎麼對時間？看看柱子上的老鐘。打錯格也沒關係，再試一次就好。</p><div class="grid" style="grid-template-columns:repeat(4,1fr)"></div>`,el=>{draw(el);el.querySelector('.grid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(i===7){S.f.tansu=1;give('amakey');give('mapA');clue('note2');done('「未」的抽屜開了！裡面有一把<b>雨戶鑰匙</b>、一張撕下來的<b>地圖碎片</b>，和一張字條：「第二道：井底的竹筒裡，有我寫給你的信。」')}else{shakeEl(b);say(`「${SHI[i][0]}」的抽屜裡只有樟腦丸的味道。午後二時，是十二支的哪一個？`);render(true)}}})}
+function dials(arr,onchange,lab){return(el)=>{const w=el.querySelector('.dials');const n=lab?12:10;const draw=()=>{w.innerHTML=arr.map((v,i)=>`<div class="dial"><button data-d="${i}" data-s="1" aria-label="上一個">▲</button><div class="v">${lab?lab(v):v}</div><button data-d="${i}" data-s="-1" aria-label="下一個">▼</button></div>`).join('')};draw();w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.d;arr[i]=(arr[i]+ +b.dataset.s+n)%n;beep('tap');draw();onchange&&onchange()}}}
+function openKuji(){openCU('籤筒',`<div class="paper">${CLUES.sangaku[1]}</div><p class="note">轉出兩位數的籤號，再搖籤筒。</p><div class="row dials"></div><div class="row"><button class="btn pri" id="go">搖籤筒</button></div>`,el=>{dials(S.kuji)(el);el.querySelector('#go').onclick=()=>{const n=S.kuji.join('');if(n==='64'){S.f.kuji=1;clue('kuji');beep('bell');save();openCU('第六十四番籤',`<div class="paper">${CLUES.kuji[1]}</div><p class="note">竹林的小路可以走了（神社左邊）。</p><div class="row"><button class="btn pri" id="ok">收好籤</button></div>`,e2=>{e2.querySelector('#ok').onclick=()=>{closeCU();say('你把<b>第六十四番籤</b>收好。神社左邊的竹林小路，現在知道要往哪裡找了。');save();render()}})}else{shakeEl(el.querySelector('.dials'));say(`抽到第 ${n} 番：「小吉。尋物：不在此處。」`);render(true)}}})}
+const BOXP=[['萩','#b0607a'],['椿','#c8371e'],['梅','#f2b8c6'],['紫陽花','#6a7fc8']];const BOXORD=[2,3,0,1];
+function openBox(){const draw=el=>{el.querySelector('.panel4').innerHTML=BOXP.map((p,i)=>{const dn=BOXORD.indexOf(i)<S.bx;return`<button class="yose${dn?' done':''}" data-i="${i}"><svg viewBox="0 0 34 34">${[0,72,144,216,288].map(a=>`<circle cx="${17+8*Math.cos(a*Math.PI/180)}" cy="${17+8*Math.sin(a*Math.PI/180)}" r="6" fill="${p[1]}"/>`).join('')}<circle cx="17" cy="17" r="4" fill="#f3d27a"/></svg>${p[0]}${dn?'（已推開）':''}</button>`}).join('')};
+ openCU('寄木細工・祕密箱',`<div class="paper">${CLUES.boxrule[1]}</div><p class="note">四塊木片上各畫了一種花。點木片把它推開。哪種花屬於哪個季節？倉庫書架上也許查得到。</p><div class="panel4"></div>`,el=>{draw(el);el.querySelector('.panel4').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(BOXORD.indexOf(i)<S.bx)return;if(BOXORD[S.bx]===i){S.bx++;beep('tap');draw(el);save();if(S.bx===4){S.f.box=1;give('mapB');clue('note4');done('最後一塊木片推開，箱蓋「啵」地彈起。裡面是第二張<b>地圖碎片</b>和一張字條：「第四道：去後山的稻荷神社，求一支尋物的籤。後門被舊繩子綁死了，剪開就好。」')}}else{S.bx=0;shakeEl(el.querySelector('.panel4'));draw(el);save();say('喀啦——木片全彈回原位。從春天開始，照季節的順序。');render(true)}}})}
+function openDig(){const draw=el=>{let h='';for(let r=0;r<5;r++)for(let c=0;c<5;c++){const st=r===4&&c===0,dg=S.dug.includes(r*5+c);h+=`<button class="cell bam${st?' st':''}${dg?' dug':''}" data-r="${r}" data-c="${c}">${st?'地藏':dg?'×':''}</button>`}el.querySelector('.grid').innerHTML=h};
+ openCU('竹林',`<div class="paper">${CLUES.kuji[1]}</div><p>這張竹林圖的<b>上方是北</b>，左下角是地藏。一步＝一格。十二支代表的方位，刻在茶間那座老鐘的背面。</p><p class="note">例：「午二步」＝往南（下）走兩格。走到最後停下的那一格，點它就會挖下去。</p><div class="grid" style="grid-template-columns:repeat(5,1fr)"></div>`,el=>{draw(el);el.querySelector('.grid').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const r=+b.dataset.r,c=+b.dataset.c;if(r===4&&c===0){say('不能在地藏腳下挖。');shakeEl(b);render(true);return}if(r===DIG[0]&&c===DIG[1]){S.f.dig=1;give('mapC');clue('note6');done('鏟子「鏗」地碰到鐵。你挖出一個生鏽的鐵盒，裡面是第三張<b>地圖碎片</b>和字條：「最後一道：在月光下，把三片地圖拼起來。茶室的圓窗，月亮最亮。」')}else{if(!S.dug.includes(r*5+c))S.dug.push(r*5+c);shakeEl(b);draw(el);save();say('挖下去只有竹根。再算一次步數？');render(true)}}})}
+/* map pieces: 300x120, path crosses edges at x=25+50*k */
+const PEDGE=[[null,1],[1,3],[3,null]];
+const PIECE=[
+ `<path d="M50 34 L75 14 L100 34Z" fill="#6b4a30"/><rect x="56" y="34" width="38" height="22" fill="#8a6a48"/><text x="112" y="44" font-size="17" fill="#2a2118" font-family="Noto Serif TC" font-weight="700">白萩屋</text><path d="M75 56 C68 80 84 98 75 120" stroke="#8b2b1d" stroke-width="5" fill="none"/><path d="M262 14 l-9 20 h18z" fill="#2a2118"/><text x="262" y="54" font-size="16" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC">北</text><rect x="190" y="66" width="38" height="38" fill="#c8371e"/><text x="209" y="93" font-size="22" text-anchor="middle" fill="#fff" font-family="Noto Serif TC" font-weight="900">兔</text>`,
+ `<path d="M75 0 C75 50 175 60 175 120" stroke="#8b2b1d" stroke-width="5" fill="none"/><rect x="20" y="70" width="34" height="30" fill="#f6f2e6" stroke="#2a2118" stroke-width="2"/><path d="M14 72 L37 58 L60 72Z" fill="#2a2118"/><text x="37" y="116" font-size="14" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC">倉</text><circle cx="222" cy="36" r="13" fill="none" stroke="#2a2118" stroke-width="3"/><text x="222" y="70" font-size="14" text-anchor="middle" fill="#2a2118" font-family="Noto Serif TC">井</text><rect x="236" y="74" width="38" height="38" fill="#c8371e"/><text x="255" y="101" font-size="22" text-anchor="middle" fill="#fff" font-family="Noto Serif TC" font-weight="900">雞</text>`,
+ `<path d="M175 0 C175 22 205 24 205 40" stroke="#8b2b1d" stroke-width="5" fill="none"/><ellipse cx="160" cy="86" rx="112" ry="24" fill="#9cc0c8"/><path d="M120 92 Q160 60 200 92" stroke="#a33a2a" stroke-width="5" fill="none"/><rect x="200" y="44" width="10" height="20" fill="#6d6a5e"/><path d="M192 46 L205 36 L218 46Z" fill="#6d6a5e"/><path d="M220 30 l18 18 m0 -18 l-18 18" stroke="#c8371e" stroke-width="5"/><text x="110" y="112" font-size="14" fill="#2a2118" font-family="Noto Serif TC">月見池</text><rect x="16" y="12" width="38" height="38" fill="#c8371e"/><text x="35" y="39" font-size="22" text-anchor="middle" fill="#fff" font-family="Noto Serif TC" font-weight="900">龍</text>`];
+function pe(i){const e=PEDGE[i];return S.mf[i]?[e[1]==null?null:5-e[1],e[0]==null?null:5-e[0]]:e}
+function mapState(){const E=S.mo.map(pe);const j=[E[0][1]!=null&&E[0][1]===E[1][0],E[1][1]!=null&&E[1][1]===E[2][0]];const ok=E[0][0]==null&&E[2][1]==null&&j[0]&&j[1];return{j,ok,up:ok&&S.mo.join('')==='012'&&S.mf.every(v=>!v)}}
+function openMap(){const draw=el=>{const m=mapState();el.querySelector('.mp').innerHTML=S.mo.map((p,s)=>`<div class="mslot"><svg viewBox="0 0 300 120"><rect width="300" height="120" fill="#eadcbc"/><g transform="${S.mf[p]?'rotate(180 150 60)':''}">${PIECE[p]}</g><rect width="300" height="120" fill="none" stroke="#a89a78" stroke-width="2" stroke-dasharray="6 4"/></svg><div class="mbtns"><button class="btn sm" data-f="${p}">↻ 轉半圈</button>${s<2?`<button class="btn sm" data-sw="${s}">⇅ 換下</button>`:''}</div></div>${s<2?`<div class="join${m.j[s]?' ok':''}">${m.j[s]?'● 路接上了':'○ 路沒接上'}</div>`:''}`).join('');el.querySelector('#ms').textContent=m.up?'':m.ok?'路全連起來了，可是地圖上的字全是倒的。整張再轉過來看看？':'';return m};
+ openCU('圓窗下拼地圖',`<p>月光透過圓窗，三張地圖碎片薄得透光。把它們由上到下排好，讓紅色的<b>道路</b>從頭連到尾，並且地圖上的字是正的。</p><p class="note">「↻ 轉半圈」把那一片上下顛倒；「⇅ 換下」和下面那一片交換位置。路的起點和終點都不能跑出地圖外。</p><div class="mp"></div><p id="ms" style="text-align:center;font-weight:700;color:var(--gold)"></p>`,el=>{draw(el);el.querySelector('.mp').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f!=null)S.mf[+b.dataset.f]^=1;else{const s=+b.dataset.sw;[S.mo[s],S.mo[s+1]]=[S.mo[s+1],S.mo[s]]}beep('tap');const m=draw(el);save();if(m.up){S.f.map=1;['mapA','mapB','mapC'].forEach(take);give('fullmap');clue('map');setTimeout(()=>{beep('big');openCU('完整寶圖',`<svg viewBox="0 0 300 360" style="width:100%;max-width:340px;display:block;margin:0 auto;border-radius:4px"><rect width="300" height="360" fill="#eadcbc"/>${PIECE.map((p,i)=>`<g transform="translate(0 ${i*120})">${p}</g>`).join('')}</svg><div class="paper" style="margin-top:10px">${CLUES.map[1]}</div><div class="row"><button class="btn pri" id="ok">收好寶圖</button></div>`,e2=>{e2.querySelector('#ok').onclick=()=>{closeCU();say('道路從白萩屋出發，經過倉庫和井，一直通到月見池。<b>X</b> 畫在小橋旁的石燈籠。生肖印由北到南：<b>兔、雞、龍</b>。');save();render()}})},500)}}})}
+const shiLab=v=>`<span>${SHI[v][0]}<small>${SHI[v][1]}</small></span>`;
+function openLock(){openCU('石燈籠底座的轉盤',`<div class="paper">${CLUES.lockrule[1]}</div><p class="note">寶圖上方是北。三個環由左到右，就是第一、第二、第三個印。</p><div class="row dials"></div><div class="row"><button class="btn pri" id="go">推推看</button></div>`,el=>{dials(S.ring,null,shiLab)(el);el.querySelector('#go').onclick=()=>{if(S.ring.join(',')==='3,9,4'){S.f.lid=1;done('石環「喀、喀、喀」地卡進凹槽。整座石燈籠往旁邊滑開，底下露出一道往下的石階。<b>地下石室</b>！',()=>{S.room='muro'})}else{shakeEl(el.querySelector('.dials'));say('石環紋風不動。生肖印的順序，要照寶圖由北到南。');render(true)}}})}
+function openChest(){openCU('千兩箱',`<p>箱蓋刻著白萩屋的家紋。你掀開蓋子——裡面沒有成堆的金子。</p><p>只有<b>一枚金小判</b>、一本厚厚的<b>帳簿</b>，和一封信。</p><div class="paper">${CLUES.truth[1]}</div><p>你翻到帳簿最後一頁。最後一行是祖母的字：「白萩獎學金，四年，」後面寫的是<b>你的名字</b>。</p><div class="row"><button class="btn pri" id="ok">收好信</button></div>`,el=>{el.querySelector('#ok').onclick=()=>{S.f.chest=1;clue('truth');save();closeCU();say('樓梯上方傳來腳步聲，手電筒的光照了下來。');render();setTimeout(openKuro,300)}})}
+function openKuro(){cpSave();openCU('黑川',`<p>古董商<b>黑川</b>站在石階上，手電筒照著千兩箱。</p><div class="paper">「我就知道白萩屋有東西。<br>那個千兩箱、帳簿，還有這棟房子，我出<b>三倍</b>的價錢。合約我帶來了，今晚就簽吧。」</div><p>明天早上十點，本來就要簽約賣房子了。</p><div class="row"><button class="btn dng" id="sell">簽約，連箱子一起賣給他</button><button class="btn pri" id="keep">拒絕，留下白萩屋</button></div><p class="note">這個決定會影響結局。</p>`,el=>{el.querySelector('#sell').onclick=()=>{S.choice='sell';closeCU();ending('E3')};el.querySelector('#keep').onclick=()=>{S.choice='keep';closeCU();ending(S.cranes.length===5?'E1':'E2')}})}
+
+/* ---------- endings ---------- */
+function endText(e){const T={
+ E1:['「不賣了。」你說。黑川瞪了你很久，罵了一句，走了。','天亮後，你把五隻紙鶴排在卓袱台上，一隻一隻拆開。<b>你、是、我、的、寶</b>。','原來祖母藏得最深的那道線索，從頭到尾都不是金子。','中秋過後，白萩屋的門又打開了。帳簿上那些名字，一個一個回來看你：當年住在隔壁的阿姨、在祖母蓋的學校念書的老師、拿過白萩獎學金的學長姊。','你把最後一枚小判放回千兩箱，在帳簿的新一頁寫下：「白萩獎學金，第六十一年。」','月亮照著老房子，跟六十年前一樣亮。'],
+ E2:['「不賣了。」你說。黑川瞪了你很久，罵了一句，走了。','你留下了白萩屋，把帳簿收進倉庫，把小判放在佛壇前祖母的照片旁。','可是有時候，你會覺得祖母還有話沒說完。','她總是把點心藏在好幾個地方。屋裡某處，還有幾隻紙鶴，等著被找到。'],
+ E3:['你在合約上簽了名。黑川笑得很開心，把千兩箱抱上了車。','「這種舊帳不值錢。」他把帳簿隨手丟進路邊的垃圾桶。','一年後，你經過霞野町。白萩屋拆掉了，變成一片停車場。','你突然很想知道，那本帳簿的最後一頁，現在在哪裡。']};return T[e]}
+function ending(e){try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['tsukikakure']){_gd['tsukikakure']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}const got=endsGot();if(!got.includes(e)){got.push(e);ls.set(EK,JSON.stringify(got))}S.f.ended=e;save();beep(e==='E3'?'ok':'big');
+ const[n,kind]=ENDS[e];
+ showOv(`<div class="ovb">${art(e!=='E3')}<p class="sub">${kind}</p><h1>${n}</h1>${endText(e).map(t=>`<p>${t}</p>`).join('')}<p class="sub">已收集結局 ${got.length} / 3　・　紙鶴 ${S.cranes.length} / 5　・　使用提示 ${S.hints} 次</p><button class="btn pri" id="bk" style="width:100%;min-height:56px;font-size:18px;margin:14px 0 4px">↩ 回到黑川出現前重新選擇</button><div class="row" style="justify-content:flex-start"><button class="btn" id="eg">結局收藏</button><button class="btn" id="nw">從頭開始</button></div></div>`,el=>{el.querySelector('#bk').onclick=loadCp;el.querySelector('#eg').onclick=gallery;el.querySelector('#nw').onclick=newGame})}
+function art(lit){return`<svg class="art" viewBox="0 0 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="600" height="300" fill="#121a2c"/><circle cx="450" cy="90" r="90" fill="url(#tm)"/><defs><radialGradient id="tm"><stop offset="0" stop-color="#fff6d6"/><stop offset=".5" stop-color="#f3d27a"/><stop offset="1" stop-color="#f3d27a" stop-opacity="0"/></radialGradient></defs><circle cx="450" cy="90" r="40" fill="#fff3c8"/><path d="M60 180 L200 120 L340 180Z" fill="#1d1d22"/><rect x="80" y="180" width="240" height="120" fill="#3a2c1c"/>${[0,1,2,3].map(i=>`<rect x="${100+i*55}" y="200" width="40" height="70" fill="${lit?'#f3d27a':'#2a2118'}" opacity="${lit?.85:1}"/><path d="M${120+i*55} 200v70M${100+i*55} 235h40" stroke="#3a2c1c" stroke-width="3"/>`).join('')}<path d="M0 280 Q300 260 600 282 V300 H0Z" fill="#0b1120"/><g transform="translate(400 205)"><rect x="-6" y="30" width="12" height="40" fill="#6d6a5e"/><rect x="-12" y="0" width="24" height="24" fill="${lit?'#ffe7a1':'#2a2a24'}" stroke="#6d6a5e" stroke-width="5"/><path d="M-26 2 L0 -16 L26 2Z" fill="#7d7a6e"/></g></svg>`}
+const ov=$('#ov');
+function showOv(h,m){ov.innerHTML=h;ov.classList.add('on');ov.scrollTop=0;m&&m(ov)}
+function hideOv(){ov.classList.remove('on')}
+function gallery(){const got=endsGot();showOv(`<div class="ovb"><h1>結局收藏</h1><p class="sub">已收集 ${got.length} / 3</p><div class="ends">${ORDER.map(e=>{const g=got.includes(e);return`<div class="end${g?' got':''}"><b>${g?ENDS[e][0]:'？？？'}</b>　<small>${ENDS[e][1]}</small><span>${ENDS[e][2]}</span></div>`}).join('')}</div><div class="row" style="justify-content:flex-start"><button class="btn pri" id="bk">返回</button></div></div>`,el=>{el.querySelector('#bk').onclick=()=>{S.f.ended?ending(S.f.ended):title()}})}
+function title(){const hasSave=!!ls.get(KEY)&&!S.f.ended&&(S.f.readLetter||S.inv.length);showOv(`<div class="ovb">${art(true)}<h1>月隱之藏</h1><p class="sub">白萩屋的尋寶解碼　・　中秋夜的密室逃脫</p><p>祖母留下一封信、三片撕碎的地圖，和一連串只有你看得懂的暗號。七個場景，一層一層解開，找到白萩屋藏了六十年的寶物。</p><div class="row" style="justify-content:flex-start">${hasSave?'<button class="btn pri" id="ct">繼續遊戲</button>':''}<button class="btn${hasSave?'':' pri'}" id="nw">新遊戲</button><button class="btn" id="eg">結局收藏 ${endsGot().length}/3</button><button class="btn" id="sd">音效：${snd?'開':'關'}</button></div>${cpList()}<p class="note">操作：點場景裡的東西來調查。點下方物品欄選取物品，再點場景，就能使用；長按物品可以檢視。卡關時按「提示」，每按一次給更多一點。進度會自動存檔。</p></div>`,el=>{bindCp(el);const c=el.querySelector('#ct');if(c)c.onclick=()=>{ac();hideOv();render()};el.querySelector('#nw').onclick=()=>{ac();newGame()};el.querySelector('#eg').onclick=gallery;el.querySelector('#sd').onclick=()=>{setSnd(!snd);title()}})}
+function newGame(){S=fresh();save();showOv(`<div class="ovb"><h2>中秋，夜</h2><p>祖母<b>澄</b>過世三個月後，你回到霞野町的<b>白萩屋</b>——一棟兩百年的老町家。你小時候每個暑假都住在這裡。</p><p>鎮上一直流傳，白萩屋藏著一筆「月見金」。古董商<b>黑川</b>追著這個傳說好多年，明天早上十點，他要來簽約買下這棟房子。</p><p>整理遺物時，你在茶間的卓袱台上，發現一封寫給你的信。</p><div class="row" style="justify-content:flex-start"><button class="btn pri" id="go">開始</button></div></div>`,el=>{el.querySelector('#go').onclick=()=>{hideOv();say('月光從格子窗照進茶間。卓袱台上放著一封信，信封上寫著你的名字。');save();render()}})}
+
+/* ---------- hints ---------- */
+function goal(){const f=S.f;
+ if(!f.readLetter)return['讀祖母留下的信。',['茶間中央的矮桌（卓袱台）上有東西。','點卓袱台上的信。','點畫面中間矮桌上的白色信紙。']];
+ if(!f.tansu)return['打開祖母櫃子的正確抽屜。',['信說：「午後二時」那個時辰，就是要開的那一格。櫃子的抽屜刻著十二支。','柱子上的老鐘把一天分成十二支，每支兩小時。午後二時＝14 點。','14 點落在「未 13–15 時」。打開「未（羊）」那一格。']];
+ if(!f.amado)return['打開通往庭園的雨戶。',['你從抽屜拿到了一把鑰匙。','雨戶在茶間右邊。','選取「雨戶鑰匙」→ 點右邊的木板雨戶。']];
+ if(!f.well)return['找到祖母的第二封信。',['字條說：井底的竹筒裡。','庭園左邊、倉庫旁有一口井。','點庭園的井，把吊桶拉上來。']];
+ if(!f.kurakey)return['解開竹筒信的暗號。',['祖母問你記不記得「藏頭遊戲」。','藏頭：每一行的第一個字連起來讀。直式信要從右邊那一行讀起。','鹿、威、裡、有、倉、鑰 →「鹿威裡有倉鑰」。去點庭園池邊的鹿威（竹筒）。']];
+ if(!f.kura)return['打開倉庫。',['你拿到了倉庫鑰匙。','倉庫是庭園左邊的白牆建築。','選取「倉庫鑰匙」→ 點庭園的倉庫門。']];
+ if(!f.kuraLit)return['照亮倉庫。',[(has('lantern')&&has('matches'))?'你已經有提燈和火柴了。':'倉庫裡沒窗。茶間裡有能帶著走的燈，也有點火的東西。','茶間：玄關掛著提燈、佛壇抽屜裡有火柴。兩樣都要。','兩樣都拿到後，在倉庫選取「火柴」→ 點黑暗的地方。']];
+ if(!f.box)return['打開寄木細工祕密箱。',['箱子說：從春天開始，依季節順序推開。木片上是萩、椿、梅、紫陽花。','倉庫書架上的《歲時記》寫了每種花屬於哪個季節。梅雖然冬末就開，但在歲時記裡算春天。','順序：梅（春）→ 紫陽花（夏）→ 萩（秋）→ 椿（冬）。']];
+ if(!f.tools)return['找能剪開繩子的東西。',['字條說：後門被繩子綁死了，剪開就好。','倉庫左下的長持（大木箱）裡有工具。','點倉庫的長持，拿到鏟子和剪刀。']];
+ if(!f.gate)return['打開庭園的後門。',['後門在庭園中間的竹籬上，被麻繩綁住。','你有剪刀了。','選取「剪刀」→ 點庭園中間的後門。']];
+ if(!f.kuji)return['在稻荷神社求到「尋物」的籤。',['神社拜殿左邊掛著一塊算額，籤號就是它的答案。','鶴兩隻腳、龜四隻腳。假設十隻全是鶴，只有二十隻腳；每把一隻鶴換成龜，就多兩隻腳。','差 12 隻腳 → 龜 6 隻、鶴 4 隻。籤號 64。點籤筒轉出 6、4。']];
+ if(!f.dig)return['在竹林挖出第三片地圖。',[has('shovel')?'籤上寫了從地藏出發的步數。十二支方位刻在茶間老鐘的背面。':'竹林的土很硬，倉庫的長持裡有鏟子。','子＝北（上）、卯＝東（右）、酉＝西（左）。地藏在左下角，往右三格、往上兩格、往左一格、往上一格。','點竹林地面，挖「從上數第 2 列、從左數第 3 格」。']];
+ if(!f.map)return['在茶室拼好三片地圖。',['字條說：茶室的圓窗，月亮最亮。點茶室的圓窗。','每片的紅色道路要在上下交界處接上；轉半圈會讓那一片上下顛倒。','由上到下：畫著白萩屋的那片、畫著倉和井的那片、畫著月見池的那片，三片都不用轉，字是正的就對了。']];
+ if(!f.lid)return['打開寶圖 X 標示的石燈籠。',['X 畫在月見池小橋旁的石燈籠。','轉盤要照寶圖上的生肖印，由北（上）到南（下）。','兔、雞、龍 → 卯、酉、辰。']];
+ if(!f.chest)return['打開地下石室的千兩箱。',['石室中間的大木箱。','點千兩箱。','點畫面中間的千兩箱。']];
+ return['做出決定。',['黑川在等你回答。','點千兩箱或石階，再看一次黑川的提議。','兩個選擇都會到結局；找齊五隻紙鶴再拒絕，就是真結局。']]}
+function craneHint(){const m=[0,1,2,3,4].filter(i=>!S.cranes.includes(i));if(!m.length)return'';const W=['茶間的掛軸','月見池（用竹耙）','倉庫的盔甲','神社綁籤的繩子','竹林地藏的斗笠'];return`<br><span class="note">紙鶴還差：${m.map(i=>W[i]).join('、')}</span>`}
+function hint(){const[g,h]=goal();if(S.hk!==g){S.hk=g;S.ht=0}const n=Math.min(S.ht,2);S.ht=n+1;S.hints++;say(`<b>提示 ${n+1}/3：</b>${h[n]}${n===2&&S.f.chest?craneHint():''}`);save();render(true)}
+
+/* ---------- notes ---------- */
+function notes(){openCU('筆記',`${S.clues.length?S.clues.map(c=>`<details style="margin:6px 0"><summary style="cursor:pointer;min-height:36px;padding:6px 0;font-weight:700">${CLUES[c][0]}</summary><div class="paper">${CLUES[c][1]}</div></details>`).join(''):'<p class="note">還沒有記下任何線索。</p>'}<p class="note" style="margin-top:12px">紙鶴 ${S.cranes.length}/5：${[0,1,2,3,4].map(i=>S.cranes.includes(i)?CR[i]:'□').join(' ')}</p>`)}
+
+/* ---------- render ---------- */
+function render(keepCU){const r=S.room;$('#scene').innerHTML=SCN[r]();$('#stage').style.background=ROOMBG[r];
+ $('#nav').innerHTML=Object.keys(ROOMS).filter(unlocked).map(k=>`<button data-r="${k}" class="${k===r?'cur':''}">${ROOMS[k]}</button>`).join('');
+ $('#cranes').innerHTML=[0,1,2,3,4].map(i=>`<div class="cr${S.cranes.includes(i)?' on':''}">${S.cranes.includes(i)?CR[i]:''}</div>`).join('');
+ {const mt=$('#mt'),nm=S.msg||'';if(mt.innerHTML!==nm&&window.__lastMsg!==nm){window.__lastMsg=nm;const mb=$('#mbox');mb.classList.remove('flash');void mb.offsetWidth;mb.classList.add('flash');$('#msg').classList.remove('open')}mt.innerHTML=nm}$('#goal').textContent='目標：'+goal()[0];
+ $('#inv').innerHTML=S.inv.length?S.inv.map(i=>`<button class="it${S.sel===i?' sel':''}" data-i="${i}" aria-label="${ITEMS[i][0]}"><svg viewBox="0 0 40 40">${ICON[i]}</svg>${SHORT[i]||ITEMS[i][0]}</button>`).join(''):'<span class="empty">物品欄是空的</span>';
+ {const mb=$('#mbox');mb.scrollTop=0;$('#msg').classList.toggle('over',mb.scrollHeight>mb.clientHeight+2||$('#msg').classList.contains('open'));$('#more').textContent=$('#msg').classList.contains('open')?'收起 ▼':'展開 ▲'}const nv=$('#nav'),cc=nv.querySelector('.cur');if(cc)nv.scrollLeft=cc.offsetLeft-nv.clientWidth/2+cc.offsetWidth/2}
+$('#scene').addEventListener('click',e=>{const h=e.target.closest('[data-h]');if(!h){if(S.sel){S.sel=null;render()}return}ac();act(h.dataset.h)});
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||b.dataset.r===S.room)return;go(b.dataset.r);save();render()});
+let lpT=null,lpDone=false,lpXY=null;
+function inspect(i){S.sel=null;render(true);openCU('檢視物品',`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 4px"><svg viewBox="0 0 40 40" style="width:132px;height:132px;background:var(--deep);border-radius:18px;border:1px solid var(--line);padding:14px">${ICON[i]}</svg><b style="font:700 22px 'Noto Serif TC',serif;color:var(--gold)">${ITEMS[i][0]}</b><p style="text-align:center;margin:0">${ITEMS[i][1]}</p></div>${i==='fullmap'?`<svg viewBox="0 0 300 360" style="width:100%;max-width:300px;display:block;margin:8px auto;border-radius:4px"><rect width="300" height="360" fill="#eadcbc"/>${PIECE.map((p,k)=>`<g transform="translate(0 ${k*120})">${p}</g>`).join('')}</svg>`:/^map[ABC]$/.test(i)?`<svg viewBox="0 0 300 120" style="width:100%;max-width:300px;display:block;margin:8px auto;border-radius:4px"><rect width="300" height="120" fill="#eadcbc"/>${PIECE['ABC'.indexOf(i[3])]}</svg>`:''}<div class="row"><button class="btn pri" id="pick">選取這個物品</button><button class="btn" id="cl">關閉</button></div>`,el=>{el.querySelector('#pick').onclick=()=>{closeCU();S.sel=i;say(`<b>${ITEMS[i][0]}</b> 已選取，點場景裡的東西來使用。`);render(true)};el.querySelector('#cl').onclick=()=>{closeCU();render(true)}});beep('tap')}
+const inv=$('#inv');
+inv.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(!b)return;lpDone=false;lpXY=[e.clientX,e.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpDone=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}inspect(b.dataset.i)},450)});
+inv.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10)clearTimeout(lpT)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>inv.addEventListener(t,()=>clearTimeout(lpT)));
+inv.addEventListener('contextmenu',e=>{const b=e.target.closest('[data-i]');if(!b)return;e.preventDefault();if(!lpDone){clearTimeout(lpT);lpDone=true;inspect(b.dataset.i)}});
+inv.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;if(lpDone){lpDone=false;return}const i=b.dataset.i;if(S.sel===i){S.sel=null;say('取消選取。')}else{S.sel=i;say(`<b>${ITEMS[i][0]}</b>：${ITEMS[i][1]}<br><span class="note">已選取，點場景裡的東西來使用。長按物品可以放大檢視。</span>`)}beep('tap');render(true)});
+$('#msg').addEventListener('click',e=>{const m=$('#msg');if(!m.classList.contains('over')&&!m.classList.contains('open'))return;m.classList.toggle('open');$('#more').textContent=m.classList.contains('open')?'收起 ▼':'展開 ▲'});
+$('#stage').addEventListener('pointerdown',()=>{const m=$('#msg');if(m.classList.contains('open')){m.classList.remove('open');$('#more').textContent='展開 ▲'}},true);
+$('#bHint').onclick=()=>{ac();hint()};
+$('#bNote').onclick=()=>notes();
+$('#bMenu').onclick=()=>title();
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+window.__G={get S(){return S},act,TAP,USE,go,render,ending,newGame,closeCU,goal,mapState,set:s=>{S=s;render()}};
+function start(d){if(d&&d.room)S=d;else{try{const s=JSON.parse(ls.get(KEY)||'null');if(s&&s.room)S=Object.assign(fresh(),s)}catch(e){}}
+ window.claude?.hot?.snapshot?.(()=>S);render();if(S.f.ended)ending(S.f.ended);else title()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

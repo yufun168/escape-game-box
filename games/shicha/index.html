@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>時差植物園：一甲子的冬至夜</title>
+<meta name="claude:search" content="雙時空解謎網頁遊戲：一只雙面懷錶讓你在同一座植物園的 1966 年和 2026 年之間來回切換，改變過去，現在就跟著變。種樹爬窗、阻止鍋爐爆炸、兩個年代交錯的樹籬迷宮、引導藤蔓、擋住黑黴、上發條，讓絕種的蘭花再開一次。十三個地方，有合成音樂與音效，支援手機直式與桌機。">
+<style>
+:root{--bg:#101a20;--paper:#f6f1df;--ink:#24302a;--gold:#ffd98a;--txt:#eaf0ec;--dim:#b9c9c4;--line:#ffffff22;--red:#2f6b4a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 25%,#27404c,#0d161c 75%);color:var(--txt);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+#app{height:100vh;height:100dvh;max-width:620px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+#top{height:48px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;border-bottom:1px solid var(--line)}
+#top h1{font-size:16px;margin:0;letter-spacing:2px;white-space:nowrap;color:var(--gold);flex:1;display:flex;align-items:center;gap:6px}
+#clock{font-size:11px;letter-spacing:1px;border:1px solid #5a3a30;color:#c9a07a;border-radius:4px;padding:1px 5px}
+.tb{background:#ffffff1a;color:var(--txt);border:1px solid #ffffff3a;border-radius:8px;height:34px;min-width:34px;padding:0 9px;font:inherit;font-size:14px;cursor:pointer}
+#roomname{height:26px;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--dim);letter-spacing:2px}
+#prog{font-size:12px;color:#b9c9c4;letter-spacing:0}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;padding:2px 4px}
+#svg{width:100%;height:100%;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#msgwrap{height:98px;flex:none;position:relative}
+#msg{position:absolute;left:8px;right:8px;bottom:2px;height:92px;background:#14222af5;border:1px solid #ffffff3a;border-radius:10px;padding:9px 12px 8px;font-size:15px;line-height:1.55;overflow:hidden;transition:height .2s}
+#msg.open{height:min(62vh,440px);overflow:auto;z-index:30;box-shadow:0 -6px 20px #000a}
+#msg p{margin:0 0 8px}#msg p.old{color:#93a6a2;font-size:14px}
+#msg b{color:#ffd88a}
+#msgmore{position:absolute;right:16px;bottom:8px;z-index:31;background:#ffffff3a;color:#f0e6d6;border:0;border-radius:10px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer}
+#inv{height:calc(72px + env(safe-area-inset-bottom));flex:none;display:flex;gap:7px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));overflow-x:auto}
+.it{width:58px;height:58px;flex:none;border-radius:10px;background:#ffffff1a;border:1px solid #ffffff3a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--txt);cursor:pointer;padding:2px;position:relative;white-space:nowrap}
+.it .ic{font-size:24px;line-height:30px}
+.it.sel{border-color:var(--gold);background:#6a5426;box-shadow:0 0 10px #e8c26a88}
+.it.new{animation:pop .8s 2}@keyframes pop{50%{transform:scale(1.12);border-color:#e8c26a}}
+.invlbl{font-size:12px;color:#a9bdb8;align-self:center;padding-left:4px;white-space:nowrap}
+.ov{position:absolute;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;padding:10px}
+.ov.on{display:flex}
+.card{background:var(--paper);color:var(--ink);border-radius:14px;width:100%;max-width:460px;max-height:92%;overflow:auto;padding:20px 20px 16px;box-shadow:0 8px 30px #000}
+.card h2{margin:0 0 10px;font-size:19px;letter-spacing:2px}
+.card p{line-height:1.75;margin:0 0 10px;font-size:16px}
+.card .row{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.btn{background:#2f6b4a;color:#f4ead6;border:0;border-radius:10px;min-height:42px;padding:0 18px;font:inherit;font-size:16px;cursor:pointer}
+.btn.ghost{background:transparent;color:#2f6b4a;border:1px solid #2f6b4a}
+.btn.warm{background:#b0582c}
+.hint{background:#e6ecd8;border-radius:8px;padding:8px 10px;margin:0 0 8px;line-height:1.6;font-size:15px}
+.letter{white-space:pre-line;line-height:1.9;font-size:16px;background:#fbf5e8;border:1px solid #cfd0b4;border-radius:8px;padding:12px 14px;font-family:"Noto Serif TC","Songti TC",serif}
+.mirror{display:inline-block;transform:scaleX(-1)}
+.note{background:#fff7e4;border-left:4px solid #2f6b4a;padding:8px 10px;margin:0 0 8px;line-height:1.7;font-size:15px;white-space:pre-line}
+.stats{font-size:14px;color:#5a6a60;text-align:center;margin-top:6px}
+.tog{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #d3d8c4;font-size:16px}
+.sb{cursor:pointer}
+.sb:active>rect,.sb:active>circle,.sb:active>path{filter:brightness(1.35)}
+.hs{cursor:pointer}
+svg text{font-family:inherit;pointer-events:none}
+.spk{animation:spk 2.4s infinite;pointer-events:none}@keyframes spk{0%,100%{opacity:.15}50%{opacity:.9}}
+.bob{animation:bob 1.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+.blink{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.2}}
+.glow{animation:glw 1.6s ease-in-out infinite}@keyframes glw{50%{opacity:.45}}
+.sway{transform-box:fill-box;transform-origin:top center;animation:sway 3s ease-in-out infinite}@keyframes sway{50%{transform:rotate(3deg)}}
+.shake{animation:sh .35s}@keyframes sh{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.fadein{animation:fi .6s}@keyframes fi{from{opacity:0}}
+.cup{transition:transform .45s ease-in-out}
+.lift{transition:transform 1.4s ease-in-out}
+.flyaway{animation:flyA 5s ease-in-out forwards}@keyframes flyA{0%{transform:translate(0,0)}30%{transform:translate(-60px,-90px)}60%{transform:translate(70px,-150px)}100%{transform:translate(260px,-330px) scale(.4)}}
+.flap{transform-box:fill-box;transform-origin:center bottom;animation:flap .5s ease-in-out infinite}@keyframes flap{50%{transform:scaleY(.35)}}
+.curL{transition:transform 1.6s ease-in-out}.curR{transition:transform 1.6s ease-in-out}
+.hop{animation:hop .6s ease-out}@keyframes hop{40%{transform:translateY(-26px)}}
+@media (min-width:700px){#msg{font-size:16px}}
+#roomname{height:44px;justify-content:space-between;padding:0 10px;font-size:17px;color:var(--txt);letter-spacing:1px}
+#prog{font-size:13px;color:var(--dim)}
+#bEra{position:relative;width:156px;height:36px;border-radius:18px;border:1.5px solid #ffd98a;background:#0007;padding:0;display:flex;cursor:pointer;font:inherit;color:#fff;flex:none;overflow:hidden}
+#bEra span{flex:1;align-self:center;text-align:center;font-size:15px;font-weight:700;position:relative;z-index:1;transition:color .3s;color:#b9c9c4}
+#bEra i{position:absolute;top:2px;bottom:2px;left:2px;width:74px;border-radius:16px;transition:transform .35s,background .35s;background:#f0a94e}
+.now #bEra i{transform:translateX(75px);background:#7fb4d4}
+.past #bEra .y0,.now #bEra .y1{color:#14222a}
+#bEra.call{animation:call 1.1s ease-in-out infinite}@keyframes call{50%{box-shadow:0 0 0 7px #ffd98a55}}
+body{transition:background .5s}
+body.past{background:radial-gradient(circle at 50% 30%,#7a5a30,#2c2414 78%)}
+body.now{background:radial-gradient(circle at 50% 30%,#27404c,#0d161c 78%)}
+.past #msg{background:#2c2616f5}
+#oldsvg{position:absolute;inset:2px 4px;width:calc(100% - 8px);height:calc(100% - 4px);display:none;pointer-events:none}
+#oldsvg.go{animation:wipe .6s ease-in forwards}@keyframes wipe{from{clip-path:circle(75% at 50% 45%)}to{clip-path:circle(0% at 50% 45%)}}
+#svg{border-radius:10px}
+button:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body class="now">
+<div id="app">
+  <div id="top"><h1>時差植物園</h1>
+    <button class="tb" id="bMap">🗺 平面圖</button><button class="tb" id="bHint">提示</button><button class="tb" id="bSnd" aria-label="聲音">🔊</button><button class="tb" id="bMenu" aria-label="選單">☰</button></div>
+  <div id="roomname"><div><span id="rn"></span>　<span id="prog"></span></div><button id="bEra"><i></i><span class="y0">1966</span><span class="y1">2026</span></button></div>
+  <div id="stage">
+    <svg id="svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet"><defs>
+<linearGradient id="gPastW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a" stop-opacity=".22"/><stop offset="1" stop-color="#3a2a10" stop-opacity=".2"/></linearGradient>
+<linearGradient id="gNowW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1420" stop-opacity=".45"/><stop offset="1" stop-color="#8ab4d0" stop-opacity=".08"/></linearGradient>
+<linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1526"/><stop offset="1" stop-color="#33506a"/></linearGradient>
+<linearGradient id="gDusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3557"/><stop offset=".45" stop-color="#5a6a8a"/><stop offset="1" stop-color="#f0a46a"/></linearGradient>
+<linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4bcc0"/><stop offset="1" stop-color="#5a646a"/></linearGradient>
+<linearGradient id="gRust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f5a3c"/><stop offset="1" stop-color="#4c2f24"/></linearGradient>
+<linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9e09a"/><stop offset="1" stop-color="#a67a2c"/></linearGradient>
+<linearGradient id="gWood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6a3e"/><stop offset="1" stop-color="#5f3d20"/></linearGradient>
+<linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8f4ee" stop-opacity=".5"/><stop offset="1" stop-color="#7ab8b0" stop-opacity=".22"/></linearGradient>
+<radialGradient id="gLamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+<radialGradient id="gMoon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#eef4ff" stop-opacity=".55"/><stop offset="1" stop-color="#eef4ff" stop-opacity="0"/></radialGradient>
+<filter id="fg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id="dollG"><path d="M-8 -4H8L12 16H-12Z" fill="#5a86c8"/><path d="M-8 0L-15 8M8 0L15 8M-4 16V24M4 16V24" stroke="#f0d8b8" stroke-width="4" stroke-linecap="round"/><circle cy="-13" r="10" fill="#f6e2c6"/><path d="M-10 -14Q-9 -25 0 -25Q9 -25 10 -14Q0 -20 -10 -14Z" fill="#a8562c"/><circle cx="-3.5" cy="-12" r="1.4" fill="#222"/><circle cx="3.5" cy="-12" r="1.4" fill="#222"/><path d="M-3 -7.5h6" stroke="#b04a3a" stroke-width="1.3"/></g>
+<g id="orchidG"><path d="M0 0Q-4 -40 8 -74Q18 -100 38 -106" fill="none" stroke="#5f9a5a" stroke-width="3"/><path d="M0 0Q-34 -10 -46 -34Q-14 -30 0 0ZM0 0Q32 -8 48 -28Q16 -28 0 0Z" fill="#4f8a55"/><g id="orF"><path d="M0 0Q-14 -12 0 -26Q14 -12 0 0ZM0 0Q-24 -4 -26 10Q-8 14 0 0ZM0 0Q24 -4 26 10Q8 14 0 0Z" fill="#f3f6ff"/><path d="M0 -2Q-9 8 0 18Q9 8 0 -2Z" fill="#c9b4f0"/><circle r="3" fill="#ffe28a"/></g><use href="#orF" transform="translate(12 -80) scale(.9)"/><use href="#orF" transform="translate(38 -106) scale(.8)"/></g>
+<clipPath id="box"><rect width="400" height="400" rx="8"/></clipPath></defs><g id="L" clip-path="url(#box)"></g></svg>
+    <svg id="oldsvg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet"><g id="old" clip-path="url(#box)"></g></svg>
+  </div>
+  <div id="msgwrap"><div id="msg"></div><button id="msgmore" style="display:none">展開</button></div>
+  <div id="inv"></div>
+  <div class="ov" id="ovStory"><div class="card" id="storyCard"></div></div>
+  <div class="ov" id="ovInsp"><div class="card" id="inspCard"></div></div>
+  <div class="ov" id="ovMenu"><div class="card"><h2>選單</h2>
+    <div class="tog"><span>背景音樂</span><button class="btn ghost" id="tMus"></button></div>
+    <div class="tog"><span>音效</span><button class="btn ghost" id="tSfx"></button></div>
+    <p style="font-size:14px;color:#5a6a60;margin-top:10px">進度會自動保存。所有謎題都能靠畫面解開，關掉聲音也能玩。兩個年代的音樂是同一首曲子。</p>
+    <div class="row" style="justify-content:flex-start"><button class="btn" id="bStoryAgain">重看開場</button><button class="btn ghost" id="bReset">重新開始</button><button class="btn ghost" data-close>關閉</button></div>
+  </div></div>
+</div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const KEY='shicha-v1';
+const mod=(a,n)=>((a%n)+n)%n;
+/* era: 0 = 1966 (past), 1 = 2026 (now) */
+/* ================= state ================= */
+function fresh(){return{room:'gate',lastRoom:'gate',era:1,v:{},inv:['note','watch','env'],sel:null,notes:[],f:{},
+ gate:{w:[1,1,1],cab:0,key:0,open:0},
+ nur:{out:-1,pick:-1},
+ court:{plot:-1},
+ vault:{in:0,s:2,b:6,got:0},
+ herb:{w:[0,0,0,0],safe:0,got:0},
+ boiler:{open:0,v:[0,3,0,1],done:0,coal:0},
+ maze:{c:45,doll:0},
+ yard:{doll:0,dug:[],tin:0},
+ cellar:{in:0,ch:[],got:0},
+ cliff:{b:[]},
+ spring:{in:0,w:[0,0,0],water:0},
+ clock:{open:0,a:0,b:0},
+ glass:{plot:-1,bloom:0,done:0},
+ flips:0,hints:{},hintsUsed:0,tries:0,start:Date.now(),endT:0,log:[],seen:{},ended:false,music:1,sfx:1,intro:0}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.gate||!S.glass)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let busy=false,used=false;
+
+/* ================= audio ================= */
+const AU={c:null};
+const NF=[0,523.25,587.33,659.25,698.46,783.99,880,987.77,1046.5];
+function A(){
+ if(!AU.c){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;const c=new C();AU.c=c;
+  AU.m=c.createGain();AU.m.connect(c.destination);AU.mus=c.createGain();AU.fx=c.createGain();AU.mus.connect(AU.m);AU.fx.connect(AU.m);
+  const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=b;vol();
+ }catch(e){return null}}
+ if(AU.c.state!=='running'){try{AU.c.resume()}catch(e){}}
+ return AU.c;}
+function vol(){if(!AU.c)return;AU.mus.gain.value=S.music?0.3:0;AU.fx.gain.value=S.sfx?0.85:0;}
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{A();bgmKick()},{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.c){try{AU.c.resume()}catch(e){}}});
+function env(g,t,v,a,d){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d);}
+function tone(f,t,d,o={}){const c=A();if(!c)return;t=t||c.currentTime;const os=c.createOscillator(),g=c.createGain();os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);
+ if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+(o.tt||d));
+ if(o.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=o.vib;lg.gain.value=f*0.012;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+d+.05)}
+ let n=os;if(o.lp){const fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=o.lp;os.connect(fl);n=fl}
+ n.connect(g);g.connect(o.out||AU.fx);env(g,t,o.v||.2,o.a||.005,d);os.start(t);os.stop(t+d+.05);}
+function noise(t,d,o={}){const c=A();if(!c)return;t=t||c.currentTime;const s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;const f=c.createBiquadFilter();f.type=o.ft||'bandpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);f.Q.value=o.q||1;const g=c.createGain();
+ s.connect(f);f.connect(g);g.connect(o.out||AU.fx);
+ if(o.sw){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(o.v||.2,t+d*.45);g.gain.linearRampToValueAtTime(0.0001,t+d);}else env(g,t,o.v||.2,o.a||.003,d);
+ s.start(t,Math.random());s.stop(t+d+.05);}
+const now=()=>{const c=A();return c?c.currentTime:0};
+/* instruments */
+function mbox(n,t,v,out){const f=NF[n]||n;tone(f,t,1.4,{v:v||.22,a:.002,out});tone(f*2,t,.6,{v:(v||.22)*.3,a:.002,out});tone(f*3.02,t,.25,{v:(v||.22)*.12,a:.002,out});}
+function glock(n,t,v,out){const f=(NF[n]||n)*2;tone(f,t,1.6,{v:v||.2,a:.002,out});tone(f*2.76,t,.4,{v:(v||.2)*.25,a:.002,out});tone(f*5.4,t,.15,{v:(v||.2)*.1,a:.002,out});}
+function bell(f,t,v,out){[[1,1],[2.76,.4],[5.4,.2]].forEach(([m,a])=>tone(f*m,t,2.2/m+.3,{v:(v||.18)*a,a:.002,out}));}
+function brass(f,t,d,v,out){tone(f,t,d,{type:'sawtooth',lp:1600,v:v||.07,a:.03,out});tone(f*1.003,t,d,{type:'sawtooth',lp:1200,v:(v||.07)*.6,a:.04,out});}
+function clar(f,t,d,v,out){tone(f,t,d,{type:'square',lp:1300,v:v||.05,a:.03,vib:5,out});}
+function snare(t,v,out){noise(t,.12,{f:2200,q:.7,v:v||.2,out});tone(190,t,.08,{v:(v||.2)*.6,out});}
+function kick(t,v,out){tone(120,t,.3,{to:45,v:v||.4,a:.002,out});}
+function cymbal(t,v,out){noise(t,1.6,{ft:'highpass',f:6000,v:v||.18,a:.002,out});}
+/* sfx */
+const SFX={
+ click(){tone(1800,0,.04,{type:'square',v:.06});},
+ tick(){noise(0,.03,{f:3500,q:4,v:.25});},
+ clunk(){const t=now();tone(120,t,.25,{to:60,v:.35});noise(t,.08,{f:600,v:.3});},
+ latch(){const t=now();noise(t,.05,{f:2500,q:3,v:.3});tone(300,t+.06,.15,{to:180,v:.25,type:'triangle'});},
+ register(){const t=now();noise(t,.12,{f:1800,q:2,v:.25});bell(1760,t+.15,.12);},
+ pick(){tone(900,0,.08,{type:'triangle',v:.12,to:1300});},
+ drawer(){noise(0,.35,{f:500,q:2,v:.18,ft:'lowpass'});},
+ door(){const t=now();tone(140,t,1.1,{type:'sawtooth',to:90,lp:500,v:.08});noise(t+.9,.2,{f:300,v:.3});},
+ buzz(){tone(110,0,.45,{type:'square',lp:600,v:.12});},
+ ok(){const t=now();[1,3,5,8].forEach((n,i)=>mbox(n,t+i*.09,.16));},
+ tada(){const t=now();brass(NF[1]/2,t,.18,.08);brass(NF[3]/2,t+.18,.18,.08);brass(NF[5]/2,t+.36,.9,.09);brass(NF[1],t+.36,.9,.06);cymbal(t+.36,.12);},
+ step(){noise(0,.07,{ft:'lowpass',f:500,v:.35});},
+ slide(){noise(0,.14,{f:900,q:1.5,v:.2,sw:1});},
+ flip(){const t=now();noise(t,.05,{f:4000,q:2,v:.2});noise(t+.05,.04,{f:2500,q:2,v:.15});},
+ cup(){const t=now();tone(420,t,.08,{type:'triangle',v:.2});noise(t,.04,{f:1200,q:3,v:.2});},
+ whoosh(){noise(0,.5,{f:400,to:2500,q:1,v:.2,sw:1});},
+ punch(){const t=now();tone(800,t,.03,{type:'square',v:.1});noise(t,.05,{f:3000,q:2,v:.3});},
+ proj(d){const t=now();d=d||2.4;for(let i=0;i<d*18;i++)noise(t+i/18,.02,{f:2200,q:4,v:.12});tone(70,t,d,{type:'sawtooth',lp:200,v:.05,a:.2});},
+ switch(){const t=now();noise(t,.03,{f:3000,q:3,v:.35});tone(120,t+.03,.4,{type:'sawtooth',lp:300,v:.05});},
+ hum(d){const t=now();tone(60,t,d||2,{type:'sawtooth',lp:300,v:.06,a:.3});tone(120,t,d||2,{v:.04,a:.3});},
+ rope(){const t=now();tone(160,t,.5,{type:'sawtooth',to:260,lp:700,v:.07});noise(t,.5,{f:800,q:3,v:.1,sw:1});},
+ thud(){const t=now();tone(70,t,.4,{to:40,v:.5});noise(t,.15,{ft:'lowpass',f:400,v:.4});},
+ pour(){noise(0,1,{f:1300,q:3,v:.14,sw:1});},
+ drain(){const t=now();noise(t,1,{f:500,to:200,q:4,v:.14,sw:1});tone(300,t+.6,.3,{to:120,v:.06});},
+ splash(){const t=now();noise(t,.5,{f:1800,q:.6,v:.3});noise(t+.1,.8,{f:900,q:.8,v:.15,sw:1});},
+ chain(){const t=now();for(let i=0;i<7;i++){tone(2400+Math.random()*900,t+i*.06,.12,{v:.06});noise(t+i*.06,.03,{f:4000,q:5,v:.15})}},
+ drumroll(d){const t=now();d=d||1.6;for(let i=0;i<d*22;i++)snare(t+i/22,.06+.08*i/(d*22));cymbal(t+d,.18);kick(t+d,.4);},
+ applause(d){const t=now();d=d||3;for(let i=0;i<d*60;i++){noise(t+Math.random()*d,.03,{f:1500+Math.random()*2500,q:2,v:.12})}noise(t,d,{f:2200,q:.4,v:.06,sw:1});},
+ flap(){const t=now();for(let i=0;i<3;i++)noise(t+i*.22,.16,{f:500,to:1500,q:1,v:.22,sw:1});},
+ coo(){const t=now();tone(420,t,.3,{to:380,v:.1,vib:12});tone(400,t+.35,.45,{to:360,v:.1,vib:12});},
+ squeak(){const t=now();tone(2200,t,.08,{to:2800,v:.06});tone(2400,t+.1,.08,{to:3000,v:.05});},
+ creak(){const t=now();tone(180,t,.7,{type:'sawtooth',to:320,lp:900,v:.08});},
+ eerie(){const t=now();tone(220,t,1.6,{to:207,v:.1,vib:3});tone(233,t,1.6,{to:220,v:.08,vib:4});noise(t,1.5,{f:700,q:10,v:.12,sw:1});},
+ bubble(){const t=now();for(let i=0;i<6;i++)tone(400+Math.random()*500,t+i*.09,.06,{to:900,v:.08});},
+ glk(n){glock(n,0,.22);}
+};
+function sfx(k,a){try{SFX[k](a)}catch(e){}}
+
+SFX.time0=()=>{const t=now();for(let i=0;i<9;i++)noise(t+i*.055*(1-i*.03),.025,{f:3600-i*200,q:5,v:.22});tone(330,t,.8,{to:880,v:.09,a:.15});tone(495,t+.08,.8,{to:1320,v:.05,a:.2});mbox(5,t+.5,.12);mbox(8,t+.62,.1);};
+SFX.time1=()=>{const t=now();for(let i=0;i<9;i++)noise(t+i*.055,.025,{f:1800+i*180,q:5,v:.22});tone(880,t,.8,{to:220,v:.09,a:.1});noise(t+.1,1.1,{f:900,to:300,q:1.2,v:.14,sw:1});mbox(3,t+.55,.08);};
+SFX.dig=()=>{const t=now();noise(t,.18,{ft:'lowpass',f:900,v:.4});noise(t+.22,.2,{f:1400,q:.8,v:.2,sw:1});};
+SFX.leaf=()=>{const t=now();for(let i=0;i<4;i++)noise(t+i*.07,.09,{f:3500+i*400,q:1.2,v:.12,sw:1});};
+SFX.steam=()=>{noise(0,.9,{ft:'highpass',f:3000,v:.16,sw:1});};
+SFX.wind=()=>{const t=now();for(let i=0;i<5;i++)noise(t+i*.06,.03,{f:2600,q:5,v:.3});tone(140,t,.3,{type:'triangle',to:190,v:.12});};
+SFX.dong=()=>{const t=now();for(let i=0;i<3;i++)bell(196,t+i*1.1,.22);};
+SFX.bloom=()=>{const t=now();[1,2,3,5,6,8].forEach((n,i)=>glock(n,t+i*.17,.13));tone(NF[1]/2,t,2.6,{v:.08,a:.6});tone(NF[5]/2,t,2.6,{v:.06,a:.8});};
+SFX.giggle=()=>{const t=now();[900,1100,1000,1250].forEach((f,i)=>tone(f,t+i*.09,.08,{to:f*1.1,v:.06,type:'triangle'}));};
+/* ---- background music: the same melody, sixty years apart ---- */
+let bgmName='',bgmT=0,bgmTimer=null,bgmStep=0;
+const MEL=[3,0,5,6,0,5,8,0,6,5,0,3,2,0,3,5,0,3,2,0,1,2,0,0,3,0,5,6,0,8,6,0,5,3,0,2,1,0,2,3,0,2,1,0,0,1,0,0];
+const CH=[[1,3,5],[6,1,3],[4,6,1],[5,7,2],[1,3,5],[6,1,3],[2,5,7],[1,3,5]];
+function bgmFor(){return S.ended?'end':S.era?'now':'past'}
+function bgmKick(){const c=AU.c;if(!c||bgmTimer)return;bgmT=c.currentTime+.1;bgmTimer=setInterval(bgmTick,200);}
+function bgmTick(){const c=AU.c;if(!c||c.state!=='running'||document.hidden)return;const n=bgmFor();if(n!==bgmName){bgmName=n;bgmT=Math.max(c.currentTime+.05,Math.min(bgmT,c.currentTime+.3))}
+ if(bgmT<c.currentTime)bgmT=c.currentTime+.05;
+ while(bgmT<c.currentTime+.6){playBeat(n,bgmStep,bgmT);bgmStep++;bgmT+=n==='now'?.72:n==='end'?.4:.38}}
+function playBeat(n,i,t){const o=AU.mus,bar=Math.floor(i/3)%16,b=i%3,ch=CH[bar%8],m=MEL[i%48];
+ if(n==='now'){if(m&&bar%4<2)mbox(NF[m]/2,t,.09,o);
+  if(b===0&&bar%2===0){tone(NF[ch[0]]/8,t,4.2,{v:.2,a:1.2,out:o});tone(NF[ch[2]]/4,t,4.2,{v:.05,a:1.6,out:o,vib:.4})}
+  if(i%8===5)noise(t,2.6,{f:350+Math.random()*350,q:5,v:.07,sw:1,out:o});
+  if(i%11===4)for(let k=0;k<3;k++)tone(4200,t+k*.07,.04,{v:.012,out:o});return}
+ if(b===0)tone(NF[ch[0]]/4,t,.5,{v:.18,a:.01,out:o,type:'triangle'});else[1,2].forEach(k=>tone(NF[ch[k]]/2,t,.2,{v:.04,a:.005,out:o,type:'triangle'}));
+ if(m){if(n==='end'){glock(m,t,.08,o);tone(NF[m],t,.5,{v:.03,a:.05,out:o,vib:5})}else{mbox(m,t,.11,o);if(bar>7)clar(NF[m]/2,t,.4,.03,o)}}}
+
+/* ================= svg helpers ================= */
+const tx=(x,y,s,sz,fill,ex)=>`<text x="${x}" y="${y}" font-size="${sz||14}" fill="${fill||'#f0e6d6'}" text-anchor="middle" ${ex||''}>${s}</text>`;
+const hs=(x,y,w,h,a,rx)=>`<rect class="hs" x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx||6}" fill="#fff" fill-opacity="0" data-a="${a}"/>`;
+const spk=(x,y)=>`<g class="spk"><path d="M${x} ${y-6}L${x+1.6} ${y-1.6}L${x+6} ${y}L${x+1.6} ${y+1.6}L${x} ${y+6}L${x-1.6} ${y+1.6}L${x-6} ${y}L${x-1.6} ${y-1.6}Z" fill="#ffe9a8"/></g>`;
+function btn(x,y,w,h,label,a,o={}){return `<g class="sb" data-a="${a}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="${o.fill||(S.era?'#2f4d5a':'#7a4f2c')}" stroke="${o.st||'#d9a46a'}" stroke-width="1.3"/>${tx(x+w/2,y+h/2+(o.fs||15)*.36,label,o.fs||15,o.tc||'#f4ead6')}</g>`}
+const backBtn=(to)=>btn(8,8,70,30,'◂ 返回',to?'view:'+to:'view:main',{fs:14});
+
+/* ================= art ================= */
+const it=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const stars=(n,h)=>it(n,i=>`<circle cx="${(i*83+17)%400}" cy="${(i*47+9)%(h||140)}" r="${i%4?.8:1.4}" fill="#eaf2ff" opacity="${.35+(i%5)*.12}"/>`);
+const moon=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*2.6}" fill="url(#gMoon)"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f4f1dc"/><circle cx="${x-r*.3}" cy="${y-r*.2}" r="${r*.2}" fill="#dcd8bd"/><circle cx="${x+r*.35}" cy="${y+r*.3}" r="${r*.14}" fill="#dcd8bd"/>`;
+const lampGlow=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gLamp)" pointer-events="none"/>`;
+const lamp=(x,y,on)=>`<path d="M${x} 0V${y-14}" stroke="#2a2018" stroke-width="2"/><path d="M${x-18} ${y}Q${x} ${y-24} ${x+18} ${y}Z" fill="${on?'#c8783a':'#3a4248'}"/><circle cx="${x}" cy="${y+2}" r="6" fill="${on?'#fff2c0':'#59646a'}"/>${on?lampGlow(x,y+10,130):''}`;
+function leafy(x,y,s,c,n){n=n||7;return `<g transform="translate(${x} ${y}) scale(${s})">${it(n,i=>{const a=-80+160*i/(n-1),l=30+((i*7)%4)*5;return `<path d="M0 0Q${-7} ${-l*.6} 0 ${-l}Q7 ${-l*.6} 0 0Z" fill="${i%2?c:shade(c,-14)}" transform="rotate(${a})"/>`})}</g>`}
+function fern(x,y,s,c){return `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${c}" stroke-linecap="round">${it(6,i=>{const d=(i-2.5)*13,h=34+((i*5)%3)*7;return `<path d="M0 0Q${d*.4} ${-h} ${d*1.6} ${-h+Math.abs(d)*.5}" stroke-width="6" stroke-dasharray="2.5 2.2" opacity=".9"/><path d="M0 0Q${d*.4} ${-h} ${d*1.6} ${-h+Math.abs(d)*.5}" stroke-width="1.4"/>`})}</g>`}
+function shade(c,d){const n=parseInt(c.slice(1),16),f=k=>Math.max(0,Math.min(255,((n>>k)&255)+d));return '#'+((1<<24)|(f(16)<<16)|(f(8)<<8)|f(0)).toString(16).slice(1)}
+function vineH(x,y,len,c,k){c=c||'#4d7a5a';const w=k?-8:8;return `<g><path d="M${x} ${y}q${w} ${len*.25} 0 ${len*.5}t0 ${len*.5}" fill="none" stroke="${shade(c,-25)}" stroke-width="2"/>${it(Math.max(2,Math.floor(len/13)),i=>`<ellipse cx="${x+(i%2?6:-5)+Math.sin(i)*3}" cy="${y+8+i*13}" rx="6" ry="3.6" fill="${i%3?c:shade(c,16)}" transform="rotate(${i%2?28:-32} ${x+(i%2?6:-5)} ${y+8+i*13})"/>`)}</g>`}
+function tree(x,y,s,c,t){return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-9 0Q-5 -40 -8 -70L-26 -96M-3 -62L22 -92M9 0Q5 -40 6 -72" stroke="${t||'#4a3524'}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-9 0L-6 -70H6L9 0Z" fill="${t||'#4a3524'}"/>${[[-30,-104,30],[24,-102,30],[0,-128,36],[-4,-96,30],[-44,-86,18],[42,-84,18]].map(([a,b,r],i)=>`<circle cx="${a}" cy="${b}" r="${r}" fill="${shade(c,(i%3)*9-9)}"/>`).join('')}${it(12,i=>`<ellipse cx="${-44+i*8}" cy="${-90-((i*17)%42)}" rx="5" ry="2.6" fill="${shade(c,26)}" opacity=".7" transform="rotate(${i*37} ${-44+i*8} ${-90-((i*17)%42)})"/>`)}</g>`}
+const pot=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-15 -20H15L11 2H-11Z" fill="${c||'#b0653e'}"/><rect x="-17" y="-24" width="34" height="7" rx="2" fill="${shade(c||'#b0653e',20)}"/></g>`;
+const rubble=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M-40 6L-28 -14L-10 -6L-2 -22L18 -16L26 -4L42 6Z" fill="#4a5058"/><path d="M-28 -14L-10 -6L-14 6H-40ZM18 -16L26 -4L10 6Z" fill="#5d656e"/><path d="M-34 -18L30 -30" stroke="#6d5140" stroke-width="5"/></g>`;
+const crack=(x,y,s)=>`<path d="M${x} ${y}l${6*s} ${14*s}l${-8*s} ${12*s}l${10*s} ${16*s}l${-4*s} ${14*s}M${x+6*s} ${y+14*s}l${12*s} ${6*s}" fill="none" stroke="#0d141a" stroke-width="1.6" opacity=".7"/>`;
+const web=(x,y,s,f)=>`<g transform="translate(${x} ${y}) scale(${f?-s:s} ${s})" stroke="#aebcc6" stroke-width=".8" fill="none" opacity=".45"><path d="M0 0L60 8M0 0L44 44M0 0L8 60M22 3Q22 18 16 16Q14 24 3 22M44 6Q42 30 32 32Q26 42 6 44"/></g>`;
+/* people */
+function girl(x,y,s,o={}){return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="20" ry="4" fill="#0005"/><path d="M-6 -16V0M6 -16V0" stroke="#e8c0a0" stroke-width="5"/><path d="M-9 0H-3M3 0H9" stroke="#7a2a2a" stroke-width="5" stroke-linecap="round"/><path d="M-9 -44H9L16 -13H-16Z" fill="#d8573f"/><path d="M-8 -40L-17 -24M8 -40L${o.up?'20 -54':'17 -24'}" stroke="#e8c0a0" stroke-width="4.5" stroke-linecap="round"/><path d="M-9 -44L-5 -36H5L9 -44Z" fill="#fff4e0"/><circle cx="0" cy="-57" r="13" fill="#f2cdae"/><path d="M-14 -56Q-14 -74 0 -74Q14 -74 14 -56Q8 -66 0 -65Q-8 -66 -14 -56Z" fill="#2a1c18"/><path d="M-13 -56Q-21 -50 -18 -40M13 -56Q21 -50 18 -40" stroke="#2a1c18" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="-18" cy="-47" r="2.4" fill="#ffd36b"/><circle cx="18" cy="-47" r="2.4" fill="#ffd36b"/><circle cx="-5" cy="-56" r="1.7" fill="#2a1c18"/><circle cx="5" cy="-56" r="1.7" fill="#2a1c18"/><circle cx="-8" cy="-51" r="2.4" fill="#ee9a86" opacity=".7"/><circle cx="8" cy="-51" r="2.4" fill="#ee9a86" opacity=".7"/>${o.sad?'<path d="M-3 -48Q0 -51 3 -48" stroke="#8a4030" stroke-width="1.5" fill="none"/><path d="M-6 -53v4" stroke="#8cc8ee" stroke-width="2"/>':'<path d="M-4 -50Q0 -46 4 -50" stroke="#8a4030" stroke-width="1.5" fill="none"/>'}${o.doll?'<g transform="translate(18 -26) scale(.8)"><use href="#dollG"/></g>':''}</g>`}
+function granny(x,y,s){return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="22" ry="4" fill="#0005"/><path d="M-10 -50H10L17 -2H-17Z" fill="#7a4a6a"/><path d="M-9 -46L-17 -26L-6 -20M9 -46L18 -28" stroke="#6a3e5c" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M19 -30V0" stroke="#8a6a44" stroke-width="3"/><circle cx="0" cy="-62" r="13" fill="#eec6a8"/><path d="M-14 -60Q-15 -78 0 -78Q15 -78 14 -60Q8 -70 0 -69Q-8 -70 -14 -60Z" fill="#dfe3e8"/><circle cx="0" cy="-80" r="6" fill="#dfe3e8"/><path d="M-7 -61q2 -2 4 0M3 -61q2 -2 4 0" stroke="#3a2a28" stroke-width="1.5" fill="none"/><path d="M-4 -54Q0 -50 4 -54" stroke="#8a4030" stroke-width="1.4" fill="none"/><circle cx="-14" cy="-52" r="2" fill="#ffd36b"/><circle cx="14" cy="-52" r="2" fill="#ffd36b"/></g>`}
+const doll=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><use href="#dollG"/></g>`;
+/* room shells */
+function indoor(e,o={}){const w=e?(o.nw||'#33414c'):(o.pw||'#6d8264'),f=e?(o.nf||'#232c33'):(o.pf||'#7a5434'),fy=o.fy||290;
+ let h=`<rect width="400" height="400" fill="${w}"/><rect width="400" height="${fy}" fill="url(#${e?'gNowW':'gPastW'})"/>`;
+ h+=`<rect y="${fy-46}" width="400" height="46" fill="${shade(w,e?-10:-20)}"/><path d="M0 ${fy-46}H400" stroke="${shade(w,e?12:24)}" stroke-width="3"/>${it(10,i=>`<path d="M${20+i*40} ${fy-42}V${fy-4}" stroke="${shade(w,e?-22:-32)}" stroke-width="1.5"/>`)}`;
+ h+=`<rect y="${fy}" width="400" height="${400-fy}" fill="${f}"/>${it(9,i=>`<path d="M${200+(i-4)*46} ${fy}L${200+(i-4)*92} 400" stroke="${shade(f,-16)}" stroke-width="1.5"/>`)}<path d="M0 ${fy}H400" stroke="${shade(f,-26)}" stroke-width="4"/>`;
+ if(e)h+=`<path d="M40 0Q60 60 30 120Q80 90 90 0Z" fill="#1d2830" opacity=".5"/><path d="M330 0Q310 40 350 90Q372 40 400 70V0Z" fill="#1d2830" opacity=".5"/>${crack(o.cx||120,30,1)}`;
+ return h}
+function shaft(x){return `<path d="M${x} 0L${x-90} 400H${x+30}L${x+50} 0Z" fill="#a9c9e8" opacity=".09" pointer-events="none"/>`}
+function outdoor(e,fy){fy=fy||250;let h=`<rect width="400" height="400" fill="url(#${e?'gNight':'gDusk'})"/>${stars(e?46:26,fy-60)}`;
+ h+=moon(e?320:72,e?52:58,e?20:17);
+ h+=`<path d="M0 ${fy-40}Q60 ${fy-105} 130 ${fy-58}Q200 ${fy-120} 280 ${fy-62}Q340 ${fy-100} 400 ${fy-50}V${fy+10}H0Z" fill="${e?'#1a2a3a':'#264a4c'}"/>`;
+ h+=`<path d="M0 ${fy-14}Q100 ${fy-42} 200 ${fy-16}T400 ${fy-20}V${fy+10}H0Z" fill="${e?'#16242c':'#214238'}"/>`;
+ h+=`<rect y="${fy}" width="400" height="${400-fy}" fill="${e?'#26342f':'#3f6a40'}"/>${it(34,i=>{const x=(i*53)%400,y=fy+8+((i*31)%(390-fy));return `<path d="M${x} ${y}l-3 ${e?-11:-6}M${x+3} ${y}l1 ${e?-13:-7}M${x+6} ${y}l4 ${e?-9:-5}" stroke="${e?'#3d5148':'#5c8c52'}" stroke-width="1.5"/>`})}`;return h}
+const paper=(x,y,w,h,rot,old)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${old?'#cbbd98':'#fbf3dc'}" stroke="${old?'#9b8a60':'#d8c79c'}" ${rot?`transform="rotate(${rot} ${x+w/2} ${y+h/2})"`:''}/>`;
+const lines=(x,y,arr,sz,fill,lh)=>arr.map((t,i)=>`<text x="${x}" y="${y+i*(lh||sz*1.6)}" font-size="${sz}" fill="${fill}">${t}</text>`).join('');
+const sign=(x,y,w,t,a,e)=>`<g class="sb" data-a="${a}"><rect x="${x}" y="${y}" width="${w}" height="26" rx="5" fill="${e?'#3b4a52':'#7a4f2c'}" stroke="${e?'#6c818c':'#d9a860'}" stroke-width="1.5"/>${tx(x+w/2,y+18,t,13,e?'#d6e4ea':'#fff0cc')}</g>`;
+
+/* ================= message & ui ================= */
+function say(t){S.log.push(t);if(S.log.length>50)S.log.shift();renderMsg();}
+function renderMsg(){const m=$('#msg'),open=m.classList.contains('open');
+ if(open){m.innerHTML=S.log.map((t,i)=>`<p class="${i<S.log.length-1?'old':''}">${t}</p>`).join('');m.scrollTop=m.scrollHeight;}
+ else{m.innerHTML=`<p>${S.log[S.log.length-1]||''}</p>`;}
+ $('#msgmore').style.display=(open||S.log.length>1||m.scrollHeight>m.clientHeight+2)?'block':'none';
+ $('#msgmore').textContent=open?'收起':'展開';}
+$('#msgmore').onclick=()=>{$('#msg').classList.toggle('open');renderMsg()};
+function shake(){const s=$('#svg');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake')}
+function fail(t,snd){S.tries++;say(t);sfx(snd||'buzz');shake();}
+function card(html,btns){$('#storyCard').innerHTML=html+`<div class="row">${btns||'<button class="btn" data-close>繼續</button>'}</div>`;$('#ovStory').classList.add('on');}
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]'))e.target.closest('.ov').classList.remove('on')});
+
+/* ================= items ================= */
+function envLines(){const o=[];
+ if(treeOK())o.push('你種的那棵樟樹，我爬過一百次。每次都被罵。');
+ if(S.boiler.done)o.push('那天晚上鍋爐沒有爆炸。青嵐老師後來教了我一輩子的植物。');
+ if(S.yard.doll)o.push('小蘭我還留著，縫過七次了。');
+ if(S.yard.tin)o.push('鑰匙是我藏的。羅爺爺到走的那天都不知道。');
+ if(S.spring.water)o.push('山上的泉水還在流，蜜蜂也還在。');
+ if(clockOK())o.push('老鐘停在十二點整，大家都以為它壞了。只有我知道不是。');
+ if(S.glass.bloom)o.push('花開了，對不對？那你也該猜到，六十年前託我保管懷錶的人是誰了。');
+ return o}
+const ITEMS={
+ note:{name:'清點手冊',short:'手冊',ic:'📒',html:()=>`<p style="font-size:14px;color:#5a6a60">看過的重要線索會自動抄在這裡。</p>`+(S.notes.length?S.notes.map(n=>`<div class="note">${n}</div>`).join(''):'<p>（還是空白的）</p>')},
+ watch:{name:'雙面懷錶',short:'懷錶',ic:'🕰️',html:()=>`<p>兩面都有錶盤的懷錶。一面刻著「一九六六」，另一面刻著「二〇二六」，中間只隔一片薄薄的銅。</p><p>翻面（畫面右上的年份按鈕），你就會站在同一個地方的另一個冬至夜。</p><div class="hint">・你帶在身上的東西會跟著你走，不會變舊。<br>・留在 1966 年的東西，會自己走過六十年。</div>`},
+ env:{name:'老太太的信封',short:'信封',ic:'✉️',html:()=>{const l=envLines();return `<div class="letter">給冬至夜的客人：
+${l.length?'\n'+l.join('\n\n')+'\n':'\n（後面是一片空白，只看得到淡淡的筆痕。）\n'}${S.glass.bloom?'\n　　　　　　　　　阿禾':'\n　　　　　　　　　……'}</div><p style="font-size:14px;color:#5a6a60">${l.length?'每改變一點過去，信上就多出幾行字──好像它們本來就在那裡。':'奇怪的信。也許時候還沒到。'}</p>`}},
+ gatekey:{name:'園門鑰匙',short:'園門',ic:'🔑',html:()=>'<p>亮晶晶的新鑰匙，木牌上寫著「園門」。</p>'},
+ shovel:{name:'小鏟子',short:'鏟子',ic:'⛏️',html:()=>'<p>木柄小鐵鏟，可以挖洞、種樹。只要帶在身上就能用。</p>'},
+ sap:{name:'小樹苗',short:'樹苗',ic:'🌱',html:()=>`<p>育苗室左邊數來第 <b>${S.nur.out+1}</b> 盆的小樹苗，只有手掌高，兩片圓圓的子葉。現在還看不出是什麼樹。</p><p style="font-size:14px;color:#5a6a60">拿錯了可以放回育苗室 1966 年的空位。</p>`},
+ bkey:{name:'鍋爐房鑰匙',short:'鍋爐房',ic:'🗝️',html:()=>'<p>沾著煤灰的黑鐵鑰匙，掛牌寫著「鍋爐房」。</p>'},
+ bottle:{name:'玻璃瓶',short:'玻璃瓶',ic:'🧪',html:()=>'<p>標本室的有蓋玻璃瓶，洗得很乾淨，可以裝水。</p>'},
+ water:{name:'一瓶泉水',short:'泉水',ic:'💧',html:()=>'<p>清得看不見的泉水，瓶子外面結了一層小水珠。</p>'},
+ seed:{name:'霧光蘭種子',short:'種子',ic:'🌰',html:()=>'<p>1966 年的紙包，打開是一小撮像粉塵一樣細的種子。它們還活著。</p>'},
+ coal:{name:'木炭三袋',short:'木炭',ic:'🪨',html:()=>'<p>三小袋乾木炭。袋子上印著：「防潮・防黴」。</p>'},
+ soil:{name:'老菌土',short:'菌土',ic:'🍄',html:()=>'<p>菌木在地窖裡睡了六十年，變成一把鬆鬆的黑土，裡面有細細的白色菌絲，聞起來像下過雨的森林。</p>'},
+ doll:{name:'布娃娃小蘭',short:'小蘭',ic:'🧸',html:()=>'<p>藍衣服的布娃娃，裙角繡著兩個字：「小蘭」。不知道是誰掉的。</p>'},
+ map:{name:'阿禾的藏寶圖',short:'藏寶圖',ic:'🗺️',html:()=>`<div class="letter">${MAPTXT}</div><p style="font-size:14px;color:#5a6a60">蠟筆畫的，字歪歪扭扭。</p>`},
+ ckey:{name:'鐘樓鑰匙',short:'鐘樓',ic:'🔑',html:()=>'<p>躺在鐵盒裡六十年的銅鑰匙，包著手帕，一點都沒有鏽。</p>'},
+ tin:{name:'鐵盒裡的紙條',short:'紙條',ic:'📃',html:()=>`<div class="letter">給六十年後的你：
+
+我把羅爺爺的鐘樓鑰匙藏起來了，因為他說過完今天就要把老鐘關掉，不再上發條。我不想要鐘停。
+
+可是他找了好久，好可憐。我又不敢說。
+
+如果你撿到，請幫我還給鐘。
+
+　　　　　　阿禾　八歲</div>`}
+};
+const MAPTXT=`🟫 寶藏地圖（不可以給大人看）
+
+草地上一塊方格＝一步。
+
+從<b>水井</b>開始，
+往<b>右</b>走四步，
+往<b>下</b>走一步，
+再對著<b>稻草人</b>走兩步。
+
+挖下去！（要六十年以後喔）`;
+const READ=['note','watch','env','map','tin'];
+
+function addNote(id,t){if(!S.f['n_'+id]){S.f['n_'+id]=1;S.notes.push(t);flashItem('note')}}
+let newItem=null;
+function flashItem(k){newItem=k;renderInv();setTimeout(()=>{if(newItem===k){newItem=null}},1800)}
+function renderInv(){$('#inv').innerHTML=S.inv.map(k=>`<div class="it${k===newItem?' new':''}${S.sel===k?' sel':''}" data-i="${k}"><span class="ic">${ITEMS[k].ic}</span><span>${ITEMS[k].short}</span></div>`).join('')+`<span class="invlbl">${S.sel?'點畫面使用・再點一次細看':'點一下拿起，再點細看'}</span>`;}
+$('#inv').onclick=e=>{const t=e.target.closest('[data-i]');if(!t)return;const k=t.dataset.i;sfx('pick');
+ if(S.sel===k||(READ.includes(k)&&!(k==='watch'&&S.glass.bloom))){inspect(k);return}
+ S.sel=k;say(`你拿起了<b>${ITEMS[k].name}</b>。點畫面上要用的地方；再點一次物品可以細看。`);renderInv();save();};
+function inspect(k){$('#inspCard').innerHTML=`<h2>${ITEMS[k].name}</h2>${ITEMS[k].html()}<div class="row">${S.sel===k?'<button class="btn ghost" id="bDesel">放下</button>':''}<button class="btn" data-close>收起來</button></div>`;$('#ovInsp').classList.add('on');
+ const d=$('#bDesel');if(d)d.onclick=()=>{S.sel=null;renderInv();save();$('#ovInsp').classList.remove('on')};}
+function give(k,t){if(!S.inv.includes(k))S.inv.push(k);if(t)say(t);sfx('pick');flashItem(k);save();}
+function take(k){S.inv=S.inv.filter(x=>x!==k);if(S.sel===k)S.sel=null;renderInv();}
+function use(k){if(S.sel===k){S.sel=null;used=true;renderInv();return true}return false}
+
+const has=k=>S.inv.includes(k);
+/* ================= rooms ================= */
+const R={};
+const V=()=>S.v[S.room]||'main';
+function setV(v){S.v[S.room]=v;}
+const NOW=()=>S.era===1;
+const title=(t,s)=>tx(236,30,t,16,NOW()?'#d6e8f4':'#fff0c8','font-weight="bold"')+(s?tx(200,56,s,12,NOW()?'#a9bdca':'#f2dcae'):'');
+
+/* ---------- 1 門房 ---------- */
+const TALLY=[7,3,9];
+function tally(n,x,y,c){let h='';for(let k=0;n>0;k++,n-=5){const X=x+k*44,m=Math.min(n,5),s=[`M${X} ${y}h32`,`M${X+16} ${y}v32`,`M${X+17} ${y+15}h12`,`M${X+6} ${y+14}v18`,`M${X-2} ${y+32}h36`];h+=it(m,i=>`<path d="${s[i]}" stroke="${c}" stroke-width="3.4" stroke-linecap="round" fill="none"/>`)}return h}
+R.gate={name:'門房',
+ draw(v,e){const g=S.gate;
+  if(v==='cab'){let h=indoor(e,{fy:340})+backBtn();
+   if(e){h+=title('爛開的鑰匙櫃')+`<rect x="40" y="70" width="130" height="250" fill="#2a1d15" stroke="url(#gRust)" stroke-width="8"/>${it(3,i=>`<path d="M58 ${120+i*62}H152" stroke="#5a4030" stroke-width="5"/><path d="M${80+i*18} ${122+i*62}v10q6 4 6-3" stroke="#a5744c" stroke-width="2.5" fill="none"/>`)}${web(46,76,1)}`;
+    h+=`<path d="M176 74L352 58V336L176 318Z" fill="#6b4c36" stroke="#3c281b" stroke-width="4"/>${tx(264,98,'（櫃門的內側）',12,'#d9c3a2')}`;
+    h+=`<text x="200" y="124" font-size="12" fill="#e6d3b2">老羅忘性大，密碼刻門裡：</text>`;
+    h+=TALLY.map((n,i)=>tally(n,212,142+i*58,'#f1e2c4')).join('')+vineH(346,60,90,'#4d7a5a',1);
+    h+=tx(200,372,'櫃子裡的鑰匙早就不見了。',12,'#a9bdca');return h}
+   h+=title('鑰匙櫃')+`<rect x="60" y="66" width="280" height="250" rx="6" fill="url(#gWood)" stroke="#4a2e16" stroke-width="6"/>`;
+   if(g.cab){h+=`<rect x="76" y="82" width="248" height="218" fill="#2c1a0e"/>${it(4,i=>`<path d="M${110+i*60} 130v14q8 6 8-4" stroke="url(#gGold)" stroke-width="4" fill="none"/>`)}`+(g.key?tx(200,220,'只剩空空的掛鉤',13,'#d9b98a'):`<g class="bob"><circle cx="112" cy="164" r="12" fill="none" stroke="url(#gGold)" stroke-width="6"/><path d="M112 176V214M112 204h12M112 212h9" stroke="url(#gGold)" stroke-width="6"/></g>${hs(80,120,70,110,'key')}${spk(134,160)}`);return h}
+   h+=tx(200,96,'園門鑰匙在裡面',14,'#ffe8b8');
+   h+=g.w.map((n,i)=>`<g class="sb" data-a="dial:${i}"><rect x="${94+i*76}" y="118" width="60" height="84" rx="8" fill="#23160c" stroke="url(#gGold)" stroke-width="3"/>${tx(124+i*76,176,n,44,'#ffe9b0')}${tx(124+i*76,196,'▼',10,'#b98f4a')}</g>`).join('');
+   h+=btn(140,226,120,48,'拉開櫃門','try',{fill:'#7a4a22',fs:17})+tx(200,352,'三位數密碼。點數字可以轉動。',13,'#fff0c8');return h}
+  let h=indoor(e,{nw:'#35454f',pw:'#7c8a5e'});
+  /* window */
+  h+=`<rect x="24" y="66" width="112" height="112" fill="url(#${e?'gNight':'gDusk'})"/><svg x="24" y="66" width="112" height="112" viewBox="0 0 112 112">${e?moon(80,34,12):moon(26,38,9)}<path d="M0 84Q30 60 60 80T112 70V112H0Z" fill="${e?'#16242c':'#214238'}"/>${e?granny(38,116,.72):''}</svg><rect x="24" y="66" width="112" height="112" fill="none" stroke="${e?'#5a4a3c':'#f0dfb8'}" stroke-width="7"/><path d="M80 66V178M24 122H136" stroke="${e?'#5a4a3c':'#f0dfb8'}" stroke-width="3"/>`+hs(20,62,120,120,'win');
+  /* calendar */
+  h+=`<g class="sb" data-a="cal">${paper(158,72,58,74,e?5:0,e)}<rect x="158" y="72" width="58" height="16" fill="${e?'#7c4b42':'#c5402f'}" ${e?'transform="rotate(5 187 109)"':''}/>${tx(187,84,e?'':'1966年',11,'#fff')}${tx(187,118,'22',28,e?'#8a7a56':'#c5402f')}${tx(187,138,e?'':'丙午　冬至',10,'#5a3a20')}</g>`;
+  /* cabinet */
+  if(e)h+=`<rect x="158" y="176" width="54" height="74" fill="#22170f" stroke="url(#gRust)" stroke-width="4"/><path d="M212 178L244 168V256L212 248Z" fill="#6b4c36" stroke="#3c281b" stroke-width="2"/>${tally(7,217,190,'#d9c3a2').replace(/stroke-width="3.4"/g,'stroke-width="2"').replace(/^/,'<g transform="translate(152 128) scale(.32)">')}</g>${spk(236,176)}`+hs(150,166,100,94,'view:cab');
+  else h+=`<rect x="158" y="176" width="66" height="74" rx="3" fill="url(#gWood)" stroke="#4a2e16" stroke-width="4"/>${it(3,i=>`<rect x="${167+i*17}" y="202" width="14" height="20" fill="#23160c"/>${tx(174+i*17,217,g.w[i],12,'#ffe9b0')}`)}${tx(191,194,'鑰匙櫃',10,'#ffe8b8')}${g.key?'':spk(222,182)}`+hs(152,170,80,86,'view:cab');
+  /* door */
+  const open=g.open;
+  h+=`<rect x="270" y="74" width="104" height="216" fill="${open?(e?'#1c2c3a':'#2d5a4c'):'#111'}"/>`;
+  if(open){h+=`<svg x="274" y="78" width="96" height="212" viewBox="0 0 96 212">${e?moon(60,34,10):''}<path d="M0 120Q50 90 96 118V212H0Z" fill="${e?'#1c2f2a':'#3f6a40'}"/><path d="M30 212Q40 150 52 118Q62 150 76 212Z" fill="${e?'#3d4a48':'#b99a68'}"/>${tree(16,140,.5,e?'#2f4d43':'#4f8a4a')}</svg><path d="M270 74L246 90V304L270 290Z" fill="${e?'url(#gRust)':'#3f7a62'}"/>`+hs(262,70,120,230,'out')+tx(322,310,'進園子 ▸',13,e?'#d6e8f4':'#fff0c8');}
+  else{h+=`<rect x="274" y="78" width="96" height="212" fill="${e?'#5a3c2c':'#3f7a62'}" stroke="${e?'#3b261b':'#2c5a47'}" stroke-width="4"/><rect x="286" y="92" width="72" height="76" fill="url(#gGlass)"/>${it(4,i=>`<path d="M${290+i*21} 176V284" stroke="${e?'#472d20':'#2f6450'}" stroke-width="3"/>`)}<path d="M266 192H378M266 210H378" stroke="${e?'#7d4a30':'#c3cbd0'}" stroke-width="7" stroke-dasharray="11 4"/><rect x="306" y="190" width="32" height="34" rx="5" fill="${e?'url(#gRust)':'url(#gGold)'}" stroke="${e?'#3b261b':'#7a5a1e'}" stroke-width="2"/><circle cx="322" cy="206" r="4" fill="#1a120a"/>${e?vineH(282,74,150)+vineH(364,74,110,'#446e52',1):''}`+hs(262,72,120,222,'door');}
+  /* desk */
+  h+=`<rect x="24" y="262" width="190" height="14" rx="3" fill="${e?'#46382e':'#8f5f34'}"/><path d="M36 276V350M202 276V350" stroke="${e?'#382c24':'#6c4422'}" stroke-width="10"/>`;
+  h+=e?`${rubble(150,350,.7)}<ellipse cx="70" cy="258" rx="20" ry="5" fill="#59646a"/>${leafy(110,372,.8,'#4d7a5a')}${leafy(16,380,1,'#3f6a50')}`:`<rect x="52" y="240" width="40" height="22" rx="3" fill="#c5402f"/><path d="M92 246q12 0 10 10h-10" stroke="#c5402f" stroke-width="4" fill="none"/>${pot(122,262,.8)}${leafy(122,244,.7,'#5fa050')}`;
+  h+=lamp(200,42,!e)+(e?shaft(110)+vineH(8,0,120)+vineH(392,0,80,'#4d7a5a',1):'');
+  return h},
+ act(a,arg){const g=S.gate,e=S.era;
+  if(a==='dial'){g.w[arg]=(g.w[arg]+1)%10;sfx('tick')}
+  else if(a==='try'){if(g.w.every((n,i)=>n===TALLY[i])){g.cab=1;sfx('latch');say('「喀」──櫃門開了！六十年後才爛開的門裡，寫著今天的密碼。')}else fail('櫃門一動也不動。密碼應該有人寫在什麼地方……')}
+  else if(a==='key'){g.key=1;give('gatekey','你拿到了<b>園門鑰匙</b>。鑰匙是新的，鎖最好也是新的。');setV('main')}
+  else if(a==='door'){if(e){if(use('gatekey')||has('gatekey'))fail('鎖和鐵鏈鏽成了一整塊，鑰匙孔都糊住了。要是它還沒生鏽就好了……');else fail('通往園子的門被鐵鏈鎖住，鎖早就鏽死了。')}
+   else if(has('gatekey')){if(S.sel==='gatekey')use('gatekey');take('gatekey');g.open=1;sfx('latch');setTimeout(()=>sfx('door'),250);say('鎖開了。你乾脆把<b>鎖和鐵鏈整個拿下來</b>丟到一旁──沒有鎖，六十年後就不會有鏽死的鎖。')}
+   else fail('門上掛著一把嶄新的鎖。鑰匙應該收在鑰匙櫃裡。')}
+  else if(a==='out')go('map');
+  else if(a==='win')say(e?'窗外，老太太撐著枴杖站在月光下，朝你點點頭，好像一點都不急。':'窗外是傍晚的山路，路燈剛亮。門口沒有人。');
+  else if(a==='cal')say(e?'月曆爛得只剩一個「22」。':'撕到今天的日曆：<b>1966 年 12 月 22 日，歲次丙午，冬至</b>。')},
+ hints:['同一個房間有兩個年代。1966 年的鑰匙櫃鎖著，2026 年的鑰匙櫃卻已經爛開了──兩邊都點進去看看。','2026 年的櫃門內側刻著「正」字記號，一個「正」是 5 劃，沒寫完的就數筆劃。鎖鏽死了打不開，就在它還新的時候開。','密碼是 7、3、9。在 1966 年打開鑰匙櫃拿鑰匙，再用鑰匙開 1966 年的門。']};
+
+/* ---------- 2 育苗室 ---------- */
+const SPEC=[['楓香','葉子像張開的手掌，分成三叉，邊緣有細細的鋸齒。地上掉滿刺刺的小圓球。'],
+ ['土肉桂','葉子中間有三條明顯的主脈。揉一揉，有一股甜甜辣辣的香味，像剛出爐的肉桂捲。果子是紫黑色的。'],
+ ['榕樹','葉子小小厚厚的，只有一條主脈。樹枝上垂下一把一把的鬍鬚（氣根）。'],
+ ['樟樹','葉子中間有三條明顯的主脈，邊緣有點波浪。揉一揉，涼涼的，像阿嬤衣櫃裡的味道。果子是黑色的。'],
+ ['苦楝','一根葉柄上排著好多小葉子，像羽毛。樹上掛著一串串土黃色的小果子。']];
+function leaf(t,x,y,s,c){c=c||'#6fae5c';const d=shade(c,-40);let h='';
+ if(t===0)h=`<path d="M0 60L-6 20Q-50 30 -62 0Q-40 -2 -26 -8Q-24 -50 0 -78Q24 -50 26 -8Q40 -2 62 0Q50 30 6 20Z" fill="${c}"/><path d="M0 60V-60M0 14L-46 4M0 14L46 4" stroke="${d}" stroke-width="2.5" fill="none"/>`;
+ else if(t===1)h=`<path d="M0 72V56Q-36 20 -24 -30Q-12 -66 0 -84Q12 -66 24 -30Q36 20 0 56Z" fill="${c}"/><path d="M0 72V-76M0 48Q-22 10 -8 -58M0 48Q22 10 8 -58" stroke="${d}" stroke-width="2.6" fill="none"/>`;
+ else if(t===2)h=`<path d="M0 66V44Q-38 24 -30 -14Q-20 -48 0 -58Q20 -48 30 -14Q38 24 0 44Z" fill="${shade(c,-18)}"/><path d="M0 66V-50" stroke="${d}" stroke-width="3"/>${it(5,i=>`<path d="M0 ${30-i*16}l-20 -10M0 ${30-i*16}l20 -10" stroke="${d}" stroke-width="1"/>`)}`;
+ else if(t===3)h=`<path d="M0 78V50Q-22 48 -34 26Q-46 8 -34 -16Q-28 -44 0 -76Q28 -44 34 -16Q46 8 34 26Q22 48 0 50Z" fill="${c}"/><path d="M0 78V-66M0 40Q-24 20 -24 -14M0 40Q24 20 24 -14" stroke="${d}" stroke-width="2.6" fill="none"/>${it(3,i=>`<path d="M0 ${-8-i*16}l-16 -12M0 ${-8-i*16}l16 -12" stroke="${d}" stroke-width="1"/>`)}`;
+ else h=`<path d="M0 80V-70" stroke="${d}" stroke-width="3"/>${it(6,i=>[-1,1].map(k=>`<path d="M0 ${56-i*22}Q${k*18} ${38-i*22} ${k*46} ${40-i*22}Q${k*22} ${60-i*22} 0 ${56-i*22}Z" fill="${c}"/>`).join(''))}<path d="M0 -66Q-12 -80 0 -96Q12 -80 0 -66Z" fill="${c}"/>`;
+ return `<g transform="translate(${x} ${y}) scale(${s})">${h}</g>`}
+const NX=[52,126,200,274,348],NCOL=['#c78a4a','#5f9a5a','#3f7a4c','#6aa85a','#8aa858'];
+const seedling=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><path d="M0 0V-22" stroke="#6fae5c" stroke-width="3"/><path d="M0 -20Q-16 -20 -18 -32Q-3 -34 0 -20ZM0 -20Q16 -20 18 -32Q3 -34 0 -20Z" fill="#8ccf70"/></g>`;
+R.nur={name:'育苗室',
+ draw(v,e){const n=S.nur;
+  if(v.startsWith('leaf')&&e){const i=+v[4];let h=`<rect width="400" height="400" fill="#1c2b2e"/>${it(6,k=>leafy(k*80,410,1.6,'#2c4a40'))}`+backBtn()+title(`左邊數來第 ${i+1} 棵`);
+   h+=`<rect x="70" y="60" width="260" height="250" rx="12" fill="#e9e2cc" stroke="#9b8a60" stroke-width="3"/>`+leaf(i,170,190,1.25,NCOL[i]);
+   h+=[`${it(3,k=>`<g transform="translate(${274+(k%2)*18} ${120+k*44})"><circle r="13" fill="#7a5a34"/>${it(10,q=>`<path d="M0 -12V-19" stroke="#7a5a34" stroke-width="2" transform="rotate(${q*36})"/>`)}</g>`)}`,
+    `${it(4,k=>`<ellipse cx="${270+(k%2)*22}" cy="${120+k*34}" rx="7" ry="10" fill="#3c2a4c"/>`)}`,
+    `${it(7,k=>`<path d="M${256+k*9} 84q${k%2?4:-4} 60 0 ${120+(k*37)%60}" stroke="#8a6a4a" stroke-width="3" fill="none"/>`)}`,
+    `${it(5,k=>`<circle cx="${268+(k%2)*22}" cy="${116+k*28}" r="8" fill="#23222a"/>`)}`,
+    `${it(7,k=>`<path d="M280 84L${262+(k%3)*18} ${130+k*18}" stroke="#7a7040" stroke-width="1.5"/><circle cx="${262+(k%3)*18}" cy="${134+k*18}" r="8" fill="#d6b04a"/>`)}`][i];
+   h+=btn(30,336,70,40,'◂ 前',`view:leaf${(i+4)%5}`)+btn(300,336,70,40,'後 ▸',`view:leaf${(i+1)%5}`)+tx(200,362,'摘下一片葉子看看',13,'#c8dcd4');return h}
+  if(v==='card'){let h=indoor(e,{fy:400,nw:'#35454f'})+backBtn()+title('牆上的圖鑑剪報');h+=paper(60,60,280,300,0,e);
+   if(e)return h+`<path d="M60 60H340V200Q280 160 240 230Q180 250 60 360Z" fill="#6d6248" opacity=".55"/>`+tx(200,140,'發霉了，只認得出一個字：',14,'#3a3020')+tx(200,210,'樟',64,'#5a4a30');
+   h+=tx(200,96,'樟　樹',26,'#2f5a34','font-weight="bold"')+lines(84,134,['長壽。樹幹粗壯，枝條往旁邊伸得很開，','小孩子最喜歡爬。活幾百年也不稀奇。','','認法：','・葉子有三條明顯的主脈。','・果子黑色，像小珠子。','・葉子揉碎，有「樟腦丸」清涼的味道。','','※ 小時候跟別的樹苗長得一模一樣，','　 要長大了才分得出來。'],13.5,'#3a2a18',22);return h}
+  let h=indoor(e,{nw:'#2f444a',pw:'#7a9a78',pf:'#8a6a44'});
+  h+=`<path d="M0 0H400V56L200 8L0 56Z" fill="${e?'#0f1d2a':'#38618a'}"/>${it(9,i=>`<path d="M${i*50} 0L${i*50} ${56-(4-Math.abs(i-4))*12}" stroke="${e?'#51646e':'#f0f4e0'}" stroke-width="3"/>`)}<path d="M0 56L200 8L400 56" stroke="${e?'#51646e':'#f0f4e0'}" stroke-width="6" fill="none"/>`;
+  h+=`<g class="sb" data-a="view:card">${paper(24,86,62,80,-4,e)}${leaf(3,55,118,.32,e?'#8a8460':'#6fae5c')}${tx(55,158,e?'':'圖鑑',11,'#3a2a18')}</g>`;
+  if(!e){h+=`<rect x="14" y="246" width="372" height="16" rx="3" fill="#a5743f"/><path d="M34 262V340M366 262V340M200 262V340" stroke="#7a5228" stroke-width="10"/><rect x="24" y="306" width="352" height="8" fill="#8a5f34"/>`;
+   h+=NX.map((x,i)=>{const o=n.out===i,p=n.pick===i;return (o?`<ellipse cx="${x}" cy="246" rx="20" ry="4" fill="#6b4824"/>${tx(x,238,'空',11,'#5a3a1a')}`:pot(x,244,1.25)+seedling(x,216,1.1))+(p&&!o?`<circle cx="${x}" cy="222" r="38" fill="none" stroke="#fff2c0" stroke-width="2.5" stroke-dasharray="5 4"/>`:'')+tx(x,280,`第 ${i+1} 盆`,11,'#fff0c8')+hs(x-34,176,68,110,'pot:'+i)}).join('');
+   h+=pot(70,306,.8,'#8a9a6a')+pot(110,306,.8)+`<rect x="150" y="286" width="34" height="20" fill="#6a8aa0"/>`;
+   if(!has('shovel'))h+=`<g><path d="M344 90V138" stroke="#a5743f" stroke-width="7"/><path d="M332 138H356L352 168Q344 178 336 168Z" fill="url(#gMetal)"/></g>${spk(360,96)}`+hs(320,80,50,104,'shovel');
+   h+=lamp(150,64,1)+lamp(270,64,1)+fern(384,392,1,'#4f8f48')+fern(16,394,1,'#5a9a50');}
+  else{h+=rubble(200,352,1.2);
+   h+=NX.map((x,i)=>{if(n.out===i)return `<ellipse cx="${x}" cy="300" rx="22" ry="5" fill="#161d22"/>${tx(x,292,'空的',11,'#8a9aa4')}`+hs(x-34,120,68,190,'gone');
+     const c=shade(NCOL[i],-46),H=[190,120,170,180,160][i];return `<path d="M${x-7} 306Q${x-3} ${306-H/2} ${x-5} ${306-H}H${x+5}Q${x+3} ${306-H/2} ${x+8} 306Z" fill="#43342a"/>${[[-20,-6,20],[16,-14,22],[0,-34,22],[-4,8,16]].map(([a,b,r])=>`<circle cx="${x+a}" cy="${306-H+b}" r="${r}" fill="${shade(c,b)}"/>`).join('')}${i===2?it(6,k=>`<path d="M${x-26+k*10} ${312-H}q4 40 0 ${70+k*9}" stroke="#5a4838" stroke-width="2.4" fill="none"/>`):''}<path d="M${x-14} 306l-8 8M${x+12} 306l9 8" stroke="#43342a" stroke-width="5"/>${tx(x,328,`第 ${i+1} 棵`,11,'#c2d4de')}`+hs(x-36,100,72,236,'view:leaf'+i)}).join('');
+   h+=shaft(330)+leafy(20,398,1.1,'#3f6a50')+leafy(370,398,1.2,'#355c48');}
+  return h},
+ act(a,arg){const n=S.nur;
+  if(a==='shovel')give('shovel','你借走了一把<b>小鏟子</b>。');
+  else if(a==='gone')say('這個位置空空的。你在 1966 年就把它拿走了，所以這裡從來沒有長出樹。');
+  else if(a==='pot'){const i=+arg;
+   if(n.out===i){if(has('sap')){if(S.sel==='sap')use('sap');take('sap');n.out=-1;n.pick=-1;sfx('clunk');say('你把樹苗放回原位。六十年後，它會在這裡長大。')}else say('這盆樹苗已經種到中庭去了。');return}
+   if(n.out>=0){say(has('sap')?'你手上已經有一盆了。先把它放回空位，再拿別盆。':'你已經把一盆種在中庭了。要換的話，先去 1966 年的中庭把它挖出來。');sfx('buzz');return}
+   if(n.pick!==i){n.pick=i;sfx('click');say(`第 ${i+1} 盆。兩片圓圓的小葉子，和旁邊的一模一樣。<b>再點一次就拿走。</b>`);return}
+   n.out=i;n.pick=-1;S.sel=null;give('sap',`你拿走了第 ${i+1} 盆<b>小樹苗</b>。`)}},
+ onView(v){if(v==='card'&&!NOW())addNote('card','育苗室圖鑑（樟樹）：枝條往旁邊伸、很好爬、很長壽。葉有三條主脈、果子黑色、揉碎有清涼的「樟腦丸」味。');
+  if(v.startsWith('leaf')){const i=+v[4];say(SPEC[i][1]);sfx('leaf')}},
+ hints:['1966 年的五盆小樹苗長得一模一樣，可是六十年後它們都長大了。去 2026 年看看它們變成什麼樹。','牆上（1966 年）有樟樹的圖鑑：三條主脈、黑果子、樟腦丸的清涼味。有兩棵都是三條主脈，要用味道分。','樟樹是第 4 棵。回到 1966 年拿走第 4 盆，也別忘了拿牆上的鏟子。']};
+
+/* ---------- 3 中庭 ---------- */
+const PLOT=[['甲',56,342],['乙',150,366],['丙',222,318],['丁',344,318],['戊',44,264]];
+const PLOTP=['地上釘著木樁，綁著紅布條，牌子寫：「水塔預定地」。','土又濕又軟，一踩就冒出水來。旁邊就是水池。','土摸起來溫溫的，還冒著一點白煙。底下好像有鍋爐的蒸汽管。','土很鬆，乾乾爽爽。抬頭就是種子庫二樓的窗戶。','土很好，陽光也很好。只是離房子很遠。'];
+const PLOTN=['一座水泥水塔把整塊地都蓋住了，上面寫著「民國六十五年建」。','這裡是一攤爛泥，什麼都長不起來。','地上有一道乾裂的焦痕，寸草不生。','一塊空空的土地，長滿了草。二樓的窗戶破了，就在頭頂上。','一塊空空的土地，長滿了草，離房子很遠。'];
+const TREEBAD=['楓香長得筆直，最低的樹枝也在三層樓高的地方，根本爬不上去。','土肉桂是小樹，六十年了也才比你高一點，搆不到二樓。','榕樹的根把圍牆擠裂，早就被砍掉了，只剩一個大樹頭。','','苦楝長得快、老得也快，四十幾歲就枯倒了，只剩一截樹幹。'];
+function treeOK(){return S.court.plot===3&&S.nur.out===3}
+function courtRes(){const p=S.court.plot,t=S.nur.out;if(p<0)return null;
+ if(p===0)return['none','你種的小樹苗不見了──蓋水塔的時候被挖掉了。'];if(p===1)return['dead','一截黑黑的爛木頭。土太濕，樹根早就爛光了。'];if(p===2)return['dead','一根枯掉的小樹枝。底下的蒸汽管把樹根烤乾了。'];
+ if(p===4)return['far','一棵樹長在這裡，很漂亮──可是離二樓的窗戶太遠了，爬上去也跳不過去。'];
+ if(t===3)return['ok','樟樹長得又高又壯，一根粗粗的樹枝剛好伸到二樓窗邊！']; return[['tall','small','stump','','stump'][t],TREEBAD[t]]}
+R.court={name:'中庭',
+ draw(v,e){const c=S.court,fixed=S.boiler.done;
+  if(v==='plaque'){let h=outdoor(1,400)+`<rect width="400" height="400" fill="#0b1420" opacity=".4"/>`+backBtn()+`<rect x="50" y="70" width="300" height="270" rx="8" fill="${fixed?'#5a6b60':'#565d62'}" stroke="#8d9a98" stroke-width="5"/>`+tx(200,122,'沈　青　嵐',32,'#f0ead2','font-weight="bold"')+tx(200,164,fixed?'1928 — 2011':'1928 — 1966',26,'#ffe28a');
+   h+=(fixed?['青嵐植物園第二任園長。','守著這座園子四十五年，','教出一代又一代的植物學家。','','「植物不急，我也不急。」']:['青嵐植物園第二任園長。','冬至夜鍋爐爆炸，為了搶救溫室','沒能出來。最後一株霧光蘭','也在那一夜消失。得年三十八。']).map((t,i)=>tx(200,206+i*24,t,14.5,'#e6ecea')).join('');return h}
+  let h=outdoor(e,236);
+  /* building */
+  h+=`<rect x="196" y="58" width="204" height="190" fill="${e?'#46525a':'#d9c7a0'}"/><path d="M184 62L298 16L412 62Z" fill="${e?'#333d45':'#9a4a34'}"/><path d="M196 152H400" stroke="${e?'#37424a':'#b59a6c'}" stroke-width="5"/>`;
+  const lit=!e;h+=`<rect x="262" y="80" width="52" height="56" fill="${e?'#0d161e':'#ffe2a0'}" stroke="${e?'#6b7a82':'#fff4dc'}" stroke-width="5"/>${e?'<path d="M266 84L288 104L280 132M288 104L310 96" stroke="#6b7a82" stroke-width="1.5" fill="none"/>':'<path d="M288 80V136M262 108H314" stroke="#fff4dc" stroke-width="3"/>'}`;
+  h+=tx(288,150,'種子庫（二樓）',10.5,e?'#c2d4de':'#5a3a1a')+`<rect x="212" y="176" width="40" height="72" fill="${e?'#1a242b':'#6a4426'}"/>${e?rubble(232,250,.6):'<circle cx="244" cy="214" r="2.5" fill="#ffd36b"/>'}`+hs(206,170,50,80,'stair');
+  h+=`<rect x="350" y="176" width="36" height="42" fill="${lit?'#ffe2a0':'#0d161e'}" stroke="${e?'#6b7a82':'#fff4dc'}" stroke-width="4"/>`;
+  if(e)h+=vineH(204,60,170,'#4d7a5a')+vineH(330,60,90)+vineH(392,62,160,'#446e52',1);
+  /* pond */
+  h+=`<ellipse cx="146" cy="296" rx="66" ry="20" fill="${e?'#1b2622':'#3a86a0'}" stroke="${e?'#5a656a':'#d8cdb0'}" stroke-width="6"/>${e?'':`<ellipse cx="126" cy="294" rx="12" ry="4" fill="#5aa05a"/><ellipse cx="170" cy="300" rx="14" ry="5" fill="#5aa05a"/><circle cx="170" cy="295" r="4" fill="#f4b6cc"/>`}`;
+  /* plots */
+  const res=courtRes(),show=e?res:null;
+  [4,2,3,0,1].forEach(i=>{const [n,x,y]=PLOT[i];
+   if(e&&i===0)h+=`<path d="M${x-28} ${y-6}V${y-20}M${x+28} ${y-6}V${y-20}" stroke="#6d777c" stroke-width="7"/><rect x="${x-34}" y="${y-54}" width="68" height="38" rx="6" fill="#7e898d"/>${tx(x,y-30,'水塔',12,'#20282c')}<rect x="${x-34}" y="${y-8}" width="68" height="16" fill="#6d777c"/>`;
+   else{h+=`<ellipse cx="${x}" cy="${y}" rx="34" ry="11" fill="${e?(i===2?'#1a1512':i===1?'#1d211c':'#313b30'):(i===1?'#4a3a28':'#7a5533')}" stroke="${e?'#4a5a50':'#a97a4a'}" stroke-width="2"/>`;
+    if(!e&&i===0)h+=`<path d="M${x-24} ${y}V${y-26}M${x+24} ${y}V${y-26}" stroke="#c9a06a" stroke-width="4"/><path d="M${x-24} ${y-20}H${x+24}" stroke="#d8402f" stroke-width="3"/>`;
+    if(!e&&i===2)h+=`<g class="glow"><path d="M${x-8} ${y-8}q-7 -12 0 -22t0 -20M${x+10} ${y-8}q7 -12 0 -20" stroke="#fff" stroke-width="3" fill="none" opacity=".45"/></g>`;
+    if(e&&i===2)h+=crack(x-14,y-12,.5);}
+   if(!e&&c.plot===i)h+=seedling(x,y,1.2);
+   if(show&&c.plot===i&&i){const k=show[0];
+    if(k==='ok')h+=`<path d="M${x-16} ${y}Q${x-6} 230 ${x-14} 150L${x+10} 150Q${x+6} 230 ${x+20} ${y}Z" fill="#5a4230"/><path d="M${x-4} 172Q318 150 300 138" stroke="#5a4230" stroke-width="12" fill="none" stroke-linecap="round"/>${[[-50,-6,30],[-14,-40,42],[26,-20,38],[40,26,24],[-34,28,18]].map(([a,b,r],q)=>`<circle cx="${x+a}" cy="${128+b}" r="${r}" fill="${shade('#3c7050',q*6-10)}"/>`).join('')}${it(14,q=>`<ellipse cx="${x-50+q*8}" cy="${90+(q*23)%70}" rx="6" ry="3" fill="#6aa57c" opacity=".8" transform="rotate(${q*41} ${x-50+q*8} ${90+(q*23)%70})"/>`)}${spk(300,120)}`+hs(256,70,140,180,'climb');
+    else if(k==='far')h+=tree(x,y,1.1,'#3c6a4c','#4a382c');else if(k==='tall')h+=`<path d="M${x-6} ${y}L${x-4} 20H${x+4}L${x+6} ${y}Z" fill="#5a4230"/><circle cx="${x}" cy="16" r="28" fill="#8a6a3a"/>`;
+    else if(k==='small')h+=tree(x,y,.55,'#4a7a50','#4a382c');else if(k==='stump')h+=`<path d="M${x-24} ${y+2}Q${x-14} ${y-24} ${x-16} ${y-30}H${x+16}Q${x+14} ${y-20} ${x+26} ${y+2}Z" fill="#5a4230"/><ellipse cx="${x}" cy="${y-30}" rx="16" ry="5" fill="#8a6a4a"/>`;
+    else if(k==='dead')h+=`<path d="M${x} ${y}l-3 -22l8 -10M${x-2} ${y-16}l-9 -8" stroke="#2a201a" stroke-width="4" fill="none"/>`;}
+   h+=tx(x,y+26,n,13,e?'#c2d4de':'#fff0c8')});
+  PLOT.forEach(([,x,y],i)=>h+=hs(x-38,y-22,76,50,'plot:'+i));
+  /* plaque / bench */
+  if(e)h+=`<g class="sb" data-a="view:plaque"><path d="M88 236V206H142V236Z" fill="#7e898d"/><rect x="84" y="176" width="62" height="38" rx="4" fill="${fixed?'#5a6b60':'#565d62'}" stroke="#a9b6b4" stroke-width="2.5"/>${tx(115,192,'沈青嵐',11,'#ffe28a')}${tx(115,207,'紀念碑',10,'#dfe8e6')}</g>`+(fixed?`${it(7,i=>`<circle cx="${82+i*11}" cy="${238+(i%2)*4}" r="4" fill="${['#f4b6cc','#ffe28a','#d8c4ff'][i%3]}"/>`)}`:'');
+  else h+=`<path d="M86 236V218M144 236V218M80 218H150M80 204H150" stroke="#8f5f34" stroke-width="6"/>`+tree(26,236,.7,'#5a9a50');
+  h+=`<g class="sb" data-a="view:memo">${paper(168,196,24,32,0,e)}${tx(180,216,'告',12,'#8a4a2a')}</g>`;
+  return h},
+ act(a,arg){const c=S.court,e=S.era;
+  if(a==='climb'){go('vault')}
+  else if(a==='stair')e?say('往二樓的樓梯整個垮了，上不去。要是能從<b>窗戶</b>進去……'):say(S.vault.in?'門從裡面打開了，你可以從平面圖直接上去種子庫。':'樓梯口的門鎖著，牌子寫：「種子庫・非研究人員禁止進入」。');
+  else if(a==='plot'){const i=+arg;
+   if(e){const r=courtRes();if(r&&c.plot===i){say(`<b>${PLOT[i][0]}</b>：${r[1]}`+(r[0]==='ok'?'點樹就能<b>爬上去</b>。':''));if(r[0]!=='ok')S.tries++}else say(`<b>${PLOT[i][0]}</b>：${PLOTN[i]}`);return}
+   if(c.plot===i){if(S.vault.in){say('小樟樹種得好好的。它六十年後還要讓你爬呢。');return}
+    if(has('shovel')){c.plot=-1;sfx('dig');give('sap','你把樹苗連土挖了出來，換個地方種。')}return}
+   if(has('sap')){if(c.plot>=0)return;if(!has('shovel')){say('要種樹得先挖洞。育苗室好像有鏟子。');return}
+    if(S.sel==='sap'){use('sap');take('sap');c.plot=i;sfx('dig');say(`你把小樹苗種在<b>${PLOT[i][0]}</b>。它看起來好小。六十年後會怎麼樣呢？`)}
+    else say(`<b>${PLOT[i][0]}</b>：${PLOTP[i]}（要種在這裡，先從下面拿起樹苗。）`);return}
+   say(`<b>${PLOT[i][0]}</b>：${PLOTP[i]}`)}},
+ onView(v){if(v==='plaque'){addNote('plaque','中庭紀念碑：沈青嵐，1928 年出生。');}
+  if(v==='memo'){setV('main');if(NOW())say('告示牌的紙爛光了。');else{say('園長的告示：「中庭五個樹坑（甲～戊），歡迎認養。想要夏天有樹蔭、小孩有樹爬，請種<b>樟樹</b>。──沈青嵐」');addNote('memo','中庭告示：五個樹坑甲～戊。想要能爬的樹，請種樟樹。')}}},
+ views:{plaque:[1]},
+ hints:['2026 年種子庫的樓梯垮了，只能從二樓窗戶進去。在 1966 年種一棵好爬的樹，六十年後就有路。','五個樹坑在兩個年代各點一次：有的會被蓋掉、有的太濕、有的太熱、有的太遠。種錯可以在 1966 年挖起來重種。','把第 4 盆（樟樹）種在「丁」，回到 2026 年爬樹。']};
+
+/* ---------- 4 種子庫 ---------- */
+const STEM='甲乙丙丁戊己庚辛壬癸'.split(''),BRAN='子丑寅卯辰巳午未申酉戌亥'.split('');
+function ring(arr,i,x,y,r,a,lab){return `<g class="sb" data-a="${a}"><circle cx="${x}" cy="${y}" r="${r}" fill="#5f3d20" stroke="url(#gGold)" stroke-width="5"/>${arr.map((t,k)=>{const an=((k-i)/arr.length)*Math.PI*2-Math.PI/2;const on=k===i;return tx((x+Math.cos(an)*(r-17)).toFixed(1),(y+Math.sin(an)*(r-17)+5).toFixed(1),t,on?20:14,on?'#fff2c0':'#d9b98a')}).join('')}<circle cx="${x}" cy="${y}" r="${r-34}" fill="url(#gGold)"/>${tx(x,y+5,lab,13,'#4a2e10')}<path d="M${x-7} ${y-r-10}H${x+7}L${x} ${y-r+2}Z" fill="#ffe28a"/></g>`}
+R.vault={name:'種子庫',
+ draw(v,e){const s=S.vault;
+  if(v==='dial'){let h=indoor(e,{fy:350,nw:'#38434c',pw:'#8a7a5c'})+backBtn();
+   if(e)return h+title('種子櫃')+`<rect x="60" y="80" width="280" height="230" fill="#33261c" stroke="url(#gRust)" stroke-width="7"/>${it(12,i=>`<rect x="${74+(i%4)*66}" y="${94+Math.floor(i/4)*70}" width="58" height="60" fill="${i%3?'#4b382a':'#1a130e'}" stroke="#241a12" stroke-width="2"/>`)}${web(64,84,1.2)}${tx(200,346,'轉盤鏽死了，抽屜裡只剩灰。',13,'#c2d4de')}`+hs(60,80,280,230,'dust');
+   h+=title('種子櫃的年份轉盤')+ring(STEM,s.s,112,162,78,'turn:s','天干')+ring(BRAN,s.b,288,162,84,'turn:b','地支');
+   h+=`<rect x="140" y="262" width="120" height="34" rx="5" fill="#2c1a0e" stroke="url(#gGold)" stroke-width="2"/>${tx(200,286,STEM[s.s]+BRAN[s.b],21,'#ffe9b0')}`;
+   h+=btn(126,306,148,44,s.got?'已經拿到種子了':'拉開抽屜','pull',{fill:'#7a4a22',fs:16})+tx(200,374,'點轉盤，會往後轉一年份',13,'#fff0c8');return h}
+  if(v==='diary'){let h=indoor(e,{fy:400,pw:'#8a7a5c'})+backBtn()+title('桌上的日記');h+=paper(50,60,300,310,0,e);
+   if(e)return h+tx(200,200,'被蟲蛀得一碰就碎。',15,'#5a4a30');
+   return h+lines(74,96,['　　十二月廿二日　冬至','','今天把霧光蘭的種子收進櫃子裡，照它被','<tspan font-weight="bold" fill="#a8402a">發現的那一年</tspan>歸檔。','','那年母親挺著大肚子上山採集，在霧裡看見','整片會發光的蘭花，嚇得坐在地上──','<tspan font-weight="bold" fill="#a8402a">當天晚上就生下了我</tspan>。','','所以我總覺得，這花是跟我同一天來到','這個世界的姊妹。'],13.6,'#3a2a18',23)}
+  if(v==='wallp'){let h=indoor(e,{fy:400,nw:'#38434c',pw:'#8a7a5c'})+backBtn();
+   if(e)return h+title('壁紙剝落的牆')+`<path d="M60 90Q200 70 340 96V320Q200 340 66 316Z" fill="#8c8468"/><path d="M60 90Q80 130 70 180L40 190V80ZM340 96Q326 170 340 230L372 220V90Z" fill="#4a5860"/>`+tx(200,140,'用毛筆寫在牆上：',12,'#3a3424')+tx(200,186,'民國十三年（1924）',20,'#2a2418')+tx(200,226,'歲次 甲子',30,'#8a2a1c','font-weight="bold"')+tx(200,270,'青嵐園開園大吉',18,'#2a2418');
+   return h+title('漂亮的花壁紙')+it(20,i=>leafy(50+(i%5)*75,110+Math.floor(i/5)*80,.8,i%2?'#a89a5c':'#b8885c',5))}
+  let h=indoor(e,{nw:'#38434c',pw:'#8a7a5c'});
+  h+=`<g class="sb" data-a="view:dial"><rect x="36" y="74" width="180" height="216" fill="${e?'#33261c':'url(#gWood)'}" stroke="${e?'url(#gRust)':'#4a2e16'}" stroke-width="6"/>${it(20,i=>`<rect x="${46+(i%5)*33}" y="${142+Math.floor(i/5)*36}" width="28" height="30" fill="${e?(i%4===1?'#120d09':'#4b382a'):'#b98a52'}" stroke="${e?'#241a12':'#6a4420'}" stroke-width="1.5"/>${e?'':`<circle cx="${60+(i%5)*33}" cy="${160+Math.floor(i/5)*36}" r="2.5" fill="#ffe28a"/>`}`)}<circle cx="92" cy="108" r="24" fill="${e?'#4c2f24':'#5f3d20'}" stroke="${e?'#6a4a38':'url(#gGold)'}" stroke-width="4"/><circle cx="160" cy="108" r="24" fill="${e?'#4c2f24':'#5f3d20'}" stroke="${e?'#6a4a38':'url(#gGold)'}" stroke-width="4"/>${e?web(40,78,1):tx(92,113,STEM[s.s],16,'#fff2c0')+tx(160,113,BRAN[s.b],16,'#fff2c0')}</g>`+(e||s.got?'':spk(208,84));
+  h+=`<g class="sb" data-a="view:wallp"><rect x="236" y="70" width="60" height="100" fill="${e?'#8c8468':'#97875e'}"/>${e?`<path d="M236 70L226 100L236 170ZM296 70L306 120L296 170Z" fill="#4a5860"/>${tx(266,112,'1924',13,'#2a2418')}${tx(266,134,'甲子',15,'#8a2a1c')}`:it(6,i=>leafy(251+(i%2)*30,98+Math.floor(i/2)*32,.42,'#a89a5c',5))}</g>`;
+  h+=`<rect x="314" y="76" width="68" height="84" fill="${e?'url(#gNight)':'#26405e'}" stroke="${e?'#6b7a82':'#fff4dc'}" stroke-width="5"/>`+(e?`${moon(352,104,9)}${treeOK()?leafy(330,166,.9,'#3c7050'):''}`:'')+hs(308,70,80,96,'win');
+  h+=`<rect x="236" y="236" width="150" height="12" fill="${e?'#46382e':'#8f5f34'}"/><path d="M248 248V340M374 248V340" stroke="${e?'#382c24':'#6c4422'}" stroke-width="9"/><g class="sb" data-a="view:diary"><path d="M268 236L274 218H330L336 236Z" fill="${e?'#8f8462':'#fbf3dc'}" stroke="#9b8a60"/><path d="M302 218V236" stroke="#9b8a60"/></g>`;
+  if(!e)h+=`<path d="M352 236V206" stroke="#6a4a22" stroke-width="4"/><path d="M336 208L344 188H362L370 208Z" fill="#4f8a5a"/>${lampGlow(352,214,90)}`;else h+=shaft(350)+rubble(120,356,1)+leafy(376,396,1,'#3f6a50');
+  h+=lamp(130,40,!e);return h},
+ act(a,arg){const s=S.vault;
+  if(a==='turn'){if(arg==='s')s.s=(s.s+1)%10;else s.b=(s.b+1)%12;sfx('tick')}
+  else if(a==='pull'){if(s.got)return;const y=STEM[s.s]+BRAN[s.b];
+   if((s.s-s.b)%2){fail(`轉盤卡住了。沒有「${y}」這一年──天干和地支是一年一年一起往前走的。`);return}
+   if(s.s===4&&s.b===4){s.got=1;sfx('drawer');setTimeout(()=>sfx('ok'),300);give('seed','「戊辰」的抽屜滑開了。裡面有一個小紙包：<b>霧光蘭種子</b>。在 2026 年，它們早就變成灰了。')}
+   else fail(y==='丙午'?'「丙午」是今年 1966。抽屜裡是今年剛收的稻種，不是霧光蘭。':`「${y}」的抽屜裡是別的種子，沒有霧光蘭。`,'drawer')}
+  else if(a==='dust')say('你摸了一手灰。種子放了六十年，早就不會發芽了。要拿就得去它還新鮮的時候拿。');
+  else if(a==='win')say(NOW()?(treeOK()?'樟樹的樹枝就在窗外，葉子沙沙響。':'窗外是月光下的中庭。'):'窗外的天快黑了。中庭有一棵剛種下去的小樹苗。')},
+ onView(v){if(v==='wallp'&&NOW())addNote('wallp','種子庫牆上（2026）：1924 年＝歲次甲子。');if(v==='diary'&&!NOW())addNote('diary','青嵐的日記：霧光蘭照「被發現的那一年」歸檔。發現當天晚上，青嵐出生。')},
+ onFlip(e){if(!e&&!S.f.vdoor){S.f.vdoor=1;return '你站在 1966 年的種子庫裡，門從裡面閂著。你順手把<b>門閂拉開</b>，以後就能從樓梯進出了。'}},
+ hints:['種子要拿 1966 年還新鮮的。櫃子照「發現那一年」的干支歸檔，桌上的日記寫了那是哪一年。','那一年就是青嵐出生的年份，中庭的紀念碑有寫。再從 2026 年剝落的牆上找到一個對照：1924 年是甲子。','1928 年是甲子後四年：甲子、乙丑、丙寅、丁卯、戊辰。轉到「戊」和「辰」，拉開抽屜。']};
+
+/* ---------- 5 標本室 ---------- */
+const HCODE=[2,9,5,8],HP=['ae','afc','agc','beg'],HN=['bgd','bgd','fd','acdf'];
+const SEG={a:[0,0,40,0],b:[40,0,40,40],c:[40,40,40,80],d:[0,80,40,80],e:[0,40,0,80],f:[0,0,0,40],g:[0,40,40,40]};
+const strokes=(s,x,y,c,w)=>s.split('').map(k=>{const p=SEG[k];return `<path d="M${x+p[0]} ${y+p[1]}Q${x+(p[0]+p[2])/2+(p[0]===p[2]?2:0)} ${y+(p[1]+p[3])/2+(p[1]===p[3]?-2:0)} ${x+p[2]} ${y+p[3]}" stroke="${c}" stroke-width="${w||5}" stroke-linecap="round" fill="none"/>`}).join('');
+R.herb={name:'標本室',
+ draw(v,e){const s=S.herb;
+  if(v==='sheet'){let h=indoor(e,{fy:400,pw:'#8f7f5a',nw:'#38464e'})+backBtn()+title('桌上的紙');h+=paper(34,70,332,230,0,e);
+   h+=e?tx(200,104,'（黑墨水被水泡過，全洗掉了）',12,'#7a6a48'):tx(200,104,'保險箱。別讓老羅看到。',14,'#3a2a18');
+   h+=(e?HN:HP).map((q,i)=>strokes(q,64+i*76,140,e?'#8a4f1e':'#1f2430')).join('');
+   h+=tx(200,266,e?'紙上浮出一些咖啡色的筆劃':'黑墨水的筆劃，看起來只寫了一半',12.5,e?'#6a4a24':'#7a6a48');
+   if(!e)h+=`<path d="M70 340H112L106 376H76Z" fill="#cfe8d8" stroke="#fff"/><ellipse cx="91" cy="346" rx="17" ry="4" fill="#f4ec9a"/>${tx(91,392,'檸檬汁',12,'#fff0c8')}<path d="M130 372L196 340" stroke="#a5743f" stroke-width="5"/><path d="M196 340l14 -9l-6 14z" fill="#efe6c8"/>${tx(176,386,'還濕著的毛筆',12,'#fff0c8')}`;
+   return h}
+  if(v==='clip'){let h=indoor(e,{fy:400,pw:'#8f7f5a',nw:'#38464e'})+backBtn()+title('科學剪報');h+=paper(56,64,288,290,0,e);
+   if(e)return h+tx(200,200,'字都糊掉了。',15,'#5a4a30');
+   return h+tx(200,102,'少年科學　小把戲',20,'#2f4a6a','font-weight="bold"')+lines(80,140,['用檸檬汁在紙上寫字，','乾了以後什麼都看不見。','','可是檸檬汁會讓紙慢慢變老：','用火烤一烤，或是放上很多很多年，','字就會變成咖啡色，自己跑出來！','','小心：黑墨水怕水，檸檬汁不怕。'],14.5,'#3a2a18',25)}
+  if(v==='safe'){let h=indoor(e,{fy:350,pw:'#8f7f5a',nw:'#38464e'})+backBtn();
+   if(e)return h+title('牆上的方洞')+`<rect x="100" y="90" width="200" height="190" fill="#121a20" stroke="#5a6870" stroke-width="6"/>${web(106,96,1.4)}`+tx(200,320,'保險箱早就被搬走了。',14,'#c2d4de');
+   h+=title('保險箱')+`<rect x="60" y="64" width="280" height="264" rx="10" fill="#4a5a58" stroke="#2c3837" stroke-width="7"/>`;
+   if(s.safe)return h+`<rect x="80" y="84" width="240" height="224" fill="#1c2524"/><path d="M80 210H320" stroke="#5a6a68" stroke-width="5"/>`+(s.got?tx(200,170,'空了',14,'#9ab0ac'):`<g class="bob"><circle cx="150" cy="150" r="14" fill="none" stroke="#2f3538" stroke-width="7"/><path d="M150 164V202M150 190h14" stroke="#2f3538" stroke-width="7"/><circle cx="150" cy="150" r="14" fill="none" stroke="#8a9498" stroke-width="2"/></g><rect x="222" y="146" width="36" height="60" rx="6" fill="url(#gGlass)" stroke="#dff"/><rect x="226" y="136" width="28" height="12" fill="#b98a52"/>${hs(84,96,232,116,'loot')}${spk(270,140)}`);
+   h+=s.w.map((n,i)=>`<g class="sb" data-a="dial:${i}"><rect x="${82+i*61}" y="104" width="53" height="80" rx="7" fill="#1c2524" stroke="#a9bab6" stroke-width="2.5"/>${tx(108+i*61,158,n,40,'#e8fff8')}${tx(108+i*61,178,'▼',10,'#8fb0a8')}</g>`).join('')+btn(130,214,140,50,'轉開把手','try',{fill:'#2f4a44',st:'#a9bab6',fs:17});return h}
+  let h=indoor(e,{pw:'#8f7f5a',nw:'#38464e'});
+  h+=`<rect x="18" y="66" width="122" height="224" fill="${e?'#3a2c22':'url(#gWood)'}" stroke="#3a2414" stroke-width="5"/>${it(12,i=>`<rect x="${26+(i%3)*37}" y="${76+Math.floor(i/3)*52}" width="32" height="44" fill="${e?'#8f8462':'#f6ecd0'}"/>${e&&i%3===1?'':leaf(i%5,42+(i%3)*37,98+Math.floor(i/3)*52,.18,e?'#6a5f42':'#6fae5c')}`)}`+hs(14,62,130,230,'cab');
+  h+=`<g class="sb" data-a="view:safe">${e?`<rect x="172" y="84" width="76" height="70" fill="#121a20" stroke="#5a6870" stroke-width="4"/>`:s.safe?`<rect x="172" y="84" width="76" height="70" fill="#1c2524" stroke="#4a5a58" stroke-width="8"/>`:`<rect x="168" y="80" width="84" height="78" rx="4" fill="#4a5a58" stroke="#2c3837" stroke-width="4"/>${it(4,i=>`<rect x="${178+i*17}" y="100" width="13" height="18" fill="#1c2524"/>`)}<circle cx="210" cy="138" r="9" fill="none" stroke="#a9bab6" stroke-width="3"/>`}</g>`;
+  h+=`<g class="sb" data-a="view:clip">${paper(276,82,52,66,4,e)}${lines(284,102,e?[]:['少年科學','～～～','～～～'],9,'#3a2a18',14)}</g>`;
+  h+=`<rect x="160" y="228" width="222" height="14" fill="${e?'#46382e':'#8f5f34'}"/><path d="M176 242V344M366 242V344" stroke="${e?'#382c24':'#6c4422'}" stroke-width="10"/><g class="sb" data-a="view:sheet"><path d="M196 228L212 206H276L268 228Z" fill="${e?'#cbbd98':'#fbf3dc'}" stroke="#9b8a60"/>${e?'<path d="M220 220l10 -6M240 222l12 -8" stroke="#8a4f1e" stroke-width="2.5"/>':'<path d="M220 220l10 -6M246 214h10" stroke="#1f2430" stroke-width="2.5"/>'}</g>${s.safe?'':spk(276,204)}`;
+  h+=e?`${leafy(330,232,.6,'#4d7a5a')}${shaft(300)}${rubble(290,356,.9)}${vineH(394,0,150,'#4d7a5a',1)}`:`<rect x="300" y="196" width="22" height="32" fill="url(#gGlass)" stroke="#dff"/>${fern(311,206,.5,'#5a9a50')}<path d="M340 228l4 -26h12l4 26z" fill="#cfe8d8"/>`;
+  h+=lamp(260,42,!e);return h},
+ act(a,arg){const s=S.herb;
+  if(a==='dial'){s.w[arg]=(s.w[arg]+1)%10;sfx('tick')}
+  else if(a==='try'){if(s.w.every((n,i)=>n===HCODE[i])){s.safe=1;sfx('latch');setTimeout(()=>sfx('ok'),250);say('把手「喀啦」轉到底，保險箱開了！')}else fail('把手轉不動。號碼不對。')}
+  else if(a==='loot'){if(!s.got){s.got=1;give('bottle');give('bkey','你拿到<b>鍋爐房鑰匙</b>和一個<b>玻璃瓶</b>。')}}
+  else if(a==='cab')say(NOW()?'標本被蟲蛀了大半，標籤也看不清了。':'一格一格的植物標本，每張都有工整的小字：「青嵐採」。')},
+ onView(v){if(v==='sheet')addNote('sheet'+S.era,NOW()?'標本室的紙（2026）：黑墨水洗掉了，浮出另外一些咖啡色筆劃。四個位置都不成字。':'標本室的紙（1966）：「保險箱」，四個位置的黑色筆劃，都只寫了一半。旁邊有檸檬汁和濕毛筆。');if(v==='clip'&&!NOW())addNote('clip','少年科學：檸檬汁寫的字看不見，放很多年會變咖啡色。黑墨水怕水，檸檬汁不怕。')},
+ hints:['桌上那張紙，在兩個年代看到的筆劃不一樣。1966 年旁邊的檸檬汁是做什麼用的？牆上的剪報有寫。','打開那張紙，來回切換年份：黑色筆劃和咖啡色筆劃要疊在一起，才是完整的四個數字。','疊起來是 2、9、5、8。在 1966 年打開牆上的保險箱。']};
+
+/* ---------- 6 鍋爐房 ---------- */
+const VC=[['紅','#d8483a'],['藍','#3f7fc8'],['黃','#e0b030'],['綠','#4f9a55']],VFRO=[1,0,3,2],VANS=[3,1,2,0];
+const valve=(x,y,r,d,c,rust)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${rust?shade(c,-50):c}" stroke-width="${r*.26}"/><path d="M${x-r} ${y}H${x+r}M${x} ${y-r}V${y+r}" stroke="${rust?shade(c,-60):shade(c,-20)}" stroke-width="${r*.16}"/><g transform="rotate(${d*90} ${x} ${y})"><path d="M${x} ${y-r-9}L${x-9} ${y-r+8}H${x+9}Z" fill="#fff4d0" stroke="#3a2a18" stroke-width="1.5"/><path d="M${x} ${y}V${y-r}" stroke="#fff4d0" stroke-width="${r*.16}"/></g><circle cx="${x}" cy="${y}" r="${r*.22}" fill="${rust?'#4c2f24':'#e9e2cc'}"/>`;
+const DIRN=['上','右','下','左'];
+function boilerBody(e){return `<rect x="120" y="96" width="210" height="150" rx="40" fill="${e?'#4d5a60':'#3d4a48'}" stroke="${e?'#39444a':'#232c2b'}" stroke-width="6"/>${it(4,i=>`<path d="M${150+i*48} 98V244" stroke="${e?'#39444a':'#232c2b'}" stroke-width="3"/>`)}<circle cx="224" cy="150" r="24" fill="#f2ead0" stroke="#8a7a50" stroke-width="5"/><path d="M224 150L${e?'208 160':'240 138'}" stroke="#c23a2a" stroke-width="3"/><rect x="180" y="196" width="88" height="42" rx="6" fill="#1a1412"/>${e?'':`<path d="M188 236Q196 206 204 224Q214 196 224 222Q236 198 242 224Q254 208 260 236Z" fill="#f08a3a" class="glow"/><path d="M200 236Q210 216 224 230Q236 214 248 236Z" fill="#ffd36b"/>`}<path d="M160 96V0M290 96V0" stroke="${e?'#47535a':'#8a6a44'}" stroke-width="16"/>`}
+R.boiler={name:'鍋爐房',
+ draw(v,e){const b=S.boiler,ruin=e&&!b.done,locked=!e&&!b.open;
+  if(v==='valves'&&!locked){let h=indoor(e,{fy:400,nw:ruin?'#2a2320':'#35424a',pw:'#7a6a54'})+backBtn()+title(ruin?'炸壞的閥門':'四個蒸汽閥門');
+   const d=ruin?VFRO:b.v;h+=it(4,i=>{const x=120+(i%2)*164,y=126+Math.floor(i/2)*140;return `<path d="M${x-80} ${y}H${x+80}" stroke="${e?'#4c3a30':'#8a8a80'}" stroke-width="14"/>`+valve(x,y,38,d[i],VC[i][1],ruin)+tx(x,y+66,`${VC[i][0]}　箭頭朝${DIRN[d[i]]}`,13,'#fff0c8')+(ruin?'':hs(x-52,y-54,104,124,'valve:'+i))});
+   if(ruin)h+=crack(200,60,1.4)+crack(330,200,1.2)+tx(200,382,'從牆洞看進去。卡死了，轉不動。',13,'#e6c8b0');
+   else if(e||b.done)h+=tx(200,382,'閥門掛著紙牌：「已調整，請勿再動」',13,'#fff0c8');
+   else h+=btn(130,342,140,46,'鎖定閥門','lock',{fill:'#7a3a2a',fs:17});return h}
+  if(v==='report'&&e){let h=`<rect width="400" height="400" fill="#1d1a1c"/>`+backBtn()+title('事故調查報告');h+=paper(48,56,304,320,0,1);
+   return h+(b.done?tx(200,200,'紙上只有一片空白……',15,'#5a4a30')+tx(200,226,'事故從來沒有發生。',15,'#5a4a30'):lines(70,86,['1966 年 12 月 22 日晚間十一點，','青嵐植物園鍋爐爆炸。','','原因：夜班臨時轉動閥門，','四個全都轉錯。','','閥門最後停的位置，跟正確位置相比：'],13.5,'#3a2a18',22)+lines(92,250,['紅閥　多轉了半圈','藍閥　少轉了四分之一圈','黃閥　多轉了四分之一圈','綠閥　多轉了半圈'],15,'#8a2a1c',25)+tx(200,362,'（順時針轉＝「多」）',12,'#5a4a30'))}
+  if(locked){let h=outdoor(0,300)+`<rect x="60" y="70" width="280" height="240" fill="#9a5a44"/>${it(40,i=>`<rect x="${62+(i%8)*35+(Math.floor(i/8)%2)*8}" y="${76+Math.floor(i/8)*47}" width="28" height="16" fill="#8a4c38"/>`)}<path d="M46 74L200 26L354 74Z" fill="#5a3a30"/><rect x="250" y="0" width="34" height="60" fill="#7a4434"/><g class="glow"><path d="M266 0q-10 -14 4 -26" stroke="#fff" stroke-width="8" fill="none" opacity=".4"/></g><rect x="144" y="140" width="112" height="170" fill="#4a5a58" stroke="#2c3837" stroke-width="6"/>${tx(200,176,'鍋爐房',18,'#ffe28a')}${tx(200,200,'閒人勿進',13,'#e8d8c0')}<circle cx="236" cy="236" r="8" fill="url(#gGold)"/>`+hs(140,136,120,176,'door')+tx(200,350,'門縫裡透出紅紅的火光，熱烘烘的。',13,'#fff0c8');return h}
+  if(ruin){let h=outdoor(1,270);h+=`<path d="M20 290V120L70 96L90 140L130 110L150 180L250 170L280 90L330 120L380 100V290Z" fill="#4d2f28"/><path d="M96 280V170L140 190L200 176L262 188L300 160V280Z" fill="#120d0d"/><path d="M96 280L120 180M300 280L280 176" stroke="#2a1a16" stroke-width="8"/>${it(4,i=>valve(136+i*42,222,13,VFRO[i],VC[i][1],1))}${rubble(80,308,1.4)}${rubble(300,312,1.6)}${rubble(190,318,1.1)}<path d="M40 120L110 84M240 60L262 180" stroke="#5d656e" stroke-width="12"/>`+hs(96,164,208,110,'view:valves')+spk(292,170);
+   h+=`<g class="sb" data-a="view:report"><path d="M352 330V276" stroke="#8a9aa0" stroke-width="5"/>${paper(322,214,62,70,3,1)}${tx(353,240,'事　故',12,'#8a2a1c')}${tx(353,258,'調　查',12,'#8a2a1c')}${tx(353,276,'報　告',12,'#8a2a1c')}</g>`;
+   h+=`<g class="sb" data-a="hole"><path d="M20 350L60 326H130L150 352L110 374H40Z" fill="#0c0f12"/>${rubble(86,356,1)}${tx(86,390,'被埋住的樓梯',12,'#a9bdca')}</g>`+vineH(30,120,120)+shaft(260);return h}
+  let h=indoor(e,{nw:'#35424a',pw:'#7a6a54',pf:'#5a4a40'})+boilerBody(e);
+  h+=`<path d="M20 270H380" stroke="${e?'#47535a':'#8a6a44'}" stroke-width="10"/>${it(4,i=>valve(140+i*42,270,13,b.v[i],VC[i][1],0))}`+hs(112,246,176,52,'view:valves');
+  if(!e){h+=`<path d="M330 330V240Q360 226 384 240V330Z" fill="#4a3a2c"/>${it(6,i=>`<circle cx="${338+(i%3)*18}" cy="${244-Math.floor(i/3)*10}" r="10" fill="#1c1816"/>`)}`;
+   if(!b.coal)h+=`${it(3,i=>`<path d="M${24+i*28} 330q-4 -30 6 -34h12q10 4 6 34z" fill="#8a7048"/><path d="M${28+i*28} 298h18" stroke="#5a4426" stroke-width="3"/>`)}${tx(64,346,'木炭',12,'#fff0c8')}${hs(18,286,96,64,'coal')}${spk(106,292)}`;
+   h+=lamp(60,50,1)+lampGlow(224,220,120);}
+  else{h+=web(4,4,1.4)+vineH(388,0,120,'#4d7a5a',1)+shaft(150);}
+  h+=`<g class="sb" data-a="cellar"><path d="M170 350H290L310 392H150Z" fill="#15110e" stroke="${e?'#5d6a70':'#a5743f'}" stroke-width="4"/>${e?it(3,i=>`<path d="M${166-i*5} ${362+i*11}H${294+i*5}" stroke="#5d6a70" stroke-width="3"/>`):`<path d="M170 350H290L310 392H150Z" fill="#7a5228"/><path d="M230 350V392" stroke="#4a2e16" stroke-width="2"/><rect x="216" y="364" width="28" height="12" rx="3" fill="url(#gMetal)"/>`}${tx(230,342,e?'往地窖的樓梯 ▾':'地窖的木門（從裡面閂著）',11.5,'#fff0c8')}</g>`;
+  if(e)h+=`<g class="sb" data-a="view:report">${paper(330,130,46,56,3,1)}</g>`;
+  return h},
+ act(a,arg){const b=S.boiler;
+  if(a==='door'){if(S.sel==='bkey'||has('bkey')){if(S.sel)S.sel=null;take('bkey');used=true;b.open=1;sfx('latch');setTimeout(()=>sfx('door'),200);say('門開了，一股熱氣撲過來。裡面沒有人，<b>四個閥門</b>就在鍋爐前面。')}else fail('鍋爐房的門鎖著，要有鑰匙。')}
+  else if(a==='valve'){if(b.done){say('紙牌上是你自己的字：「已調整，請勿再動」。就這樣吧。');return}if(S.era)return;const i=+arg;b.v[i]=(b.v[i]+1)%4;sfx('creak')}
+  else if(a==='lock'){if(b.v.every((d,i)=>d===VANS[i])){b.done=1;sfx('steam');setTimeout(()=>sfx('ok'),500);setV('main');say('壓力錶的指針慢慢退回綠色。你掛上紙牌「已調整，請勿再動」。<b>今天晚上，這裡不會爆炸了。</b>去 2026 年看看吧。')}else{fail('你鎖定閥門，鍋爐立刻「轟隆隆」抖起來！壓力太高了，你趕快鬆開。位置不對。','steam')}}
+  else if(a==='coal'){b.coal=1;give('coal','你拿了<b>三袋木炭</b>。袋子上寫「防潮・防黴」。')}
+  else if(a==='hole')say('往地窖的樓梯被炸下來的磚塊埋死了，搬不動。要是當年沒有爆炸……');
+  else if(a==='cellar'){if(S.era||S.cellar.in)go('cellar');else say('木門從下面閂住了，拉不開。')}},
+ onView(v){if(v==='valves'&&NOW()&&!S.boiler.done)addNote('vfro','鍋爐房廢墟（2026）：閥門最後停的位置──'+VC.map((c,i)=>`${c[0]}朝${DIRN[VFRO[i]]}`).join('、')+'。');
+  if(v==='report'&&!S.boiler.done)addNote('report','事故報告：跟正確位置相比，紅多轉半圈、藍少轉四分之一圈、黃多轉四分之一圈、綠多轉半圈。順時針＝多。')},
+ views:{report:[1]},
+ hints:['2026 年的鍋爐房是廢墟，牆洞裡看得到閥門，旁邊還有一份事故報告。1966 年的門要用標本室保險箱裡的鑰匙開。','報告說的是「最後停的位置」跟「正確位置」差多少。多轉了就往回（逆時針）轉，少轉了就再往前（順時針）轉。','正確位置：紅朝左、藍朝右、黃朝下、綠朝上。在 1966 年轉好，按「鎖定閥門」。']};
+
+/* ---------- 7 樹籬迷宮 ---------- */
+const MZ=[new Set([0,1,2,5,6,7,12,17,18,21,22,23,25,29,31,38,39,46]),new Set([5,7,8,9,17,19,22,23,29,30,31,32,34,35,38,40,42,43,47,48])],MGOAL=24,MSTART=45;
+function mzPath(e,s,t){const B=MZ[e],pr={[s]:-1},q=[s];while(q.length){const c=q.shift();if(c===t){const p=[];let k=t;while(k!==s){p.unshift(k);k=pr[k]}return p}const r=Math.floor(c/7),k=c%7;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const x=r+a,y=k+b,n=x*7+y;if(x>=0&&x<7&&y>=0&&y<7&&!B.has(n)&&!(n in pr)){pr[n]=c;q.push(n)}})}return null}
+R.maze={name:'樹籬迷宮',
+ draw(v,e){const m=S.maze,X=i=>25+(i%7)*50,Y=i=>32+Math.floor(i/7)*50;
+  let h=`<rect width="400" height="400" fill="${e?'#1c2826':'#35583a'}"/><rect x="19" y="26" width="362" height="362" rx="8" fill="${e?'#2f3b38':'#cbb084'}" stroke="${e?'#43544e':'#5a8a4c'}" stroke-width="8"/>`;
+  h+=it(49,i=>{const x=X(i),y=Y(i);let t=`<rect x="${x+1}" y="${y+1}" width="48" height="48" fill="${e?((i%2)?'#35433f':'#313e3a'):((i%2)?'#d8c093':'#d0b688')}"/>`;
+   if(MZ[e].has(i)){if(!e)t+=`<rect x="${x+1}" y="${y+5}" width="48" height="44" rx="7" fill="#2f6b3a"/><rect x="${x+1}" y="${y}" width="48" height="38" rx="8" fill="#4f9a4c"/>${it(7,k=>`<ellipse cx="${x+9+(k*13)%36}" cy="${y+8+(k*9)%26}" rx="5" ry="3" fill="#74bb62" transform="rotate(${k*40} ${x+9+(k*13)%36} ${y+8+(k*9)%26})"/>`)}`;
+    else{const k=i%3;t+=k===0?`<ellipse cx="${x+25}" cy="${y+27}" rx="23" ry="19" fill="#16303f"/><ellipse cx="${x+20}" cy="${y+22}" rx="8" ry="3" fill="#5d87a0" opacity=".6"/>`:k===1?`<path d="M${x+2} ${y+38}L${x+44} ${y+8}L${x+49} ${y+20}L${x+8} ${y+48}Z" fill="#6b4c36"/><ellipse cx="${x+46}" cy="${y+14}" rx="5" ry="7" fill="#9a7650"/><path d="M${x+16} ${y+26}l-8 -14M${x+30} ${y+18}l4 -14" stroke="#6b4c36" stroke-width="4"/>`:`<g fill="none" stroke="#7a4a5a" stroke-width="3"><path d="M${x+4} ${y+44}Q${x+10} ${y+4} ${x+28} ${y+20}T${x+46} ${y+8}M${x+6} ${y+16}Q${x+30} ${y+10} ${x+24} ${y+34}T${x+46} ${y+42}"/></g>${it(6,q=>`<path d="M${x+10+q*6} ${y+12+(q*11)%26}l4 -5" stroke="#c98a9a" stroke-width="2"/>`)}`}}
+   return t});
+  const gx=X(MGOAL)+25,gy=Y(MGOAL)+25;h+=`<circle cx="${gx}" cy="${gy}" r="21" fill="none" stroke="#ffe28a" stroke-width="2.5" stroke-dasharray="4 4"/>`;
+  if(!e&&!m.doll)h+=doll(gx,gy+2,.8);else if(e&&!m.doll)h+=`<path d="M${gx-8} ${gy+8}q8 -10 16 0z" fill="#5a6a72"/>`;
+  h+=it(49,i=>MZ[e].has(i)?'':hs(X(i),Y(i),50,50,'walk:'+i,2));
+  const px=X(m.c)+25,py=Y(m.c)+44;h+=`<g pointer-events="none"><ellipse cx="${px}" cy="${py}" rx="13" ry="4" fill="#0006"/><path d="M${px-8} ${py-26}H${px+8}L${px+11} ${py-2}H${px-11}Z" fill="#e8a03a"/><circle cx="${px}" cy="${py-33}" r="8" fill="#f2cdae"/><path d="M${px-10} ${py-35}Q${px} ${py-47} ${px+10} ${py-35}Z" fill="#2f4a6a"/><circle class="glow" cx="${px+12}" cy="${py-16}" r="4" fill="#ffe9a8"/></g>`;
+  h+=tx(200,18,'點地磚走路。隨時可以翻懷錶。',12.5,e?'#c2d4de':'#fff0c8');return h},
+ act(a,arg){const m=S.maze;if(a!=='walk')return;const t=+arg;
+  if(t===m.c){if(t===MGOAL)this.goal();return}const p=mzPath(S.era,m.c,t);
+  if(!p){say(S.era?'走不過去。倒下的樹、荊棘和積水把路擋住了。':'走不過去。樹籬修得又高又密。');sfx('buzz');return}
+  busy=true;let k=0;const stp=()=>{m.c=p[k++];sfx('step');render();if(k<p.length)setTimeout(stp,130);else{busy=false;if(m.c===MGOAL)this.goal();save();render()}};stp()},
+ goal(){const m=S.maze;if(m.doll)return;if(S.era){say('迷宮中央有一小團爛掉的藍布，看得出來以前是個<b>布娃娃</b>。它在這裡等了很久。');sfx('eerie')}
+  else{m.doll=1;give('doll','迷宮正中央，一個布娃娃坐在地上。裙角繡著「<b>小蘭</b>」。是誰掉的呢？')}},
+ canFlip(to){if(MZ[to].has(S.maze.c)){say(to?'懷錶燙了一下，翻不過去。2026 年的這一格被擋住了，你沒有地方站。':'懷錶燙了一下，翻不過去。1966 年的這一格是樹籬，你沒有地方站。');return false}return true},
+ onFlip(e){if(!e&&S.maze.c===MGOAL)this.goal()},
+ onEnter(){const m=S.maze;if(MZ[S.era].has(m.c))m.c=MSTART},
+ hints:['1966 年的樹籬擋住一些路，2026 年倒樹和積水擋住另一些路。走到一半可以翻懷錶，只要你站的那一格在另一個年代是空的。','從終點倒推：1966 年的中央四面都是樹籬，走不進去。所以要在 2026 年先走到中央那一格，再翻懷錶。至少要翻五次。','從最下面中間、2026 年出發：左 1、上 1、左 1，翻到 1966；左 1、上 1，翻到 2026；上 2、右 1，翻到 1966；上 1、右 3，翻到 2026；下 2、左 1 到中央，再翻到 1966。']};
+
+/* ---------- 8 後院 ---------- */
+const YT=33,YL={past:[[8,'well'],[40,'scare'],[24,'mill'],[3,'osm'],[28,'pole']],now:[[16,'scare2'],[22,'tap'],[0,'tank'],[3,'stump'],[34,'tire']]};
+function yardObj(k,x,y){return {
+ well:`<ellipse cx="${x}" cy="${y+12}" rx="20" ry="9" fill="#8a8478"/><rect x="${x-20}" y="${y-2}" width="40" height="14" fill="#a39c8c"/><ellipse cx="${x}" cy="${y-2}" rx="20" ry="8" fill="#2a4a58" stroke="#c0b8a4" stroke-width="4"/><path d="M${x-18} ${y}V${y-24}H${x+18}V${y}" stroke="#7a5228" stroke-width="4" fill="none"/>`,
+ scare:`<path d="M${x} ${y+20}V${y-14}M${x-20} ${y-4}H${x+20}" stroke="#7a5228" stroke-width="4"/><path d="M${x-12} ${y-8}H${x+12}L${x+9} ${y+12}H${x-9}Z" fill="#c5402f"/><circle cx="${x}" cy="${y-15}" r="8" fill="#ecd9a0"/><path d="M${x-14} ${y-18}Q${x} ${y-32} ${x+14} ${y-18}Z" fill="#c99a3a"/>`,
+ mill:`<ellipse cx="${x}" cy="${y+8}" rx="21" ry="12" fill="#7d7a72"/><ellipse cx="${x}" cy="${y}" rx="17" ry="10" fill="#a5a196"/><circle cx="${x}" cy="${y-1}" r="4" fill="#5c594f"/>`,
+ osm:tree(x,y+20,.36,'#5a9a50'),pole:`<path d="M${x-18} ${y+20}V${y-20}M${x+18} ${y+20}V${y-20}M${x-20} ${y-16}H${x+20}" stroke="#8f5f34" stroke-width="3"/><path d="M${x-12} ${y-16}h12v18h-12zM${x+4} ${y-16}h10v14h-10z" fill="#fff4e0"/>`,
+ scare2:`<g transform="rotate(24 ${x} ${y})"><path d="M${x} ${y+20}V${y-14}M${x-18} ${y-4}H${x+16}" stroke="#4a3a2c" stroke-width="4"/><path d="M${x-8} ${y-6}L${x-10} ${y+10}M${x+4} ${y-6}l3 12" stroke="#6b3a34" stroke-width="6"/><circle cx="${x}" cy="${y-13}" r="7" fill="#8f8462"/></g>`,
+ tap:`<path d="M${x} ${y+20}V${y-12}h12v8" stroke="#8a9498" stroke-width="5" fill="none"/><path d="M${x-7} ${y-14}h14" stroke="#4f7fa8" stroke-width="5"/>`,
+ tank:`<rect x="${x-18}" y="${y-18}" width="36" height="38" rx="5" fill="#6d7f88"/><path d="M${x-18} ${y-6}h36M${x-18} ${y+6}h36" stroke="#55656d" stroke-width="2"/>`,
+ stump:`<path d="M${x-14} ${y+16}L${x-10} ${y-2}H${x+10}L${x+14} ${y+16}Z" fill="#5a4230"/><ellipse cx="${x}" cy="${y-2}" rx="10" ry="4" fill="#8a6a4a"/>`,
+ tire:`<ellipse cx="${x}" cy="${y+8}" rx="18" ry="11" fill="none" stroke="#15191c" stroke-width="8"/>`}[k]}
+R.yard={name:'後院',
+ draw(v,e){const s=S.yard;
+  if(v==='grid'){const X=i=>25+(i%7)*50,Y=i=>62+Math.floor(i/7)*50;let h=`<rect width="400" height="400" fill="${e?'#1d2a28':'#4c7a48'}"/>`+backBtn()+title('後院的草地');
+   h+=it(42,i=>`<rect x="${X(i)}" y="${Y(i)}" width="50" height="50" fill="${e?((i+Math.floor(i/7))%2?'#2c3b36':'#283631'):((i+Math.floor(i/7))%2?'#6aa35c':'#619a55')}" stroke="${e?'#3d5148':'#7ab46a'}" stroke-width="1"/>`+(e?s.dug.includes(i)?`<ellipse cx="${X(i)+25}" cy="${Y(i)+28}" rx="16" ry="9" fill="#15110d"/>`:i===YT&&s.tin?`<ellipse cx="${X(i)+25}" cy="${Y(i)+28}" rx="19" ry="12" fill="#15110d" stroke="#ffe28a" stroke-width="2"/>`:`<path d="M${X(i)+12+(i*7)%20} ${Y(i)+38}l-3 -10M${X(i)+15+(i*7)%20} ${Y(i)+38}l3 -12" stroke="#4a6156" stroke-width="2"/>`:''));
+   (e?YL.now:YL.past).forEach(([i,k])=>h+=yardObj(k,X(i)+25,Y(i)+25));
+   h+=it(42,i=>hs(X(i),Y(i),50,50,'dig:'+i,1))+tx(200,384,e?'點一格草地，用鏟子挖':'水井、稻草人、石磨、桂花樹、曬衣架',12.5,e?'#c2d4de':'#fff0c8');return h}
+  let h=outdoor(e,214);
+  h+=`<path d="M0 190H400M0 206H400" stroke="${e?'#3a4a50':'#e8dcc0'}" stroke-width="5"/>${it(14,i=>`<path d="M${10+i*30} 178V218" stroke="${e?'#3a4a50':'#e8dcc0'}" stroke-width="7" ${e&&i%4===1?`transform="rotate(16 ${10+i*30} 218)"`:''}/>`)}`;
+  h+=`<path d="M30 372L90 238H330L378 372Z" fill="${e?'#2f3f39':'#6fae5c'}" stroke="${e?'#4a5f56':'#8fce78'}" stroke-width="2"/>${it(4,i=>`<path d="M${90-(i+1)*12} ${238+(i+1)*27}H${330+(i+1)*9.6}M${138+i*48} 238L${100+i*70} 372" stroke="${e?'#42564d':'#88c471'}" stroke-width="1.2"/>`)}`;
+  if(e)h+=yardObj('scare2',156,280)+yardObj('tap',214,252)+yardObj('tank',72,228)+yardObj('tire',320,344)+vineH(384,150,70);
+  else h+=`<g transform="translate(-20 30)">${yardObj('well',146,240)}</g>`+yardObj('scare',306,326)+yardObj('mill',208,296)+tree(196,226,.6,'#5a9a50')+yardObj('pole',70,330);
+  h+=hs(30,236,348,136,'view:grid')+(s.map2&&!s.tin&&e?spk(330,246):'');
+  if(!e)h+=girl(256,300,1.15,{sad:!s.doll,doll:s.doll})+hs(222,206,70,100,'girl')+(s.doll?'':`<g class="bob"><circle cx="284" cy="212" r="13" fill="#fff"/>${tx(284,217,'…',16,'#333')}</g>`);
+  h+=tx(200,392,e?'荒掉的草地。點草地可以看仔細。':'點草地可以看仔細，也可以跟小女孩說話',12,e?'#c2d4de':'#fff0c8');return h},
+ act(a,arg){const s=S.yard;
+  if(a==='girl'){if(S.sel==='doll'||(!s.doll&&has('doll'))){S.sel=null;used=true;take('doll');s.doll=1;s.map2=1;sfx('giggle');give('map','「小蘭！」小女孩緊緊抱住娃娃。「你是從哪裡來的？鬼嗎？……算了，鬼也沒關係。我叫<b>阿禾</b>。這個給你！」她塞給你一張<b>藏寶圖</b>，說寶藏剛剛才埋下去。');setTimeout(()=>inspect('map'),500)}
+   else if(s.tin)say('阿禾：「羅爺爺說鐘樓的鑰匙不見了。……你不要跟他說喔。」');
+   else if(s.doll)say('阿禾：「寶藏要<b>六十年以後</b>才可以挖！我會站在這裡看著，現在不准偷挖喔。」');
+   else say('一個八歲左右的小女孩在哭：「小蘭不見了……我帶<b>小蘭</b>去走<b>樹籬迷宮</b>，樹籬好高，我就迷路了，小蘭就……」')}
+  else if(a==='dig'){const i=+arg;if(!S.era){say(s.doll?'阿禾雙手叉腰：「不可以！要六十年以後才能挖！」':'草地剪得很整齊。旁邊有個小女孩在哭，不好意思在這裡挖洞。');return}
+   if(s.tin){say('寶藏已經挖出來了。');return}
+   if(!has('shovel')){say('要有鏟子才能挖。育苗室好像有。');return}
+   if(YL.now.some(([q])=>q===i)){say('這裡有東西擋著，沒辦法挖。');return}
+   if(!s.doll){say('這麼大一片草地，要從哪裡挖起？總要先有個目標。');return}
+   sfx('dig');if(i===YT){s.tin=1;take('map');give('tin');give('ckey','「鏗！」鏟子碰到一個餅乾鐵盒。裡面有一張<b>紙條</b>和一把用手帕包著的<b>鐘樓鑰匙</b>。');setTimeout(()=>inspect('tin'),500)}
+   else{if(!s.dug.includes(i))s.dug.push(i);S.tries++;say('只有泥土和蚯蚓。地圖上的東西，跟現在草地上的東西一樣嗎？')}}},
+ hints:['1966 年的後院有個小女孩在哭，她把娃娃掉在樹籬迷宮的正中央。找回來還給她。','藏寶圖是 1966 年畫的，要用 1966 年的水井和稻草人來數。2026 年的稻草人被搬過位置，不能當準。數好了記住是哪一格，再到 2026 年挖。','從 1966 年的水井右 4、下 1，再朝稻草人（往下）2 步：最右邊數來第 2 欄、由上往下第 5 列。在 2026 年挖那一格。']};
+
+/* ---------- 9 地窖 ---------- */
+const CW=7,CWALL=new Set([3,5,6,12,15,16,21,27,39,40,41]),CSRC=[20,22],CT=31;
+const nb4=(c,W,H)=>{const r=Math.floor(c/W),k=c%W,o=[];if(r)o.push(c-W);if(r<H-1)o.push(c+W);if(k)o.push(c-1);if(k<W-1)o.push(c+1);return o};
+function mould(){const s=new Set(CSRC),q=[...CSRC];while(q.length)nb4(q.pop(),CW,6).forEach(n=>{if(!s.has(n)&&!CWALL.has(n)&&!S.cellar.ch.includes(n)){s.add(n);q.push(n)}});return s}
+R.cellar={name:'地窖',
+ draw(v,e){const s=S.cellar,X=i=>32+(i%7)*48,Y=i=>70+Math.floor(i/7)*48;
+  let h=`<rect width="400" height="400" fill="${e?'#171d22':'#3a2c22'}"/>${it(48,i=>`<rect x="${(i%8)*52-(Math.floor(i/8)%2)*20}" y="${Math.floor(i/8)*68}" width="48" height="64" rx="8" fill="${e?'#1d252b':'#44342a'}"/>`)}`;
+  h+=`<rect x="24" y="62" width="352" height="304" rx="6" fill="${e?'#262e33':'#6a4c34'}" stroke="${e?'#3a464e':'#a5743f'}" stroke-width="6"/>`;
+  const M=e?mould():new Set(CSRC);
+  h+=it(42,i=>{const x=X(i),y=Y(i);let t=`<rect x="${x+1}" y="${y+1}" width="46" height="46" fill="${e?'#2f393f':'#7f5e42'}"/>`;
+   if(CWALL.has(i))t+=`<rect x="${x+1}" y="${y+1}" width="46" height="46" rx="3" fill="${e?'#56636b':'#a89a86'}"/><path d="M${x+1} ${y+24}h46M${x+24} ${y+1}v23M${x+14} ${y+24}v23" stroke="${e?'#3f4b52':'#82745f'}" stroke-width="2"/>`;
+   else if(i===CT)t+=(s.got?`<ellipse cx="${x+24}" cy="${y+30}" rx="16" ry="6" fill="#1a1512"/>`:`<rect x="${x+4}" y="${y+20}" width="40" height="18" rx="8" fill="${e&&M.has(i)?'#17191a':'#4f3420'}" stroke="${e?'#111':'#2f1e12'}" stroke-width="1.5"/><ellipse cx="${x+42}" cy="${y+29}" rx="4" ry="8" fill="#c99a62"/>${e?(M.has(i)?'':it(5,k=>`<path d="M${x+8+k*8} ${y+22}v-7" stroke="#fff4e0" stroke-width="3"/><path d="M${x+3+k*8} ${y+16}q5 -9 10 0z" fill="#fff4e0"/>`)):`<circle cx="${x+16}" cy="${y+20}" r="3" fill="#fff4e0"/><circle cx="${x+28}" cy="${y+20}" r="2.5" fill="#fff4e0"/>`}`);
+   if(M.has(i)){const g=e?'#0b0e0f':'#1d1a17';t+=(e?`<rect x="${x+1}" y="${y+1}" width="46" height="46" rx="10" fill="${g}" opacity=".72"/>`:'')+`<path d="M${x+24} ${y+5}Q${x+36} ${y+3} ${x+39} ${y+14}Q${x+48} ${y+24} ${x+38} ${y+33}Q${x+34} ${y+46} ${x+22} ${y+42}Q${x+8} ${y+45} ${x+8} ${y+31}Q${x} ${y+20} ${x+11} ${y+13}Q${x+13} ${y+4} ${x+24} ${y+5}Z" fill="${g}"/>${it(11,k=>`<circle cx="${x+10+(k*17+i*5)%29}" cy="${y+11+(k*11+i*3)%27}" r="${1.2+(k%3)*.8}" fill="${k%3?'#4f6a55':'#8aa38a'}"/>`)}`}
+   if(s.ch.includes(i))t+=`<path d="M${x+9} ${y+42}q-4 -26 9 -30h12q13 4 9 30z" fill="${e?'#5a4a34':'#b98f5a'}"/><path d="M${x+16} ${y+13}h16" stroke="#4a3420" stroke-width="3"/>${tx(x+24,y+34,'炭',14,e?'#c9b794':'#3a2414')}`;
+   return t+((i===CT||!CWALL.has(i))?hs(x,y,48,48,'cell:'+i,2):'')});
+  h+=btn(8,8,110,30,'◂ 上樓','up',{fs:13})+title('地窖','');
+  h+=tx(200,54,e?(s.got||M.has(CT)?'黑黴爬了六十年':'黑黴過不來！'):`點空格放木炭（還有 ${has('coal')?3-s.ch.length:0} 袋）`,12.5,e?'#c2d4de':'#fff0c8');
+  h+=`<g class="sb" data-a="rule"><rect x="60" y="372" width="280" height="24" rx="5" fill="${e?'#3b4a52':'#7a4f2c'}"/>${tx(200,389,e?'牆上的字：木炭、黑黴、菌木……':'牆上的字：點這裡看規則',12.5,'#fff0cc')}</g>`+lampGlow(200,40,e?0:180);
+  return h},
+ act(a,arg){const s=S.cellar;
+  if(a==='up')go('boiler');
+  else if(a==='rule'){say('青嵐的字：「<b>黑黴</b>會往上下左右一格一格爬，遇到石牆和<b>木炭</b>就過不去。木炭不能緊貼在<b>菌木</b>的上下左右，會把它吸乾。菌木要六十年，才會變成霧光蘭要的老菌土。」');addNote('rule','地窖規則：黑黴往上下左右爬，石牆和木炭擋得住。木炭不能緊貼菌木（上下左右）。只有 3 袋。')}
+  else if(a==='cell'){const i=+arg;
+   if(S.era){if(i===CT){if(s.got)say('菌土已經裝好了。');else if(mould().has(CT)){S.tries++;sfx('eerie');say('菌木被<b>黑黴</b>吃光了，只剩一團黑。得在 1966 年先把黑黴擋住。')}else{s.got=1;take('coal');give('soil','菌木上開滿白色的小菇，底下是一層鬆鬆的黑土。你裝了一把<b>老菌土</b>。')}}
+    else say(mould().has(i)?'一大片黑黴，還在慢慢往旁邊爬。':'這裡乾乾淨淨。');return}
+   if(s.got){say('這樣就好，菌木會平安睡六十年。');return}
+   if(i===CT){say('一根潮濕的<b>菌木</b>，剛冒出兩朵小白菇。它需要六十年，不能被黑黴碰到。');return}
+   if(CSRC.includes(i)){say('一小塊<b>黑黴</b>。現在還小，刮也刮不掉。');return}
+   if(s.ch.includes(i)){s.ch=s.ch.filter(x=>x!==i);sfx('click');return}
+   if(!has('coal')){say('地上有空位可以放東西擋住黑黴。樓上的鍋爐房好像有<b>木炭</b>。');return}
+   if(nb4(CT,CW,6).includes(i)){say('不行，木炭緊貼著菌木會把它吸乾。');sfx('buzz');return}
+   if(s.ch.length>=3){say('三袋木炭都用完了。點放好的木炭可以收回來。');sfx('buzz');return}
+   s.ch.push(i);sfx('clunk')}},
+ onFlip(e){if(!e&&!S.f.cdoor){S.f.cdoor=1;return '1966 年的地窖，空氣濕濕涼涼的。你把木門的<b>門閂拉開</b>，以後兩個年代都進得來。角落的<b>黑黴</b>現在還只有一小塊。'}},
+ hints:['1966 年的黑黴只有兩小塊，六十年後就爬滿了。用鍋爐房的三袋木炭，趁它還小的時候圍住。','找「窄的地方」堵：石牆和石牆中間只差一格的位置最划算。放好就翻到 2026 年看黑黴爬到哪裡。','三袋木炭放在：由上往下第 3 列的最右邊數來第 2 格、第 4 列左邊數來第 3 格、第 5 列左邊數來第 2 格。然後到 2026 年採菌土。']};
+
+/* ---------- 10 攀藤崖 ---------- */
+const VW=7,VH=8,VROCK=new Set([10,15,22,26,27,29,31]),VHOT=new Set([9,13,16,28,33,41,50]),VS=49,VT=5;
+function vinePath(){let c=VS;const p=[c],b=S.cliff.b,X=n=>VROCK.has(n)||b.includes(n);for(;;){if(c<VW)return{p,end:c===VT?'ok':'top'};if(!X(c-VW))c-=VW;else if(c%VW<VW-1&&!X(c+1))c++;else return{p,end:'stuck'};p.push(c);if(VHOT.has(c))return{p,end:'dry'}}}
+const cliffOK=()=>vinePath().end==='ok';
+R.cliff={name:'攀藤崖',
+ draw(v,e){const s=S.cliff,X=i=>53+(i%VW)*42,Y=i=>44+Math.floor(i/VW)*42;
+  let h=`<rect width="400" height="400" fill="url(#${e?'gNight':'gDusk'})"/>${stars(18,40)}<path d="M30 400V60Q40 36 90 40L380 34V400Z" fill="${e?'#3b464c':'#9a7a5a'}"/>${it(24,i=>`<path d="M${40+(i*61)%320} ${70+(i*43)%310}l${14+(i%4)*6} ${(i%3)*4-3}" stroke="${e?'#2f393f':'#86684a'}" stroke-width="3"/>`)}`;
+  h+=it(VW*VH,i=>{const x=X(i),y=Y(i);let t=`<rect x="${x+1}" y="${y+1}" width="40" height="40" rx="4" fill="${e?'#46535a':'#b08e6a'}" opacity=".55"/>`;
+   if(VROCK.has(i))t+=`<path d="M${x+3} ${y+36}L${x+7} ${y+10}L${x+20} ${y+3}L${x+35} ${y+10}L${x+39} ${y+37}Z" fill="${e?'#7b8a92':'#d9cdb8'}" stroke="${e?'#59666d':'#a5937a'}" stroke-width="2"/>`;
+   if(VHOT.has(i))t+=`<rect x="${x+2}" y="${y+2}" width="38" height="38" rx="6" fill="${e?'#5a3a34':'#c26a42'}"/><path d="M${x+13} ${y+30}q-5 -8 0 -13t0 -11M${x+27} ${y+30}q5 -8 0 -13t0 -11" stroke="#ffe2c8" stroke-width="2.6" fill="none" opacity="${e?.45:.85}"/>`;
+   if(i===VT)t+=`<rect x="${x+2}" y="${y+2}" width="38" height="38" rx="6" fill="none" stroke="#ffe28a" stroke-width="3" stroke-dasharray="5 3"/>${tx(x+21,y+17,'崖頂',11,'#ffe28a')}${tx(x+21,y+32,'小路',11,'#ffe28a')}`;
+   if(s.b.includes(i))t+=`<rect x="${x+1}" y="${y+26}" width="40" height="11" rx="3" fill="${e?'#6b5a3c':'#d8b45a'}" stroke="${e?'#4a3c26':'#8a6a2a'}" stroke-width="2"/><path d="M${x+12} ${y+26}v11M${x+27} ${y+26}v11" stroke="${e?'#4a3c26':'#8a6a2a'}" stroke-width="2"/>`;return t});
+  const sx=X(VS)+21,sy=Y(VS)+38;
+  if(e){const {p,end}=vinePath(),pt=p.map(c=>[X(c)+21,Y(c)+(VROCK.has(c)?0:20)]);h+=`<path d="M${sx} ${sy}L${pt.map(q=>q.join(' ')).join('L')}" fill="none" stroke="${end==='dry'?'#6b5236':'#3f7a4c'}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M${sx} ${sy}L${pt.map(q=>q.join(' ')).join('L')}" fill="none" stroke="${end==='dry'?'#8a6c48':'#5aa062'}" stroke-width="3" stroke-dasharray="6 5"/>`+pt.map(([x,y],k)=>`<ellipse cx="${x-9}" cy="${y-5}" rx="9" ry="5" fill="${end==='dry'?'#8a7048':'#6cb873'}" transform="rotate(${k%2?30:-24} ${x-9} ${y-5})"/><ellipse cx="${x+9}" cy="${y+6}" rx="9" ry="5" fill="${end==='dry'?'#7a6240':'#57a35f'}" transform="rotate(${k%2?-30:24} ${x+9} ${y+6})"/>`).join('');
+   const q=pt[pt.length-1];h+=end==='dry'?tx(q[0],q[1]+30,'枯了',12,'#ffd9b8'):end==='stuck'?tx(q[0],q[1]-20,'停住了',12,'#d6e8f4'):'';
+   if(end==='ok')h+=`<g class="sb" data-a="climb"><rect x="228" y="4" width="166" height="34" rx="9" fill="#2f6b4a" stroke="#ffe28a" stroke-width="2"/>${tx(311,27,'抓著藤蔓爬上去 ▴',14,'#fff')}</g>`}
+  else h+=seedling(sx,sy,1.1);
+  if(!e||!cliffOK())h+=tx(214,26,e?'六十年後的葛藤':`點石壁釘竹板（剩 ${3-s.b.length} 片）`,14,e?'#d6e8f4':'#fff8e0');
+  h+=it(VW*VH,i=>hs(X(i),Y(i),42,42,'cell:'+i,2));
+  h+=`<g class="sb" data-a="rule"><rect x="60" y="382" width="280" height="18" rx="4" fill="${e?'#3b4a52':'#7a4f2c'}"/>${tx(200,395,'木牌：葛藤的脾氣（點這裡看）',12,'#fff0cc')}</g>`;
+  return h},
+ act(a,arg){const s=S.cliff;
+  if(a==='rule'){say('木牌：「<b>葛藤的脾氣</b>──一直<b>往上</b>長。上面被石頭或竹板擋住，就往<b>右</b>爬一格，再試著往上。右邊也擋住，它就不長了。爬到<b>冒熱氣的石頭</b>上會枯掉。」');addNote('vine','葛藤：能往上就往上；上面被擋就往右一格，再往上。右邊也被擋就停。碰到熱石頭會枯。竹板只有 3 片。')}
+  else if(a==='climb')go('spring');
+  else if(a==='cell'){const i=+arg;
+   if(S.era){const r=vinePath();say(r.end==='ok'?'粗壯的葛藤一路爬到崖頂，像一座綠色的梯子。':r.end==='dry'?'葛藤碰到熱石頭，枯成一條褐色的繩子。':r.end==='stuck'?'葛藤上面和右邊都被擋住，縮成一團不長了。':'葛藤爬到了崖頂，可是上面是懸空的岩石，沒有路。要到標著「<b>崖頂小路</b>」的那一格。');return}
+   if(S.spring.in){say('這樣就很好，不要再動了。');return}
+   if(s.b.includes(i)){s.b=s.b.filter(x=>x!==i);sfx('click');return}
+   if(i===VS){say('一棵小小的<b>葛藤</b>，剛發芽。');return}if(VROCK.has(i)){say('硬邦邦的石頭，葛藤爬不過去。');return}
+   if(VHOT.has(i)){say('石頭燙燙的，冒著熱氣。竹板釘在這裡會烤焦。');return}if(i<VW){say('太高了，釘不到。');return}
+   if(s.b.length>=3){say('三片竹板都用完了。點釘好的竹板可以拆下來。');sfx('buzz');return}
+   s.b.push(i);sfx('clunk')}},
+ hints:['1966 年只有一棵小葛藤，也沒有路上崖頂。先看木牌上葛藤的脾氣，再用竹板引導它。放完就翻到 2026 年看它長成什麼樣子。','竹板擋在葛藤「正上方」，它才會往右轉。先不放竹板看它會在哪裡枯掉，再想它應該在哪一列轉彎。','由上往下數：第 2 列左邊第 5 格、第 5 列左邊第 3 格、第 6 列左邊第 1 格，各釘一片。']};
+
+/* ---------- 11 水源地 ---------- */
+const WO=[['山坡上要種',['檳榔','相思樹','草皮']],['水溝要怎麼弄',['灌水泥','先不管它','用石頭砌']],['旁邊的空地',['蓋養豬場','放蜂箱','蓋涼亭']]];
+function annal(){const [a,b,c]=S.spring.w,o=[];
+ if(a===0){o.push(['1969','強烈颱風。檳榔的根太淺，整片山坡滑下來，把泉眼埋住了。']);return{o,ok:0}}
+ o.push(['1969','強烈颱風。'+(a===1?'相思樹的根牢牢抓住山坡，泥土一點都沒掉。':'草皮抓住了泥土，山坡沒有塌。')]);
+ if(b===0){o.push(['1975','水泥溝像蓋子一樣封住地面，雨水滲不下去，泉眼慢慢乾了。']);return{o,ok:0}}
+ if(b===1){o.push(['1975','落葉和泥巴塞滿水溝，泉眼變成一灘臭水。']);return{o,ok:0}}
+ o.push(['1975','石頭縫會「呼吸」，雨水滲得進去，溝裡的水清清涼涼。']);
+ if(a===2){o.push(['1980','大旱。草的根太短，留不住水，泉眼整個乾掉。']);return{o,ok:0}}
+ o.push(['1980','大旱。山下都停水了，只有樹林裡的泉水還在流。']);
+ if(c===0){o.push(['1988','養豬場的髒水流進泉眼，水不能喝了。']);return{o,ok:0}}
+ if(c===2){o.push(['1988','遊客在涼亭烤肉，引發火燒山，樹林燒光，泉水跟著斷了。']);return{o,ok:0}}
+ o.push(['1988','蜜蜂年年來傳粉，樹林越來越密。']);o.push(['2026','泉水還在流。']);return{o,ok:1}}
+R.spring={name:'水源地',
+ draw(v,e){const s=S.spring,r=annal();
+  if(v==='board'&&!e){let h=indoor(0,{fy:400,pw:'#7a6a4c'})+backBtn()+title('工作單','點選項可以改');h+=`<rect x="34" y="66" width="332" height="290" rx="6" fill="url(#gWood)" stroke="#4a2e16" stroke-width="5"/>`;
+   h+=WO.map(([q,o],i)=>paper(56,82+i*88,288,76)+tx(200,104+i*88,q,14,'#5a3a20')+`<g class="sb" data-a="wo:${i}"><rect x="96" y="${112+i*88}" width="208" height="38" rx="8" fill="#2f6b4a"/>${tx(200,138+i*88,o[s.w[i]]+'　⟳',18,'#fff')}</g>`).join('')+tx(200,382,'園丁明天一早就會照著做。',13,'#fff0c8');return h}
+  if(v==='log'&&e){let h=`<rect width="400" height="400" fill="#1b2529"/>`+backBtn()+title('水源紀錄簿');h+=paper(30,54,340,322,0,1);let y=84;
+   r.o.forEach(([yr,t])=>{h+=`<text x="46" y="${y}" font-size="15" font-weight="bold" fill="#8a2a1c">${yr}</text>`;const L=[];for(let k=0;k<t.length;k+=17)L.push(t.slice(k,k+17));h+=lines(96,y,L,14.5,'#3a2a18',20);y+=L.length*20+12});
+   if(!r.ok)h+=tx(200,Math.max(y+10,300),'（後面沒有紀錄了。）',13.5,'#7a6a48');return h}
+  let h=outdoor(e,196);const W=e?(r.ok?'#5ab4cc':'#3a342a'):'#a5845a';
+  const t0=s.w[0];
+  if(e&&r.ok)h+=[30,90,310,366].map((x,i)=>tree(x,206+(i%2)*14,.95,'#3f7a52','#4a382c')).join('')+tree(180,196,.7,'#4a8a5a','#4a382c');
+  else if(e&&t0===0)h+=`<path d="M0 196Q80 120 170 180T400 210V270Q220 210 0 280Z" fill="#5a4632"/>${rubble(80,236,1)}${rubble(300,240,1)}`;
+  else if(e)h+=`<path d="M60 200l-4 -60l14 -20M320 210l6 -70l-16 -16" stroke="#3a2c22" stroke-width="8" fill="none"/>`;
+  else h+=`${it(5,i=>`<path d="M${30+i*80} 214v-18" stroke="#c9a06a" stroke-width="4"/>`)}<path d="M30 200H350" stroke="#d8402f" stroke-width="2"/>`;
+  h+=`<path d="M120 270Q200 226 288 268Q306 320 204 326Q104 322 120 270Z" fill="${W}" stroke="${e?'#6d787c':'#b5a68a'}" stroke-width="9"/>`;
+  if(e&&r.ok)h+=`<ellipse cx="180" cy="272" rx="34" ry="7" fill="#d8f4fa" opacity=".6"/><path d="M204 326Q214 360 190 400H238Q246 356 232 324Z" fill="#5ab4cc"/>${spk(236,262)}${it(5,i=>`<circle class="blink" style="animation-delay:${i*.3}s" cx="${290+i*18}" cy="${220+(i%3)*16}" r="2.5" fill="#ffe28a"/>`)}`;
+  if(!e)h+=`<path d="M60 330l60 -34M330 326l-44 -30" stroke="#8a7a60" stroke-width="12"/><path d="M312 320l22 -58" stroke="#7a5228" stroke-width="6"/><path d="M322 268l24 -10l8 14l-20 14z" fill="url(#gMetal)"/>`;
+  h+=hs(112,236,188,92,'pool');
+  if(!e)h+=`<g class="sb" data-a="view:board"><path d="M52 372V290M116 372V290" stroke="#7a5228" stroke-width="7"/><rect x="40" y="262" width="90" height="68" rx="4" fill="url(#gWood)" stroke="#4a2e16" stroke-width="3"/>${it(3,i=>`<rect x="50" y="${270+i*19}" width="70" height="15" fill="#fbf3dc"/>`)}${tx(85,350,'工作單',13,'#fff0c8')}</g>`;
+  else h+=`<g class="sb" data-a="view:log"><rect x="46" y="292" width="70" height="60" rx="4" fill="#4b5a5c" stroke="#8d9a98" stroke-width="3"/><path d="M42 292L81 272L120 292Z" fill="#39464a"/><rect x="58" y="304" width="46" height="36" fill="#cbbd98"/><path d="M81 304V340" stroke="#9b8a60"/>${tx(81,372,'水源紀錄簿',13,'#d6e8f4')}</g>`;
+  h+=sign(286,364,104,'下山崖 ▾','down',e);return h},
+ act(a,arg){const s=S.spring;
+  if(a==='down')go('cliff');
+  else if(a==='wo'){if(s.water){say('這份工作單已經很完美了。');return}s.w[arg]=(s.w[arg]+1)%3;sfx('flip')}
+  else if(a==='pool'){const r=annal();
+   if(!S.era){say('工人正在挖水溝，池子裡全是<b>黃泥水</b>，不能用。旁邊立著明天的<b>工作單</b>。');return}
+   if(!r.ok){S.tries++;say('泉眼沒有乾淨的水。旁邊的小木箱裡有一本<b>水源紀錄簿</b>。');return}
+   if(s.water){say('泉水清得可以看見池底的小石頭。');return}
+   if(!has('bottle')){say('好清澈的泉水！可是你沒有東西可以裝。標本室好像有<b>玻璃瓶</b>。');return}
+   s.water=1;take('bottle');sfx('pour');give('water','你裝了滿滿一瓶<b>泉水</b>。六十年前的一張工作單，讓它一直流到今天。')}},
+ onView(v){if(v==='log'&&NOW())addNote('log','水源地的紀錄簿（2026）會照著 1966 年的工作單改變。看哪一年出事、為什麼。')},
+ views:{board:[0],log:[1]},
+ hints:['2026 年的紀錄簿寫了泉水為什麼不見。1966 年的工作單決定了後來發生的事。','一次修一個問題：看紀錄簿停在哪一年，就改那一項。每修好一項，後面的紀錄才會出現。','山坡種相思樹、水溝用石頭砌、空地放蜂箱。然後在 2026 年用玻璃瓶裝水。']};
+
+/* ---------- 12 鐘樓 ---------- */
+const clockMin=()=>mod(130+420*S.clock.a+25*S.clock.b,720);
+function clockOK(){return S.clock.a===3&&S.clock.b===2}
+function face(x,y,r,min,e){const ha=min/720*360,ma=(min%60)*6;return `<circle cx="${x}" cy="${y}" r="${r}" fill="${e?'#b9b7a4':'#fff8e4'}" stroke="${e?'url(#gRust)':'url(#gGold)'}" stroke-width="${r*.09}"/>${it(12,i=>{const a=i*30*Math.PI/180;return tx((x+Math.sin(a)*r*.78).toFixed(1),(y-Math.cos(a)*r*.78+r*.06).toFixed(1),i||12,r*.17,e?'#4a4638':'#4a2e10')})}${e?crack(x-r*.3,y-r*.5,r/60):''}<path d="M${x} ${y+r*.12}V${y-r*.45}" stroke="#2a2018" stroke-width="${r*.075}" stroke-linecap="round" transform="rotate(${ha} ${x} ${y})"/><path d="M${x} ${y+r*.14}V${y-r*.68}" stroke="#8a2a1c" stroke-width="${r*.045}" stroke-linecap="round" transform="rotate(${ma} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="${r*.07}" fill="url(#gGold)"/>`}
+R.clock={name:'鐘樓',
+ draw(v,e){const c=S.clock,ok=clockOK();
+  if(!c.open){let h=outdoor(e,300)+`<rect x="130" y="60" width="140" height="250" fill="${e?'#56636b':'#c9a878'}"/><path d="M114 66L200 -6L286 66Z" fill="${e?'#39464e':'#8a3f30'}"/>${face(200,116,44,130,e)}<rect x="168" y="210" width="64" height="100" fill="${e?'#33261c':'#6a4426'}" stroke="${e?'#241a12':'#4a2e16'}" stroke-width="5"/><circle cx="220" cy="262" r="5" fill="url(#gGold)"/>`+hs(160,204,80,108,'door')+(e?vineH(140,60,180)+vineH(262,60,130,'#4d7a5a',1):'')+tx(200,350,'鐘樓的門鎖著。',14,e?'#d6e8f4':'#fff0c8');return h}
+  if(v==='plate'){let h=indoor(e,{fy:400,pw:'#7a5f40'})+backBtn()+title('機械室的銅牌');h+=`<rect x="34" y="60" width="332" height="310" rx="8" fill="${e?'#7a6a42':'url(#gGold)'}" stroke="#6a4a1c" stroke-width="5"/>`;
+   return h+lines(56,98,['【上發條】','大鑰匙轉一圈，鐘多走 7 小時。','小鑰匙轉一圈，鐘多走 25 分鐘。','發條走完，鐘就停在那一刻。','','【溫室天窗】','時針和分針都指到正上方（子時正），','連桿就會把溫室的天窗推開。','如果鐘剛好停在那一刻，','天窗就會一直開著。'],15.5,'#2f2008',26.5)}
+  if(v==='wind'&&!e){let h=indoor(0,{fy:400,pw:'#6a5236'})+backBtn()+title('上發條');h+=face(200,130,76,130,0)+tx(200,226,'現在停在 2 點 10 分。發條是鬆的。',13,'#fff0c8');
+   [['大鑰匙','a',110,1.25],['小鑰匙','b',290,.85]].forEach(([n,k,x,z])=>{h+=`<g class="sb" data-a="wind:${k}"><rect x="${x-74}" y="240" width="148" height="94" rx="12" fill="#3a2616" stroke="url(#gGold)" stroke-width="3"/><g transform="translate(${x-34} 286) rotate(${c[k]*90}) scale(${z})"><path d="M0 0Q-22 -22 -24 0Q-22 22 0 0Q22 -22 24 0Q22 22 0 0Z" fill="url(#gGold)"/><circle r="5" fill="#3a2616"/></g>${tx(x+30,274,n,15,'#ffe9b0')}${tx(x+30,304,c[k]+' 圈',21,'#fff')}${tx(x+30,324,'點一下 +1',11,'#d9b98a')}</g>`});
+   return h+btn(130,346,140,40,'全部放鬆重來','rel',{fs:15})}
+  let h=indoor(e,{nw:'#39434a',pw:'#7a5f40'});
+  h+=face(200,142,84,e?clockMin():130,e);
+  h+=`<path d="M200 230V286" stroke="${e?'#5a4636':'#8a6a2a'}" stroke-width="5"/><circle cx="200" cy="292" r="16" fill="${e?'url(#gRust)':'url(#gGold)'}" ${e?'':'class="bob"'}/>`;
+  h+=[[70,120,32],[52,186,22],[330,112,30],[348,178,24]].map(([x,y,r],i)=>`<g fill="none" stroke="${e?'#6a4a38':'#c99a3a'}"><circle cx="${x}" cy="${y}" r="${r}" stroke-width="7"/><circle cx="${x}" cy="${y}" r="${r+5}" stroke-width="7" stroke-dasharray="6 7"/><path d="M${x-r} ${y}h${r*2}M${x} ${y-r}v${r*2}" stroke-width="4"/></g>`).join('');
+  h+=`<g class="sb" data-a="view:plate"><rect x="26" y="236" width="92" height="50" rx="4" fill="${e?'#7a6a42':'url(#gGold)'}" stroke="#6a4a1c" stroke-width="3"/>${tx(72,257,'上發條',13,'#2f2008')}${tx(72,275,'說　明',13,'#2f2008')}</g>`;
+  h+=`<g class="sb" data-a="lever"><path d="M300 ${ok&&e?230:262}L370 ${ok&&e?262:230}" stroke="${e?'#8a9498':'#c3cbd0'}" stroke-width="9" stroke-linecap="round"/><circle cx="336" cy="246" r="8" fill="#5a646a"/>${tx(336,290,'天窗連桿',12,e?'#d6e8f4':'#fff0c8')}</g>`;
+  if(e)h+=tx(200,342,`鐘停了很久很久。`,13,'#d6e8f4')+web(4,4,1.4)+web(396,4,1.2,1)+shaft(240);
+  else h+=`<g class="sb" data-a="view:wind"><rect x="136" y="322" width="128" height="50" rx="10" fill="#3a2616" stroke="url(#gGold)" stroke-width="3"/>${tx(200,353,'🗝 上發條',17,'#ffe9b0')}</g>`+lampGlow(200,80,150);
+  return h},
+ act(a,arg){const c=S.clock;
+  if(a==='door'){if(has('ckey')){S.sel=null;used=true;take('ckey');c.open=1;sfx('latch');setTimeout(()=>sfx('door'),200);say(NOW()?'躺了六十年的鑰匙輕輕一轉，門開了。裡面的大鐘早就停了。':'鑰匙一轉，門開了。鐘擺「滴、答」響著，牆邊掛著老羅的紙條：「過完今天就退休，鐘樓封起來，不再上發條。」')}else fail('鐘樓的門鎖著。1966 年的老羅好像也在到處找鑰匙。')}
+  else if(a==='wind'){if(S.glass.bloom||lockClock()){say('就這樣，不要再動了。');return}if(c[arg]>=6){say('發條已經很緊了，再轉會斷。');sfx('buzz');return}c[arg]++;sfx('wind')}
+  else if(a==='rel'){if(S.glass.bloom||lockClock()){say('就這樣，不要再動了。');return}c.a=c.b=0;sfx('drain')}
+  else if(a==='lever')say(NOW()?(clockOK()?'連桿被推到底了：<b>溫室的天窗是開著的</b>！月光照進去了。':'連桿停在一半。天窗是關著的。'):'一根長長的鐵桿通到溫室的屋頂。時針和分針都指到正上方，它就會推開天窗。')},
+ onView(v){if(v==='plate')addNote('plate','鐘樓銅牌：大鑰匙一圈＝7 小時，小鑰匙一圈＝25 分鐘，發條走完鐘就停。停在子時正（兩針都朝正上方），溫室天窗會一直開著。')},
+ onFlip(e){if(e&&S.clock.open){const m=clockMin(),h=Math.floor(m/60)||12,k=String(m%60).padStart(2,'0');if(clockOK()){if(!S.f.clk){S.f.clk=1;setTimeout(()=>sfx('dong'),500)}return '大鐘停在 <b>12:00</b>，一停就是六十年。連桿推到了底──溫室的<b>天窗開了</b>！'}return `大鐘停在 <b>${h}:${k}</b>。連桿沒有動。`}},
+ views:{wind:[0]},
+ hints:['1966 年轉幾圈發條，就決定了鐘會停在幾點，2026 年就看得到結果。銅牌寫了每一圈走多久，也寫了天窗要停在幾點才會開。','先不管小時，只看分鐘：從 10 分開始，每圈加 25 分，要剛好變成整點。再來才算小時，超過 12 就從頭數。','小鑰匙 2 圈（2:10 → 3:00），大鑰匙 3 圈（3:00 + 21 小時 = 12:00）。']};
+const lockClock=()=>clockOK()&&S.glass.plot>=0&&gTile()==='ok';
+
+/* ---------- 13 月光溫室 ---------- */
+const GBEAM=[2,3,5,6,8,9],GRUB=[0,3,8],GWET=[4,5],GHEAT=[6,10],GPATH=[1,2],GANS=9;
+function gTile(){const p=S.glass.plot;return p<0?'':GRUB.includes(p)?'rub':GWET.includes(p)?'wet':GHEAT.includes(p)?'heat':GPATH.includes(p)?'path':GBEAM.includes(p)?(clockOK()?'ok':'dark'):'shade'}
+const GMSG={rub:'花盆被掉下來的鐵架壓碎了，什麼都不剩。',wet:'屋頂漏水，花盆泡在水裡，根早就爛光了。',heat:'花盆旁邊就是暖氣口。蘭花怕熱，當年就枯掉了。',path:'花盆碎成一片一片。這裡是園丁推車的走道，早就被撞倒了。',shade:'綠色的葉子長得很好，可是沒有花苞。這裡照不到月光。',dark:'綠色的葉子長得很好，還有一個小小的花苞，可是沒有打開。溫室的<b>天窗關著</b>，月光進不來。'};
+const CARD=['一、種子要新鮮。放久了就不會發芽。','二、要用老菌土，至少六十年的那種。','三、只喝乾淨的山泉水。','四、怕熱、怕撞、怕泡水、怕重壓。','　　種下去就不能再搬動。','五、種滿六十年，在冬至夜的子時','　　照到月光，才會開花。'];
+R.glass={name:'月光溫室',
+ draw(v,e){const s=S.glass,ok=clockOK(),bl=e&&gTile()==='ok';
+  if(v==='card'){let h=indoor(e,{fy:400,nw:'#2c4044',pw:'#6f8f74'})+backBtn()+title('霧光蘭　栽培筆記');h+=paper(30,58,340,300,0,e)+doll(-99,-99,1);
+   return h+`<use href="#orF" transform="translate(320 112) scale(1.1)"/>`+tx(180,100,'霧　光　蘭',24,'#4a3a7a','font-weight="bold"')+lines(50,150,CARD,15.5,'#3a2a18',28)}
+  if(v==='floor'){const X=i=>32+(i%4)*84,Y=i=>70+Math.floor(i/4)*84;let h=`<rect width="400" height="400" fill="${e?'#1a2629':'#4c6a50'}"/>`+backBtn()+title('溫室的地板');
+   h+=it(12,i=>{const x=X(i),y=Y(i);let t=`<rect x="${x+1}" y="${y+1}" width="82" height="82" fill="${e?((i+Math.floor(i/4))%2?'#33443f':'#2e3e3a'):((i+Math.floor(i/4))%2?'#c9c0a2':'#bfb594')}"/>`;
+    if(!e&&GHEAT.includes(i))t+=`<rect x="${x+14}" y="${y+22}" width="54" height="40" rx="4" fill="#5a4a40"/>${it(5,k=>`<path d="M${x+22+k*10} ${y+28}v28" stroke="#f08a3a" stroke-width="4" class="glow"/>`)}`;
+    if(!e&&GPATH.includes(i))t+=`<path d="M${x} ${y+24}h84M${x} ${y+60}h84" stroke="#8a7a58" stroke-width="5" stroke-dasharray="9 5"/>`+(i===1?`<rect x="${x+20}" y="${y+26}" width="44" height="26" rx="4" fill="#4f7fa8"/><circle cx="${x+30}" cy="${y+56}" r="6" fill="#222"/><circle cx="${x+54}" cy="${y+56}" r="6" fill="#222"/>`:'');
+    if(e&&GWET.includes(i))t+=`<ellipse cx="${x+42}" cy="${y+46}" rx="36" ry="27" fill="#16303f"/><ellipse cx="${x+36}" cy="${y+38}" rx="14" ry="5" fill="#7fb0c8" opacity=".5"/><path class="blink" d="M${x+46} ${y+8}v12" stroke="#a9d4e8" stroke-width="3"/>`;
+    if(e&&GRUB.includes(i))t+=rubble(x+42,y+56,.85);
+    if(e&&ok&&GBEAM.includes(i))t+=`<rect x="${x+1}" y="${y+1}" width="82" height="82" fill="#dcecff" opacity=".34"/>`;
+    if(s.plot===i){if(!e)t+=pot(x+42,y+66,1.3,'#7a6ab0')+`<circle cx="${x+42}" cy="${y+34}" r="3" fill="#8ccf70"/>`;
+     else{const r=gTile();t+=r==='ok'?`${pot(x+42,y+76,1.1,'#7a6ab0')}<g filter="url(#fg)"><use href="#orchidG" transform="translate(${x+34} ${y+50}) scale(.46)"/></g>`:r==='dark'||r==='shade'?pot(x+42,y+70,1.2,'#7a6ab0')+leafy(x+42,y+42,.8,'#5f9a5a')+(r==='dark'?`<ellipse cx="${x+42}" cy="${y+12}" rx="5" ry="8" fill="#c9b4f0"/>`:''):`<path d="M${x+22} ${y+66}l10 -16l8 14l10 -12l12 14z" fill="#7a6ab0"/>`}}
+    return t+hs(x,y,84,84,'tile:'+i,2)});
+   h+=`<rect x="32" y="70" width="336" height="252" fill="none" stroke="${e?'#5a6d68':'#f0f4e0'}" stroke-width="5"/>`;
+   h+=tx(200,350,e?(ok?'月光從天窗斜斜照進來。':'天窗關著，只有灰灰的光。'):(s.plot<0?'要把霧光蘭種在哪一格？':'點別的格子可以重種'),14,e?'#d6e8f4':'#fff0c8')+tx(200,374,'兩個年代都看一看再決定',12,e?'#a9bdca':'#f2dcae');return h}
+  /* main */
+  let h=`<rect width="400" height="400" fill="url(#${e?'gNight':'gDusk'})"/>${stars(40,200)}${e?moon(250,40,22):moon(60,90,15)}`;
+  const fr=e?'#5a6d74':'#f4f6e4';
+  h+=`<path d="M0 290V130Q60 10 200 6Q340 10 400 130V290Z" fill="url(#gGlass)" opacity="${e?.4:.8}"/>`+it(9,i=>`<path d="M${i*50} 290V${[130,62,34,16,6,16,34,62,130][i]}" stroke="${fr}" stroke-width="${i%4?2.5:5}"/>`)+`<path d="M0 130Q60 10 200 6Q340 10 400 130M0 180H400M0 236H400" fill="none" stroke="${fr}" stroke-width="4"/>`;
+  if(e)h+=ok?`<path d="M168 8L220 -14L262 12Z" fill="#8aa0a8"/><path d="M170 10L258 14L230 330L60 340Z" fill="#dcecff" opacity=".24" pointer-events="none"/>`:`<path d="M160 8H250" stroke="#8aa0a8" stroke-width="8"/>`;
+  h+=`<rect y="288" width="400" height="112" fill="${e?'#26332f':'#b0a582'}"/>${it(7,i=>`<path d="M${200+(i-3)*60} 288L${200+(i-3)*110} 400" stroke="${e?'#1c2724':'#968b68'}" stroke-width="2"/>`)}<path d="M0 324H400M0 364H400" stroke="${e?'#1c2724':'#968b68'}" stroke-width="2"/>`;
+  h+=e?`${leafy(30,296,1.9,'#2f5a48')}${leafy(374,300,2,'#2c5344')}${vineH(60,60,150)}${vineH(330,54,170,'#4d7a5a',1)}${rubble(90,330,1)}${rubble(320,350,1)}`:`${leafy(34,296,1.9,'#4f9a4c')}${fern(88,300,1.3,'#5aa552')}${leafy(368,298,2,'#3f8a4a')}${fern(310,300,1.2,'#6ab05a')}${pot(140,300,1,'#b0653e')}${leafy(140,280,.8,'#7abf5c')}${lamp(110,96,1)}${lamp(290,96,1)}`;
+  h+=`<g class="sb" data-a="view:card"><path d="M52 372V330" stroke="${e?'#5a6d74':'#7a5228'}" stroke-width="6"/>${paper(22,300,64,44,-3,e)}<use href="#orF" transform="translate(40 322) scale(.42)"/>${tx(66,327,'筆記',11,'#3a2a18')}</g>`;
+  if(s.plot>=0){h+=bl?`<g class="fadein"><circle cx="214" cy="270" r="70" fill="url(#gMoon)"/>${pot(204,346,1.5,'#7a6ab0')}<g filter="url(#fg)"><use href="#orchidG" transform="translate(200 312) scale(1.15)"/></g>${it(12,i=>`<circle class="blink" style="animation-delay:${i*.17}s" cx="${150+(i*37)%130}" cy="${170+(i*29)%130}" r="2" fill="#fff"/>`)}</g>`:e?'':pot(204,346,1.4,'#7a6ab0')}
+  h+=bl&&!s.bloom?hs(140,170,140,190,'flower'):bl?hs(140,170,140,190,'flower'):hs(110,290,190,100,'view:floor');
+  if(!bl)h+=sign(150,366,110,s.plot>=0&&e?'看看花盆':'看地板','view:floor',e);
+  if(!e&&s.bloom)h+=girl(312,366,1.3,{doll:1})+hs(270,252,90,122,'girl')+spk(350,262);
+  return h},
+ act(a,arg){const s=S.glass;
+  if(a==='tile'){const i=+arg,e=S.era;
+   const d=e?[GRUB.includes(i)&&'屋頂的鐵架掉下來，壓在這一格。',GWET.includes(i)&&'屋頂漏水，這一格積了一攤水。',clockOK()&&GBEAM.includes(i)&&'月光正好照在這裡。'].filter(Boolean).join(''):[GHEAT.includes(i)&&'鍋爐房的暖氣口，熱烘烘的。',GPATH.includes(i)&&'園丁推車每天走的走道。'].filter(Boolean).join('');
+   if(e){if(s.plot===i){const r=gTile();if(r==='ok'){setV('main');bloom();return}S.tries++;say(GMSG[r]+'回 1966 年重新想想。');return}say(d||'空空的地磚，長了一點青苔。');return}
+   if(s.bloom){say('它要在這裡，安安靜靜長六十年。');return}
+   if(s.plot===i){say('花盆種在這裡了。去 2026 年看看它。');return}
+   const need=[['seed','種子'],['soil','老菌土'],['water','泉水']].filter(([k])=>!has(k));
+   if(s.plot<0&&need.length){say((d||'乾淨的地磚，什麼都沒有。')+`<br>（要種霧光蘭，還缺：${need.map(x=>x[1]).join('、')}）`);return}
+   if(s.pick!==i){s.pick=i;sfx('click');say((d||'乾淨的地磚，什麼都沒有。')+`<b>再點一次，就把霧光蘭${s.plot<0?'種':'改種'}在這裡。</b>`);return}
+   s.pick=-1;if(s.plot<0){['seed','soil','water'].forEach(take);S.sel=null}s.plot=i;sfx('dig');setTimeout(()=>sfx('pour'),400);say('你把菌土裝進花盆，撒上種子，倒進泉水。<b>接下來，等六十年。</b>')}
+  else if(a==='flower')bloom();
+  else if(a==='girl'){if(S.sel==='watch'){S.sel=null;used=true;finale()}
+   else say('阿禾抱著小蘭站在門口：「你要回去了嗎？……以後還會來嗎？」<br>（你摸摸口袋裡的<b>懷錶</b>。老太太說過：「六十年前有人託我保管的。」）')}},
+ onView(v){if(v==='card')addNote('orchid','霧光蘭栽培筆記：新鮮種子＋六十年老菌土＋乾淨泉水。怕熱、怕撞、怕泡水、怕重壓，種下去不能搬。種滿六十年，冬至子時照到月光才開花。')},
+ onFlip(e){if(e&&S.glass.plot>=0){const r=gTile();if(r==='ok'){sfx('bloom');return '月光落在花盆上。<b>有什麼東西在發光──</b>'}return '花盆等了六十年……過去看看地板吧。'}if(!e&&S.glass.bloom&&!S.ended)return '1966 年的溫室門口，<b>阿禾</b>站在那裡看著你。'},
+ hints:['這裡是終點：先看霧光蘭的栽培筆記，收集種子（種子庫）、老菌土（地窖）、泉水（水源地），再讓鐘樓打開天窗。','在 1966 年種，在 2026 年開花。那一格要六十年都平安：2026 年有月光、沒被壓、沒積水，1966 年不在暖氣口、也不在走道上。','種在最下面一列、左邊數來第 2 格。開花後回到 1966 年，拿起懷錶交給阿禾。']};
+function bloom(){const s=S.glass;if(s.bloom){say(S.ended?'霧光蘭在月光下輕輕發亮。':'霧光蘭在月光下輕輕發亮。你的口袋裡，懷錶滴答滴答響。<b>還有一件事沒做──在 1966 年。</b>');return}
+ s.bloom=1;sfx('bloom');save();card(`<h2>霧光蘭開了</h2><div class="letter">花瓣一片一片打開，整間溫室都亮了起來。
+
+已經絕種六十年的花，活生生地在你眼前。
+
+你拍下照片，傳回公司。過沒多久，手機響了：
+
+「……你確定？那是保育類，不對，那是<b>已經滅絕</b>的！明天的工程全部停下來，誰都不准動那座園子！」
+
+口袋裡的懷錶忽然變得很燙。兩面的指針，都快走到十二點了。
+
+「六十年前有人託我保管的。」
+
+──那個人，是誰？</div>`);
+ say('老太太說，懷錶是<b>六十年前</b>有人託她保管的。也許你該回 1966 年看看。');}
+function finale(){S.glass.done=1;S.ended=true;S.endT=Date.now();busy=true;take('watch');save();
+ try{var _gd=JSON.parse(localStorage.getItem('gamebox-done')||'{}');if(!_gd['shicha']){_gd['shicha']=Date.now();localStorage.setItem('gamebox-done',JSON.stringify(_gd))}}catch(_e){}
+ say('你把懷錶放進阿禾的手心。「幫我保管，好嗎？要保管很久很久。」');sfx('dong');
+ setTimeout(()=>{const g=grabOld();S.era=1;setV('main');render();wipe(g);sfx('time1')},1800);
+ setTimeout(()=>{busy=false;save();render();showEnding()},4600);}
+
+/* ================= map ================= */
+const MP={gate:[200,360,'🚪'],court:[200,268,'🌳'],nur:[72,326,'🌱'],herb:[328,326,'📖'],vault:[328,250,'🌰'],boiler:[72,250,'🔥'],cellar:[72,186,'🍄'],maze:[328,174,'🌿'],yard:[200,180,'🧸'],clock:[200,92,'🕛'],cliff:[72,112,'🧗'],spring:[72,44,'💧'],glass:[328,84,'🌙']};
+const ORD=Object.keys(R);
+const LOCKED={vault:e=>e?'種子庫的樓梯垮了，從一樓上不去。中庭或許有別的辦法。':'種子庫的樓梯口鎖著，閒人不能進。',cellar:e=>e?'往地窖的樓梯被鍋爐房的瓦礫埋住了。':'地窖的木門從裡面閂著。',spring:e=>e?'水源地在崖頂上，沒有路。要從攀藤崖想辦法。':'水源地在崖頂上，1966 年還沒有路。'};
+function avail(id){const e=S.era;if(id==='gate')return true;if(!S.gate.open)return false;if(id==='vault')return!!S.vault.in||(e&&treeOK());if(id==='cellar')return!!S.cellar.in||(e&&!!S.boiler.done);if(id==='spring')return!!S.spring.in||(e&&cliffOK());return true}
+function isDone(id){return!!({gate:S.gate.open,nur:S.nur.out===3,court:S.vault.in,vault:S.vault.got,herb:S.herb.got,boiler:S.boiler.done,maze:S.maze.doll,yard:S.yard.tin,cellar:S.cellar.got,cliff:S.spring.in,spring:S.spring.water,clock:clockOK(),glass:S.glass.done}[id])}
+const doneCount=()=>ORD.filter(isDone).length;
+function drawMap(){const e=S.era;let h=`<rect width="400" height="400" fill="${e?'#1a2a2c':'#5f8f58'}"/>${it(50,i=>`<ellipse cx="${(i*71)%400}" cy="${(i*113)%400}" rx="${9+(i%4)*5}" ry="${6+(i%3)*3}" fill="${e?(i%2?'#213635':'#16242a'):(i%2?'#6fa263':'#54824e')}"/>`)}`;
+ const P=e?'#3a4a4a':'#dcc698';h+=`<g fill="none" stroke="${P}" stroke-width="13" stroke-linecap="round" ${e?'stroke-dasharray="26 9"':''}><path d="M200 360V92M200 300Q130 330 72 326M200 300Q270 330 328 326M200 250Q130 262 72 250V44M200 250Q270 262 328 250M200 180Q270 190 328 174V84M200 92Q270 100 328 84"/></g>`;
+ h+=`<path d="M0 14Q60 -4 130 12L118 78Q60 66 0 84Z" fill="${e?'#2f3b42':'#a5845e'}" opacity=".8"/>`;
+ if(!e)h+=it(9,i=>`<circle cx="${130+(i*31)%140}" cy="${226+(i*7)%20}" r="3" fill="${['#f4b6cc','#ffe28a','#fff'][i%3]}"/>`);
+ ORD.forEach(id=>{const [x,y,ic]=MP[id],av=avail(id),dn=isDone(id),here=S.lastRoom===id;
+  h+=`<g class="sb" data-a="room:${id}"><rect x="${x-60}" y="${y-24}" width="120" height="48" rx="12" fill="${e?(av?'#33505a':'#1d282d'):(av?'#fff6dc':'#b5b193')}" stroke="${here?'#ffd36b':dn?(e?'#7fc08a':'#4f9a55'):(e?'#5d7f8c':'#a5743f')}" stroke-width="${here?3.5:2}"/>${tx(x-40,y+8,av?ic:'🔒',19)}${tx(x+14,y+(dn?0:5),R[id].name,14,e?(av?'#eaf4f8':'#7d8e96'):(av?'#4a2e16':'#6f6a52'))}${dn?tx(x+14,y+16,'✓ 完成',10.5,e?'#9fe0a8':'#2f7a3a'):''}</g>`});
+ return h}
+const ENTER={
+ nur:['五盆小樹苗排成一排，長得一模一樣。牆上有一張圖鑑剪報。','玻璃屋頂破了，五棵大樹從裡面長了出去。原來它們是同一排小盆栽。'],
+ court:['中庭剛整理好，地上有五個空的樹坑。','中庭荒掉了。種子庫的樓梯垮了，<b>二樓的窗戶</b>卻破了一個大洞。'],
+ vault:['','你從樹枝跳進窗戶。種子庫裡都是灰塵，牆上的壁紙剝落了一大片。'],
+ herb:['標本室有乾燥花草的香味。桌上攤著一張剛寫好的紙，牆上有個<b>保險箱</b>。','標本室泡過水。桌上還留著一張發黃的紙。'],
+ boiler:['鍋爐房的門關著，裡面轟隆轟隆響。','這裡炸得只剩一堆磚頭。旁邊插著一張護貝過的<b>事故報告</b>。'],
+ maze:['修得整整齊齊的樹籬，比你還高。正中央好像坐著一個小小的東西。','樹籬枯了一大半，可是倒樹、荊棘和積水把路切斷了。中央那一格是空的。'],
+ yard:['後院的草地剛剪過。一個綁辮子的<b>小女孩</b>坐在那裡哭。','後院只剩雜草、破輪胎和一個歪掉的稻草人。'],
+ cellar:['','地窖沒有被埋住！裡面黑漆漆的，到處都是<b>黑黴</b>，把一根木頭吃得黑黑的。'],
+ cliff:['陡陡的石壁，崖頂上聽得到水聲。石壁下有一棵剛發芽的<b>葛藤</b>，旁邊放著三片竹板。','葛藤長了六十年，枯在半路上。'],
+ spring:['','崖頂上有一個水池，可是沒有乾淨的水。旁邊的木箱裡放著一本<b>紀錄簿</b>。'],
+ clock:['鐘樓的大鐘「滴答、滴答」走著。','鐘樓的大鐘不動了，爬滿了藤蔓。'],
+ glass:['1966 年的溫室又亮又暖，到處都是花。角落有一張<b>霧光蘭</b>的栽培筆記。','好大的玻璃溫室。月亮就在屋頂上，可是天窗關著。牌子寫著：「霧光蘭，已滅絕」。']};
+function enterMsg(){const id=S.room,k=id+S.era;if(id!=='map'&&ENTER[id]&&!S.seen[k]){S.seen[k]=1;let t=ENTER[id][S.era];if(id==='boiler'&&S.era&&S.boiler.done)t='鍋爐房完好無缺，只是舊了。牆角的樓梯可以<b>通到地窖</b>。';if(id==='cliff'&&S.era&&S.cliff.b.length)t='';if(id==='clock'&&S.clock.open)t='';if(id==='glass'&&S.era&&clockOK())t='好大的玻璃溫室。天窗開著，月光斜斜照在地板上。';if(t)say(t)}}
+function go(id){if(id==='map'){if(!S.gate.open){say('通往園子的門還鎖著，哪裡都去不了。');return}S.room='map';sfx('step');return}
+ if(!avail(id)){say(S.gate.open?LOCKED[id](S.era):'通往園子的門還鎖著。');sfx('buzz');return}
+ S.room=id;S.lastRoom=id;S.v[id]='main';sfx('step');
+ if(id==='vault'||id==='spring'||id==='cellar')S[id].in=1;
+ if(id==='spring'&&!S.f.rope){S.f.rope=1;S.f.ropemsg=1}
+ if(R[id].onEnter)R[id].onEnter();enterMsg();
+ if(!S.era&&R[id].onFlip&&id!=='glass'){const m=R[id].onFlip(0);if(m)say(m)}}
+
+/* ================= engine ================= */
+const Lg=$('#L');let post=[];
+function render(){const m=S.room==='map';document.body.className=S.era?'now':'past';
+ Lg.innerHTML=m?drawMap():R[S.room].draw(V(),S.era);
+ const p=post;post=[];p.forEach(f=>{try{f()}catch(e){console.error(e)}});
+ $('#rn').textContent=m?'平面圖':R[S.room].name;$('#prog').textContent=`${doneCount()}/13`;
+ $('#bMap').style.opacity=S.gate.open?1:.4;$('#bSnd').textContent=(S.music||S.sfx)?'🔊':'🔇';
+ $('#bEra').setAttribute('aria-label',S.era?'翻到 1966 年':'翻到 2026 年');$('#bEra').style.visibility=S.ended?'hidden':'visible';
+ $('#bEra').classList.toggle('call',!S.flips);renderInv();}
+function grabOld(){const o=$('#old');o.innerHTML=Lg.innerHTML;return o}
+let wipeT;function wipe(o){const w=$('#oldsvg');w.style.display='block';w.classList.remove('go');void w.getBoundingClientRect();w.classList.add('go');clearTimeout(wipeT);wipeT=setTimeout(()=>{w.style.display='none';o.innerHTML=''},620)}
+function flip(){if(busy||S.ended)return;const id=S.room,r=R[id],to=1-S.era;
+ if(r&&r.canFlip&&!r.canFlip(to)){sfx('buzz');shake();S.log.length>50&&S.log.shift();save();return}
+ const o=grabOld();S.era=to;S.flips++;if(r){const v=V();if(r.views&&r.views[v]&&!r.views[v].includes(to))setV('main');}
+ if(S.nur.pick>=0)S.nur.pick=-1;S.glass.pick=-1;
+ sfx(to?'time1':'time0');
+ if(S.flips===1)say('喀嗒。懷錶翻了面──燈亮了，灰塵不見了，牆上的日曆寫著 <b>1966 年</b>。<br>同一個房間，六十年前。');
+ if(r){enterMsg();if(r.onFlip){const m=r.onFlip(to);if(m)say(m)}if(r.onView&&V()!=='main'&&V()!=='memo')r.onView(V())}
+ save();render();wipe(o);}
+function doAct(a,arg,arg2){if(busy||S.ended)return;used=false;const held=S.sel,h2=has('note')&&S.inv.length;
+ if(a==='view'){setV(arg);sfx('click');const r=R[S.room];if(r&&r.onView)r.onView(arg);}
+ else if(a==='room')go(arg);
+ else R[S.room].act(a,arg,arg2);
+ if(held&&!used&&S.sel===held&&a!=='view'&&a!=='room'&&a!=='walk'&&S.inv.length===h2){say(`（${ITEMS[held].name}在這裡用不上。）`);S.sel=null;}
+ save();render();}
+$('#svg').addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const p=t.dataset.a.split(':');doAct(p[0],p[1],p[2]);});
+$('#bEra').onclick=flip;
+$('#bMap').onclick=()=>{if(busy||S.ended)return;if(S.room==='map'){go(S.lastRoom)}else go('map');save();render();};
+$('#bSnd').onclick=()=>{const on=!(S.music||S.sfx);S.music=on?1:0;S.sfx=on?1:0;vol();save();render();};
+$('#bMenu').onclick=()=>{updToggles();$('#ovMenu').classList.add('on')};
+function updToggles(){$('#tMus').textContent=S.music?'開':'關';$('#tSfx').textContent=S.sfx?'開':'關';}
+$('#tMus').onclick=()=>{S.music^=1;vol();updToggles();save();render()};
+$('#tSfx').onclick=()=>{S.sfx^=1;vol();updToggles();save();render()};
+$('#bStoryAgain').onclick=()=>{$('#ovMenu').classList.remove('on');showIntro()};
+function restart(){const m=S.music,f=S.sfx;S=fresh();S.music=m;S.sfx=f;save();document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));renderMsg();render();showIntro();}
+$('#bReset').onclick=()=>{$('#ovMenu').classList.remove('on');card('<h2>重新開始？</h2><p>目前的進度會全部清掉。</p>','<button class="btn ghost" data-close>取消</button><button class="btn warm" id="bReset2">確定重來</button>');$('#bReset2').onclick=restart;};
+/* hints */
+const GOAL={gate:'門房：打開通往園子的門。',nur:'育苗室：找出哪一盆是樟樹苗，順便拿鏟子。',court:'中庭：種一棵樹，讓六十年後的你爬進種子庫的窗戶。',vault:'種子庫：找出霧光蘭種子的抽屜。',herb:'標本室：桌上的紙藏著保險箱的號碼。',boiler:'鍋爐房：阻止 1966 年的爆炸（鑰匙在標本室）。',cellar:'地窖：保護菌木六十年（要鍋爐房的木炭）。',maze:'樹籬迷宮：正中央有東西。',yard:'後院：幫幫哭泣的小女孩（她掉的東西在迷宮）。',cliff:'攀藤崖：讓葛藤長成梯子。',spring:'水源地：讓泉水流到 2026 年（要玻璃瓶）。',clock:'鐘樓：讓鐘停在對的時刻（鑰匙在後院）。',glass:'月光溫室：種子、老菌土、泉水、月光都齊了，就去種霧光蘭。'};
+const ready=id=>!isDone(id)&&(avail(id)||(id==='vault'&&treeOK())||(id==='cellar'&&S.boiler.done)||(id==='spring'&&cliffOK()))&&!(id==='boiler'&&!S.boiler.open&&!has('bkey'))&&!(id==='clock'&&!S.clock.open&&!has('ckey'))&&!(id==='yard'&&!has('doll')&&!S.yard.doll)&&!(id==='court'&&!has('sap')&&S.nur.out<0)&&!(id==='glass'&&!(S.glass.plot>=0||(has('seed')&&has('soil')&&has('water'))));
+function showHint(){if(S.ended){showEnding();return}
+ if(S.room==='map'){const todo=ORD.filter(ready);card(`<h2>接下來可以做的事</h2>${(todo.length?todo:ORD.filter(id=>!isDone(id))).slice(0,5).map(id=>`<div class="hint">${GOAL[id]}</div>`).join('')}<p style="font-size:14px;color:#5a6a60">進到那個地方再按「提示」，會有分段提示。</p>`);return}
+ const id=S.room,hl=R[id].hints,got=S.hints[id]||0;
+ const html=`<h2>${R[id].name}・提示</h2>`+(isDone(id)?'<p>這個地方已經完成了。</p>':'')+hl.slice(0,got).map((t,i)=>`<div class="hint">${i===2?'🔑 答案：':''}${t}</div>`).join(''),more=got<hl.length&&!isDone(id);
+ card(html+(got||isDone(id)?'':'<p>要看第一個提示嗎？提示一次給一點，最後一個是答案。</p>'),`<button class="btn ghost" data-close>關閉</button>${more?`<button class="btn" id="bMore">${got===2?'看答案':'給我提示'}</button>`:''}`);
+ const b=$('#bMore');if(b)b.onclick=()=>{S.hints[id]=got+1;S.hintsUsed++;save();showHint()};}
+$('#bHint').onclick=showHint;
+/* story */
+function showIntro(){card(`<h2>時差植物園</h2><div class="letter">2026 年 12 月 22 日，冬至，晚上。
+
+你是植物清點員。山上的<b>青嵐植物園</b>荒廢多年，明天早上就要拆掉。你的工作是走最後一圈，把還活著的植物登記下來。
+
+門口有一位拄著枴杖的老太太，好像等了很久。她把一只懷錶和一個信封塞進你手裡。
+
+「六十年前，有人託我保管的。今年又是丙午年，今天又是冬至。時候到了。」
+
+你走進門房，還來不及問她的名字，身後的鐵捲門「砰」地落了下來。</div><p style="font-size:14px;color:#5a6a60;margin-top:10px">右上角的<b>年份按鈕</b>可以翻懷錶，在 1966 和 2026 之間切換，想翻幾次都可以。共 13 個地方，進度會自動保存。</p>`,'<button class="btn" id="bStart">開始</button>');
+ $('#bStart').onclick=()=>{A();bgmKick();sfx('latch');$('#ovStory').classList.remove('on');if(!S.intro){S.intro=1;say('門房裡又黑又舊，通往園子的門被鐵鏈鎖住。懷錶在你手裡輕輕發燙──<b>點右上角的年份，把它翻面看看。</b>');save();}};}
+function fmtT(ms){const m=Math.max(1,Math.round(ms/60000));return m<60?`${m} 分鐘`:`${Math.floor(m/60)} 小時 ${m%60} 分`}
+function showEnding(){card(`<h2>一甲子的冬至夜</h2><div class="letter">「……客人？客人，醒醒。」
+
+你睜開眼睛。溫室的玻璃亮晶晶的，天已經亮了，花開得到處都是。門口掛著牌子：「青嵐植物園，今日開園」。
+
+那位老太太坐在你旁邊，懷裡抱著一個縫了好多次的布娃娃。
+
+「我還以為你是鬼呢。」她笑起來，眼睛跟八歲的時候一模一樣。「我等了六十年，就怕認不出你。」
+
+「阿禾？」
+
+「懷錶我保管得很好，對不對？」
+
+她指指窗外。中庭那棵樟樹下，有幾個小孩正在偷偷往上爬。</div><p style="margin-top:12px"><b>你改變的六十年</b></p><div class="note">1966　鍋爐沒有爆炸，沈青嵐活了下來
+1969　相思樹擋住了颱風
+1980　大旱那年，泉水沒有斷
+2011　青嵐把園子交給阿禾
+2026　霧光蘭開花，植物園不拆了</div><p class="stats">遊玩時間 ${fmtT((S.endT||Date.now())-S.start)}・翻了 ${S.flips} 次懷錶・用了 ${S.hintsUsed} 個提示</p>`,'<button class="btn ghost" data-close>留在這裡</button><button class="btn" id="bAgain">再玩一次</button>');
+ $('#bAgain').onclick=restart;}
+/* boot */
+renderMsg();render();updToggles();
+if(!S.intro)showIntro();else if(S.ended)showEnding();else if(!S.log.length)say('歡迎回來。');
+window.__G={get S(){return S},act:doAct,go:id=>{go(id);save();render()},flip,render,isBusy:()=>busy,avail,isDone,mould,vinePath,annal,clockMin,mzPath,GT:gTile,R,ORD};
+})();
+</script>
+</body>
+</html>
